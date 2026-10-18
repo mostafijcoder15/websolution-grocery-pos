@@ -21,7 +21,7 @@ class BranchFactory extends Factory
         return [
             'company_id' => Company::factory(),
             'name' => fake()->city().' Branch',
-            'code' => strtoupper(fake()->bothify('??-###')),
+            'code' => strtoupper(fake()->unique()->bothify('??-###')),
             'address' => fake()->address(),
             'phone' => fake()->phoneNumber(),
             'is_main' => false,

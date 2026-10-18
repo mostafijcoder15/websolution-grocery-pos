@@ -14,7 +14,7 @@ class WarehouseFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        return ['company_id' => Company::factory(), 'name' => fake()->company().' Warehouse', 'code' => strtoupper(fake()->bothify('WH-###')), 'type' => 'store', 'temperature_zone' => 'ambient', 'is_default' => false, 'is_active' => true];
+        return ['company_id' => Company::factory(), 'name' => fake()->company().' Warehouse', 'code' => strtoupper(fake()->unique()->bothify('WH-####')), 'type' => 'store', 'temperature_zone' => 'ambient', 'is_default' => false, 'is_active' => true];
     }
 
     public function default(): static
