@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\Purchase\StorePurchaseReceivingRequest;
+use App\Models\Branch;
+use App\Models\Purchase;
+use App\Models\PurchaseReceiving;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\PurchaseReceivingService;
+use App\Support\FlashToast;
+use App\Support\Idempotency;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class PurchaseReceivingController extends Controller
+{
+    public function __construct(private readonly PurchaseReceivingService $receivingService) {}
+
+    public function index(Request $request): Response
+    {
+        Gate::authorize('viewAny', PurchaseReceiving::class);
+
+        $user = $request->user();
+        $search = trim((string) $request->query('search', ''));
+        $status = $request->query('status');
+        $branchId = $request->query('branch');
+
+        $receivings = PurchaseReceiving::query()
+            ->with(['purchase:id,purchase_no', 'warehouse:id,name', 'branch:id,name', 'receivedBy:id,name'])
+            ->withCount('items')
+            ->when($user->company_id !== null, fn ($query) => $query->where('purchase_receivings.company_id', $user->company_id))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->whereHas('purchase', fn ($q) => $q->where('purchases.purchase_no', 'like', "%{$search}%"))
+                    ->orWhereHas('warehouse', fn ($q) => $q->where('warehouses.name', 'like', "%{$search}%"));
+            }))
+            ->when(in_array($status, ['in_progress', 'completed'], true), fn ($query) => $query->where('purchase_receivings.status', $status))
+            ->when(is_numeric($branchId), fn ($query) => $query->where('purchase_receivings.branch_id', (int) $branchId))
+            ->orderByDesc('purchase_receivings.received_date')
+            ->orderByDesc('purchase_receivings.id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('purchase-receivings/index', [
+            'receivings' => $receivings,
+            'filters' => ['search' => $search, 'status' => $status, 'branch' => $branchId],
+            'branchOptions' => $this->branchOptions($user),
+            'canCreate' => $user->can('create', PurchaseReceiving::class),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        Gate::authorize('create', PurchaseReceiving::class);
+
+        $user = $request->user();
+        $preselected = is_numeric($request->query('purchase_id')) ? (int) $request->query('purchase_id') : null;
+
+        $purchase = null;
+
+        if ($preselected !== null) {
+            $purchase = Purchase::query()
+                ->with(['items.product:id,name,code,sku,has_expiry', 'supplier:id,name', 'warehouse:id,name,branch_id', 'branch:id,name'])
+                ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+                ->whereKey($preselected)
+                ->first();
+
+            abort_unless($purchase !== null, 404);
+        }
+
+        return Inertia::render('purchase-receivings/create', [
+            'purchaseOptions' => $this->purchaseOptions($user),
+            'warehouseOptions' => $this->warehouseOptions($user),
+            'preselectedPurchase' => $purchase,
+            'preselectedPurchaseId' => $preselected,
+        ]);
+    }
+
+    public function store(StorePurchaseReceivingRequest $request): RedirectResponse
+    {
+        $receiving = Idempotency::once(
+            $request->user(),
+            'purchase_receiving.create',
+            $request->header('X-Idempotency-Key'),
+            fn () => $this->receivingService->create($request->user(), $request->validated())
+        );
+        FlashToast::success('Goods received successfully.');
+
+        return to_route('purchase-receivings.show', $receiving);
+    }
+
+    public function show(Request $request, PurchaseReceiving $receiving): Response
+    {
+        Gate::authorize('view', $receiving);
+        $this->ensureScoped($request, $receiving);
+
+        $receiving->load([
+            'company:id,name',
+            'branch:id,name',
+            'warehouse:id,name',
+            'purchase:id,purchase_no,supplier_id',
+            'purchase.supplier:id,name',
+            'receivedBy:id,name',
+            'items.product:id,name,code,sku',
+            'items.batch:id,batch_no,expiry_date,manufacturing_date',
+            'items.purchaseItem:id,quantity,received_quantity',
+        ]);
+
+        return Inertia::render('purchase-receivings/show', [
+            'receiving' => $receiving,
+            'canComplete' => $request->user()->can('complete', $receiving) && $receiving->status === 'in_progress',
+        ]);
+    }
+
+    public function complete(Request $request, PurchaseReceiving $receiving): RedirectResponse
+    {
+        Gate::authorize('complete', $receiving);
+        $this->ensureScoped($request, $receiving);
+
+        $this->receivingService->complete($request->user(), $receiving);
+        FlashToast::success('Receiving marked as completed.');
+
+        return back();
+    }
+
+    /** @return array<int, array{id: int, name: string}> */
+    private function branchOptions(User $user): array
+    {
+        return Branch::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->limit(200)
+            ->get(['id', 'name'])
+            ->map(fn (Branch $branch) => ['id' => $branch->id, 'name' => $branch->name])
+            ->all();
+    }
+
+    /** @return array<int, array{id: int, name: string, branch_id: int}> */
+    private function warehouseOptions(User $user): array
+    {
+        return Warehouse::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('warehouses.company_id', $user->company_id))
+            ->where('warehouses.is_active', true)
+            ->orderBy('warehouses.name')
+            ->limit(200)
+            ->get(['warehouses.id', 'warehouses.name', 'warehouses.branch_id'])
+            ->map(fn (Warehouse $warehouse) => ['id' => $warehouse->id, 'name' => $warehouse->name, 'branch_id' => $warehouse->branch_id])
+            ->all();
+    }
+
+    /** @return array<int, array{id: int, purchase_no: string, supplier_name: string|null, branch_id: int, remaining: string}> */
+    private function purchaseOptions(User $user): array
+    {
+        return Purchase::query()
+            ->with(['supplier:id,name', 'items'])
+            ->when($user->company_id !== null, fn ($query) => $query->where('purchases.company_id', $user->company_id))
+            ->orderByDesc('purchases.id')
+            ->limit(200)
+            ->get()
+            ->filter(fn (Purchase $purchase) => $purchase->items->contains(fn ($item) => bccomp((string) $item->quantity, (string) ($item->received_quantity ?? 0), 3) === 1))
+            ->map(fn (Purchase $purchase) => [
+                'id' => $purchase->id,
+                'purchase_no' => $purchase->purchase_no,
+                'supplier_name' => $purchase->supplier?->name,
+                'branch_id' => $purchase->branch_id,
+                'warehouse_id' => $purchase->warehouse_id,
+                'remaining' => (string) $purchase->items->reduce(fn ($carry, $item) => bcadd((string) $carry, bcsub((string) $item->quantity, (string) ($item->received_quantity ?? 0), 3), 3), '0'),
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function ensureScoped(Request $request, PurchaseReceiving $receiving): void
+    {
+        abort_unless($request->user()->company_id === null || $request->user()->company_id === $receiving->company_id, 404);
+    }
+}

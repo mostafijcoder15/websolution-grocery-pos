@@ -1,0 +1,783 @@
+SMART POS
+Grocery / Super Shop SaaS POS
+Module-by-Module Implementation Roadmap
+============================================================
+
+Purpose
+-------
+This document is the implementation contract for building the POS project
+module by module. Work should follow the serial order unless a dependency
+requires a different sequence.
+
+Recommended next command format
+-------------------------------
+Use commands such as:
+
+  Implement roadmap module 2: Branch Management.
+  Implement roadmap module 6: Categories, including CRUD, policy, routes,
+  Inertia pages, tests, and menu activation.
+  Review roadmap module 11: Products before coding.
+
+For every module, follow this delivery sequence:
+
+  1. Inspect existing migrations, models, routes, menu, and UI conventions.
+  2. Confirm dependencies and tenant/company scope.
+  3. Implement model relationships and server validation.
+  4. Implement policy/authorization and IDOR protection.
+  5. Implement controller, routes, pagination, search, and filters.
+  6. Implement Inertia React pages and TypeScript types.
+  7. Add feature tests for success and failure cases.
+  8. Enable the menu only after the module is functional.
+  9. Run formatting, type checks, build, and affected tests.
+ 10. Do not run destructive database commands without explicit approval.
+
+Current project status
+---------------------
+Implemented or substantially implemented:
+
+  - Authentication, Fortify, email verification, 2FA, passkeys
+  - Dashboard
+  - Profile, security, and appearance settings
+  - Company CRUD
+  - Company domain CRUD and primary-domain switching
+
+Important existing architecture:
+
+  - Laravel 13, React, Inertia, TypeScript, Tailwind, MySQL
+  - Shared database with company_id tenant columns
+  - Custom roles/permissions tables
+  - Most business models and migrations already exist
+  - Most operational menu entries are placeholders until CRUD is built
+  - Company data must remain scoped to the authenticated company
+
+Architecture foundation before business modules
+------------------------------------------------
+
+  0.1 Tenant/company context
+      - Central company context service
+      - Request/company access middleware
+      - Strict company_id query rules
+      - Platform-user handling
+      - Inactive-company behavior
+
+  0.2 Authorization
+      - Permission seed data
+      - Role-permission assignment
+      - hasRole/hasPermission helpers
+      - Policy and route enforcement
+      - Cross-company IDOR protection
+
+  0.3 Shared UI foundation
+      - List/table pattern
+      - Pagination
+      - Search and filters
+      - Confirmation dialogs
+      - Form layouts
+      - Status badges
+      - Empty/loading/error states
+
+Serial implementation roadmap
+==============================
+
+
+01. Company Management [SUBSTANTIALLY COMPLETE]
+-------------------------------------------------
+Menu: Management > Company
+
+Scope:
+  - Company list, create, edit, details
+  - Active/inactive status
+  - Logo upload
+  - Slug management
+  - Domain list and CRUD
+  - Primary-domain transaction
+  - Search, status filter, pagination
+
+Remaining hardening:
+  - Audit logging
+  - Domain edit/status UI
+  - Dedicated-domain host resolution
+  - Inactive-company middleware
+
+02. Branch Management
+----------------------
+Implement roadmap module 2: Branch Management.
+Menu: Management > Branches
+Dependencies: Company
+
+Scope:
+  - Branch list/create/edit/details
+  - Branch code and company uniqueness
+  - Main branch selection
+  - Branch manager assignment
+  - Address, phone, tax registration
+  - Opening hours
+  - Active/inactive status
+  - Company-scoped authorization
+
+Database: branches, users
+
+03. Warehouse Management
+------------------------
+Implement roadmap module 2: Warehouse Management.
+Menu: Inventory > Warehouses
+Dependencies: Company, Branch
+
+Scope:
+  - Warehouse list/create/edit/details
+  - Warehouse code
+  - Warehouse type
+  - Temperature zone
+  - Branch assignment
+  - Warehouse manager
+  - Active/inactive status
+  - Warehouse locations
+
+Database: warehouses, warehouse_locations
+
+04. User Management
+-------------------
+Menu: Management > Users
+Dependencies: Company, Branch, Roles
+
+Scope:
+  - User list/create/edit/details
+  - Branch assignment
+  - Role assignment
+  - Active/inactive status
+  - Email verification state
+  - Password reset
+  - 2FA/passkey visibility
+  - Company-scoped user isolation
+
+Database: users, user_roles, roles, branches
+
+05. Roles and Permissions
+-------------------------
+Menu: Management > Roles & Permissions
+Dependencies: Company, Users
+
+Scope:
+  - Role list/create/edit/details
+  - Permission groups
+  - Role-permission assignment
+  - System role protection
+  - User role assignment
+  - Policy and middleware integration
+
+Database: roles, permissions, role_permissions, user_roles
+
+06. Categories
+--------------
+Menu: Products > Categories
+Dependencies: Company
+
+Scope:
+  - Category CRUD
+  - Parent/child hierarchy
+  - Slugs
+  - Image/icon
+  - Sort order
+  - Active status
+  - Expiry and batch requirements
+
+Database: categories
+
+07. Brands
+----------
+Menu: Products > Brands
+Dependencies: Company
+
+Scope:
+  - Brand CRUD
+  - Logo/image
+  - Active status
+  - Search and pagination
+
+Database: brands
+
+08. Manufacturers
+-----------------
+Menu: Products > Manufacturers
+Dependencies: Company
+
+Scope:
+  - Manufacturer CRUD
+  - Contact details
+  - Address
+  - Active status
+
+Database: manufacturers
+
+09. Units and Unit Conversions
+------------------------------
+Menu: Products > Units
+Dependencies: Company
+
+Scope:
+  - Unit CRUD
+  - Base type
+  - Decimal precision
+  - Unit conversions
+  - Active status
+
+Database: units, unit_conversions
+
+10. Taxes
+---------
+Menu: Products > Taxes
+Dependencies: Company
+
+Scope:
+  - Tax CRUD
+  - Percentage/fixed type
+  - Active status
+  - Default tax behavior
+  - Product-tax assignment
+
+Database: taxes, product_taxes
+
+11. Products
+-----------
+Menu: Products > All Products
+Dependencies: Categories, Brands, Manufacturers, Units, Taxes, Company
+
+Scope:
+  - Product list/create/edit/details
+  - Code, SKU, slug
+  - Category, brand, manufacturer
+  - Purchase/selling/wholesale prices
+  - Discount price
+  - Stock thresholds
+  - Batch and expiry tracking
+  - Weighable products
+  - Product image/gallery
+  - Food attributes and certifications
+  - Archive/restore
+
+Database: products
+
+12. Product Variants and Barcodes
+---------------------------------
+Menu: Products > Product Details, optionally Products > Barcodes
+Dependencies: Products
+
+Scope:
+  - Variants
+  - Variant SKU and pricing
+  - Primary/supplier/internal/PLU barcodes
+  - Barcode assignment and validation
+  - Label printing preparation
+
+Database: product_variants, product_barcodes
+
+13. Product Pricing
+-------------------
+Menu: Products > Product Pricing
+Dependencies: Products, Branches
+
+Scope:
+  - Retail pricing
+  - Wholesale pricing
+  - Branch pricing
+  - Effective dates
+  - Approval status
+  - Price history
+
+Database: product_prices, price_change_history
+
+14. Supplier Management
+-----------------------
+Menu: Purchases > Suppliers
+Dependencies: Company
+
+Scope:
+  - Supplier CRUD
+  - Contacts and address
+  - Supplier products
+  - Opening balance
+  - Active status
+  - Supplier ledger
+
+Database: suppliers, supplier_products, supplier_ledger
+
+15. Purchase Orders
+-------------------
+Menu: Purchases > Purchase Orders
+Dependencies: Suppliers, Products, Branches, Warehouses
+
+Scope:
+  - Purchase order CRUD
+  - Draft/approved/cancelled status
+  - Items and quantities
+  - Supplier assignment
+  - Warehouse destination
+  - Print/export
+
+Database: purchase_orders, purchase_order_items
+
+16. Purchase Receiving
+----------------------
+Menu: Purchases > Goods Receiving
+Dependencies: Purchase Orders, Products, Warehouses, Batches
+
+Scope:
+  - Receive goods
+  - Partial receiving
+  - Batch number
+  - Expiry and manufacturing dates
+  - Cost price
+  - Warehouse stock update
+  - Receiving history
+
+Database: purchase_receivings, purchase_receiving_items, batches
+
+17. Purchases
+-------------
+Menu: Purchases > All Purchases
+Dependencies: Suppliers, Products, Receiving, Payments
+
+Scope:
+  - Purchase invoice CRUD
+  - Paid/due amounts
+  - Payment status
+  - Supplier ledger integration
+  - Purchase returns
+  - Cancellation rules
+
+Database: purchases, purchase_items, purchase_returns, purchase_return_items
+
+18. Inventory Stock Overview
+----------------------------
+Menu: Inventory > Stock Overview
+Dependencies: Products, Warehouses, Purchases
+
+Scope:
+  - Stock by product
+  - Stock by warehouse
+  - Available/reserved quantity
+  - Average cost
+  - Low stock
+  - Out of stock
+  - Expiring stock
+
+Database: stock_levels, batches, product_locations
+
+19. Stock Adjustments
+---------------------
+Menu: Inventory > Adjustments, Inventory > Damage
+Dependencies: Stock Overview, Products, Warehouses
+
+Scope:
+  - Increase/decrease stock
+  - Damage
+  - Expired stock
+  - Manual adjustment reason
+  - Approval workflow
+  - Stock movement record
+
+Database: stock_adjustments, stock_adjustment_items, stock_movements
+
+20. Stock Transfers
+-------------------
+Menu: Inventory > Transfers
+Dependencies: Branches, Warehouses, Stock Overview
+
+Scope:
+  - Transfer request
+  - Approval
+  - Dispatch
+  - Receive
+  - Partial receiving
+  - Transfer cancellation
+
+Database: stock_transfers, stock_transfer_items
+
+21. Stock Takes
+---------------
+Menu: Inventory > Stock Takes
+Dependencies: Stock Overview, Stock Adjustments
+
+Scope:
+  - Stock take creation
+  - Warehouse assignment
+  - Counting
+  - Variance
+  - Approval
+  - Adjustment application
+  - Stock take history
+
+Database: stock_takes, stock_take_items, stock_count_schedules
+
+22. Customer Groups
+-------------------
+Menu: Customers > Customer Groups
+Dependencies: Company
+
+Scope:
+  - Group CRUD
+  - Pricing/discount classification
+  - Active status
+
+Database: customer_groups
+
+23. Customers
+------------
+Menu: Customers > All Customers
+Dependencies: Customer Groups, Branches
+
+Scope:
+  - Customer CRUD
+  - Addresses
+  - Credit limit
+  - Opening balance
+  - Due balance
+  - Ledger
+  - Purchase history
+
+Database: customers, customer_addresses, customer_ledger
+
+24. Cash Registers
+------------------
+Menu: Sales > Cash Registers
+Dependencies: Branches, Users
+
+Scope:
+  - Register CRUD
+  - Branch assignment
+  - Cashier assignment
+  - Open register
+  - Opening cash
+  - Cash in/out
+  - Close and reconcile
+
+Database: cash_registers, cash_register_sessions, register_transactions
+
+25. POS Sales
+-------------
+Menu: Sales > New Sale (POS)
+Dependencies: Products, Stock, Customers, Cash Registers, Payments
+
+Scope:
+  - Barcode/product search
+  - Cart
+  - Customer selection
+  - Discounts and tax
+  - Cash/card/mobile/bank payments
+  - Credit sale
+  - Hold/resume sale
+  - Receipt
+  - Stock deduction
+
+Database: sales, sale_items, payments, payment_allocations
+
+26. Sales Returns
+-----------------
+Menu: Sales > Sale Returns
+Dependencies: POS Sales, Payments, Stock
+
+Scope:
+  - Invoice lookup
+  - Partial/full return
+  - Return reason
+  - Restock decision
+  - Refund/store credit
+  - Return history
+
+Database: sales_returns, sales_return_items, return_reasons
+
+27. Customer Due and Payments
+-----------------------------
+Menu: Customers > Customer Due, Customer Payments
+Dependencies: Customers, Sales, Payments
+
+Scope:
+  - Due list
+  - Receive payment
+  - Partial payment
+  - Allocation
+  - Customer ledger
+  - Receipt
+
+Database: customer_ledger, payments, payment_allocations
+
+28. Promotions, Discounts, Coupons
+-----------------------------------
+Menu: Marketing > Promotions, Discounts, Coupons
+Dependencies: Products, Categories, Customer Groups
+
+Scope:
+  - Percentage/fixed discounts
+  - Product/category/customer-group rules
+  - Buy X get Y
+  - Coupon codes
+  - Usage limits
+  - Start/end dates
+  - Branch scope
+
+Database: promotions, discounts, coupons, promotion_products,
+promotion_categories, promotion_customer_groups, discount_applicables
+
+29. Loyalty Program
+-------------------
+Menu: Marketing > Loyalty Program
+Dependencies: Customers, Sales
+
+Scope:
+  - Points rules
+  - Earning/redemption
+  - Customer points
+  - Expiry
+  - Loyalty ledger
+
+Database: loyalty_programs, loyalty_transactions
+
+30. Expense Management
+----------------------
+Menu: Expenses > Categories, Expenses
+Dependencies: Company, Branches, Payments
+
+Scope:
+  - Expense categories
+  - Expense CRUD
+  - Approval
+  - Payment method
+  - Receipt attachment
+  - Branch assignment
+
+Database: expense_categories, expenses
+
+31. Quotations and Pre-orders
+-----------------------------
+Menu: Sales > Quotations, Pre-orders
+Dependencies: Products, Customers
+
+Scope:
+  - Quotation CRUD
+  - Quote approval/expiry
+  - Convert quotation to sale
+  - Pre-order deposit
+  - Fulfillment status
+
+Database: quotations, quotation_items, pre_orders, pre_order_items
+
+32. Delivery and Kitchen
+------------------------
+Menu: Sales > Deliveries; Operations > Kitchen
+Dependencies: Sales, Customers, Products
+
+Scope:
+  - Delivery slots
+  - Home deliveries
+  - Driver/status tracking
+  - Kitchen order queue
+  - Preparing/ready/picked-up states
+
+Database: delivery_slots, home_deliveries, kitchen_orders, kitchen_order_items
+
+33. Gift Cards and Store Credits
+-------------------------------
+Menu: Customers > Gift Cards, Store Credits
+Dependencies: Customers, Payments
+
+Scope:
+  - Gift card CRUD
+  - Issue/redeem/top-up
+  - Store credit issue/redeem
+  - Transaction ledger
+
+Database: gift_cards, gift_card_transactions, store_credits,
+store_credit_transactions
+
+34. Reports
+-----------
+Menu: Reports
+Dependencies: Corresponding completed business modules
+
+Recommended order:
+  1. Sales report
+  2. Purchase report
+  3. Payment report
+  4. Expense report
+  5. Inventory valuation
+  6. Stock movement report
+  7. Profit and loss
+  8. Customer report
+  9. Supplier report
+ 10. Product performance
+ 11. Expiry report
+ 12. Dead stock report
+ 13. Tax/discount/loyalty reports
+
+35. Notifications and Audit Logs
+--------------------------------
+Menu: Management > Notifications; Management > Audit Log
+Dependencies: All important business modules
+
+Scope:
+  - Notification rules
+  - Low-stock notifications
+  - Expiry notifications
+  - Credit-limit notifications
+  - Company/domain audit events
+  - User/security audit events
+  - Business transaction audit events
+
+Database: notification_rules, notification_log, audit_logs, system_logs
+
+Recommended menu structure
+==========================
+
+Overview
+  - Dashboard
+
+Sales
+  - New Sale (POS)
+  - All Sales
+  - Sale Returns
+  - Quotations
+  - Pre-orders
+  - Deliveries
+  - Cash Registers
+  - Payments
+
+Products
+  - All Products
+  - Categories
+  - Brands
+  - Manufacturers
+  - Units
+  - Taxes
+  - Product Pricing
+  - Product Variants/Barcodes
+
+Inventory
+  - Overview
+  - Warehouses
+  - Warehouse Locations
+  - Batches
+  - Stock In
+  - Stock Out
+  - Adjustments
+  - Transfers
+  - Stock Takes
+  - Stock Movements
+  - Expiry
+  - Dead Stock
+  - Stock Alerts
+
+Purchases
+  - Suppliers
+  - Supplier Ledger
+  - Purchase Orders
+  - Goods Receiving
+  - All Purchases
+  - Purchase Returns
+
+Customers
+  - All Customers
+  - Customer Groups
+  - Customer Due
+  - Customer Payments
+  - Customer Ledger
+  - Customer Feedback
+  - Gift Cards
+  - Store Credits
+
+Marketing
+  - Promotions
+  - Discounts
+  - Coupons
+  - Loyalty Program
+
+Expenses
+  - Expense Categories
+  - All Expenses
+  - Employee Commissions
+
+Reports
+  - Sales
+  - Purchases
+  - Payments
+  - Expenses
+  - Inventory
+  - Stock Movements
+  - Profit & Loss
+  - Customers
+  - Suppliers
+  - Products
+  - Expiry
+  - Dead Stock
+
+Management
+  - Company
+  - Branches
+  - Users
+  - Employees
+  - Roles & Permissions
+  - Currencies
+  - Audit Logs
+  - Notifications
+
+Menu activation policy
+=======================
+
+Do not expose a menu link before the route and page work.
+
+Preferred states:
+  - Functional module: show normal menu item
+  - Planned module: show a SOON badge or hide it
+  - Unauthorized module: hide it server-side and client-side
+
+Module completion definition
+============================
+
+A module is complete only when all items below exist:
+
+  - Migration/schema verified
+  - Model and relationships
+  - Company scope
+  - Form Requests
+  - Policy/authorization
+  - Controller/service where needed
+  - Routes
+  - Inertia pages
+  - TypeScript types
+  - Search/filter/pagination
+  - Validation and error states
+  - Feature tests
+  - Menu entry
+  - Responsive QA
+
+Immediate next modules
+======================
+
+Recommended next sequence for this project:
+
+  1. Branch Management
+  2. Warehouse Management
+  3. User Management
+  4. Roles and Permissions
+  5. Categories
+  6. Brands
+  7. Manufacturers
+  8. Units and Unit Conversions
+  9. Taxes
+ 10. Products
+
+When requesting the next implementation, reference this document by serial:
+
+  "Implement roadmap module 2: Branch Management."
+  "Implement roadmap modules 6 and 7: Categories and Brands."
+  "Review roadmap module 11: Products before implementation."
+
+Safety rules
+===========
+
+  - Do not recreate existing tables or models.
+  - Do not run migrate, migrate:fresh, truncate, drop, or destructive SQL
+    without explicit approval.
+  - Preserve MySQL compatibility.
+  - Preserve company_id isolation.
+  - Preserve the existing Inertia/Tailwind/shadcn design system.
+  - Add tests for every code change.

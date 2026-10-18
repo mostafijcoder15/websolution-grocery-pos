@@ -1,0 +1,306 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\PurchaseOrder\StorePurchaseOrderRequest;
+use App\Http\Requests\PurchaseOrder\UpdatePurchaseOrderRequest;
+use App\Models\Branch;
+use App\Models\Company;
+use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
+use App\Models\User;
+use App\Services\PurchaseOrderService;
+use App\Support\FlashToast;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class PurchaseOrderController extends Controller
+{
+    public function __construct(private readonly PurchaseOrderService $orderService) {}
+
+    public function index(Request $request): Response
+    {
+        Gate::authorize('viewAny', PurchaseOrder::class);
+
+        $user = $request->user();
+        $search = trim((string) $request->query('search', ''));
+        $status = $request->query('status');
+        $supplierId = $request->query('supplier');
+        $branchId = $request->query('branch');
+
+        $orders = PurchaseOrder::query()
+            ->with(['supplier:id,name', 'branch:id,name'])
+            ->withCount('items')
+            ->when($user->company_id !== null, fn ($query) => $query->where('purchase_orders.company_id', $user->company_id))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->where('purchase_orders.po_no', 'like', "%{$search}%")
+                    ->orWhereHas('supplier', fn ($q) => $q->where('suppliers.name', 'like', "%{$search}%"));
+            }))
+            ->when(in_array($status, PurchaseOrderService::STATUSES, true), fn ($query) => $query->where('purchase_orders.status', $status))
+            ->when(is_numeric($supplierId), fn ($query) => $query->where('purchase_orders.supplier_id', (int) $supplierId))
+            ->when(is_numeric($branchId), fn ($query) => $query->where('purchase_orders.branch_id', (int) $branchId))
+            ->orderByDesc('purchase_orders.order_date')
+            ->orderByDesc('purchase_orders.id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $statsBase = PurchaseOrder::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id));
+
+        return Inertia::render('purchase-orders/index', [
+            'orders' => $orders,
+            'filters' => ['search' => $search, 'status' => $status, 'supplier' => $supplierId, 'branch' => $branchId],
+            'summary' => [
+                'total' => (clone $statsBase)->count(),
+                'draft' => (clone $statsBase)->where('status', 'draft')->count(),
+                'confirmed' => (clone $statsBase)->where('status', 'confirmed')->count(),
+                'totalValue' => (string) (clone $statsBase)->where('status', '<>', 'cancelled')->sum('total'),
+            ],
+            'supplierOptions' => $this->supplierOptions($user),
+            'branchOptions' => $this->branchOptions($user),
+            'canCreate' => $user->can('create', PurchaseOrder::class),
+            'canUpdate' => $this->canGenerally($user, 'purchase_orders.update'),
+            'canDelete' => $this->canGenerally($user, 'purchase_orders.delete'),
+            'canStatus' => $this->canGenerally($user, 'purchase_orders.status'),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        Gate::authorize('create', PurchaseOrder::class);
+
+        return Inertia::render('purchase-orders/create', $this->formOptions($request));
+    }
+
+    /**
+     * Preview the next auto-generated PO number for a branch.
+     * Used by the order form to display a readonly number; the final
+     * number is still assigned at save time.
+     */
+    public function nextNumber(Request $request): JsonResponse
+    {
+        Gate::authorize('create', PurchaseOrder::class);
+
+        $user = $request->user();
+        $branch = Branch::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->whereKey((int) $request->query('branch_id', 0))
+            ->first();
+
+        abort_unless($branch !== null, 404);
+
+        return response()->json([
+            'po_no' => $this->orderService->nextPoNo($branch->company_id, $branch),
+        ]);
+    }
+
+    public function store(StorePurchaseOrderRequest $request): RedirectResponse
+    {
+        $order = $this->orderService->create($request->user(), $request->validated());
+        FlashToast::success('Purchase order created successfully.');
+
+        return to_route('purchase-orders.show', $order);
+    }
+
+    public function show(Request $request, PurchaseOrder $order): Response
+    {
+        Gate::authorize('view', $order);
+        $this->ensureScoped($request, $order);
+
+        $order->load([
+            'company:id,name',
+            'branch:id,name,code',
+            'supplier:id,name,phone,email',
+            'creator:id,name',
+            'approver:id,name',
+            'items.product:id,name,code,sku',
+        ]);
+
+        $user = $request->user();
+
+        return Inertia::render('purchase-orders/show', [
+            'order' => $order,
+            'canUpdate' => $user->can('update', $order) && $order->status === 'draft',
+            'canDelete' => $user->can('delete', $order) && $order->status === 'draft',
+            'canTransition' => $user->can('transition', $order),
+        ]);
+    }
+
+    public function edit(Request $request, PurchaseOrder $order): Response
+    {
+        Gate::authorize('update', $order);
+        $this->ensureScoped($request, $order);
+        abort_unless($order->status === 'draft', 422, 'Only draft purchase orders can be edited.');
+
+        $order->load(['items.product:id,name,code,sku,cost_price']);
+
+        return Inertia::render('purchase-orders/edit', [
+            'order' => $order,
+            ...$this->formOptions($request),
+        ]);
+    }
+
+    public function update(UpdatePurchaseOrderRequest $request, PurchaseOrder $order): RedirectResponse
+    {
+        $this->ensureScoped($request, $order);
+
+        $this->orderService->update($request->user(), $order, $request->validated());
+        FlashToast::success('Purchase order updated successfully.');
+
+        return to_route('purchase-orders.show', $order);
+    }
+
+    public function destroy(Request $request, PurchaseOrder $order): RedirectResponse
+    {
+        Gate::authorize('delete', $order);
+        $this->ensureScoped($request, $order);
+
+        $this->orderService->delete($request->user(), $order);
+        FlashToast::success('Purchase order deleted successfully.');
+
+        return to_route('purchase-orders.index');
+    }
+
+    public function send(Request $request, PurchaseOrder $order): RedirectResponse
+    {
+        Gate::authorize('transition', $order);
+        $this->ensureScoped($request, $order);
+
+        $this->orderService->send($request->user(), $order);
+        FlashToast::success('Purchase order sent to supplier.');
+
+        return back();
+    }
+
+    public function confirm(Request $request, PurchaseOrder $order): RedirectResponse
+    {
+        Gate::authorize('transition', $order);
+        $this->ensureScoped($request, $order);
+
+        $this->orderService->confirm($request->user(), $order);
+        FlashToast::success('Purchase order confirmed.');
+
+        return back();
+    }
+
+    public function cancel(Request $request, PurchaseOrder $order): RedirectResponse
+    {
+        Gate::authorize('transition', $order);
+        $this->ensureScoped($request, $order);
+
+        $request->validate(['note' => ['nullable', 'string', 'max:500']]);
+
+        $this->orderService->cancel($request->user(), $order, $request->input('note'));
+        FlashToast::success('Purchase order cancelled.');
+
+        return back();
+    }
+
+    public function export(Request $request, PurchaseOrder $order): StreamedResponse
+    {
+        Gate::authorize('view', $order);
+        $this->ensureScoped($request, $order);
+
+        $order->load(['supplier:id,name', 'branch:id,name', 'items.product:id,name,code,sku']);
+
+        $filename = str_replace(['/', '\\'], '-', $order->po_no).'.csv';
+
+        return response()->streamDownload(function () use ($order): void {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['PO Number', $order->po_no]);
+            fputcsv($out, ['Supplier', $order->supplier?->name ?? '']);
+            fputcsv($out, ['Branch', $order->branch?->name ?? '']);
+            fputcsv($out, ['Order Date', $order->order_date?->toDateString()]);
+            fputcsv($out, ['Expected Date', $order->expected_date?->toDateString() ?? '']);
+            fputcsv($out, ['Status', $order->status]);
+            fputcsv($out, []);
+            fputcsv($out, ['Product', 'Code', 'SKU', 'Quantity', 'Received', 'Unit Cost', 'Line Total']);
+            foreach ($order->items as $item) {
+                fputcsv($out, [
+                    $item->product?->name ?? "#{$item->product_id}",
+                    $item->product?->code ?? '',
+                    $item->product?->sku ?? '',
+                    $item->quantity,
+                    $item->received_quantity,
+                    $item->unit_cost,
+                    $item->line_total,
+                ]);
+            }
+            fputcsv($out, []);
+            fputcsv($out, ['Subtotal', $order->subtotal]);
+            fputcsv($out, ['Discount', $order->discount]);
+            fputcsv($out, ['Tax', $order->tax]);
+            fputcsv($out, ['Total', $order->total]);
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /** @return array<string, mixed> */
+    private function formOptions(Request $request): array
+    {
+        $user = $request->user();
+
+        return [
+            'companies' => $user->company_id === null ? Company::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']) : [],
+            'companyName' => $user->company_id === null ? null : Company::query()->whereKey($user->company_id)->value('name'),
+            'supplierOptions' => $this->supplierOptions($user),
+            'branchOptions' => $this->branchOptions($user),
+            'productOptions' => $this->productOptions($user),
+        ];
+    }
+
+    /** @return array<int, array{id: int, name: string, phone: string|null}> */
+    private function supplierOptions(User $user): array
+    {
+        return Supplier::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->limit(500)
+            ->get(['id', 'name', 'phone'])
+            ->map(fn (Supplier $supplier) => ['id' => $supplier->id, 'name' => $supplier->name, 'phone' => $supplier->phone])
+            ->all();
+    }
+
+    /** @return array<int, array{id: int, name: string}> */
+    private function branchOptions(User $user): array
+    {
+        return Branch::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->limit(200)
+            ->get(['id', 'name'])
+            ->map(fn (Branch $branch) => ['id' => $branch->id, 'name' => $branch->name])
+            ->all();
+    }
+
+    /** @return array<int, array{id: int, name: string, code: string, sku: string|null, cost_price: string|float|null}> */
+    private function productOptions(User $user): array
+    {
+        return Product::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->limit(500)
+            ->get(['id', 'name', 'code', 'sku', 'cost_price'])
+            ->map(fn (Product $product) => ['id' => $product->id, 'name' => $product->name, 'code' => $product->code, 'sku' => $product->sku, 'cost_price' => $product->cost_price])
+            ->all();
+    }
+
+    private function ensureScoped(Request $request, PurchaseOrder $order): void
+    {
+        abort_unless($request->user()->company_id === null || $request->user()->company_id === $order->company_id, 404);
+    }
+
+    private function canGenerally(User $user, string $permission): bool
+    {
+        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission($permission);
+    }
+}
