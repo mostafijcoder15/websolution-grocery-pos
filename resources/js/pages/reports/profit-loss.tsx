@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { filterFieldClass } from '@/components/reports/filter-field';
+import { FilterField, filterFieldClass } from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -138,22 +138,36 @@ export default function ProfitLossReport({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" onClick={() => window.print()}>
+                        <Printer className="size-4" /> Print
+                    </Button>
+                </div>
+            </header>
+
+            <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+                <FilterField label="From date">
                     <DatePicker
                         id="from"
                         value={from}
                         onChange={setFrom}
                         onBlur={() => apply()}
                         placeholder="From date"
-                        className="w-40"
+                        inputClassName={filterFieldClass}
                     />
+                </FilterField>
+
+                <FilterField label="To date">
                     <DatePicker
                         id="to"
                         value={to}
                         onChange={setTo}
                         onBlur={() => apply()}
                         placeholder="To date"
-                        className="w-40"
+                        inputClassName={filterFieldClass}
                     />
+                </FilterField>
+
+                <FilterField label="Branch">
                     <select
                         value={String(filters.branch_id ?? '')}
                         onChange={(event) =>
@@ -172,20 +186,22 @@ export default function ProfitLossReport({
                             </option>
                         ))}
                     </select>
+                </FilterField>
+
+                <FilterField label="Period">
                     <select
                         value={filters.grain}
-                        onChange={(event) => apply({ grain: event.target.value })}
+                        onChange={(event) =>
+                            apply({ grain: event.target.value })
+                        }
                         className={selectClass}
                     >
                         <option value="day">Daily</option>
                         <option value="week">Weekly</option>
                         <option value="month">Monthly</option>
                     </select>
-                    <Button variant="outline" onClick={() => window.print()}>
-                        <Printer className="size-4" /> Print
-                    </Button>
-                </div>
-            </header>
+                </FilterField>
+            </section>
 
             <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                 {cards.map(([label, value, change]) => (

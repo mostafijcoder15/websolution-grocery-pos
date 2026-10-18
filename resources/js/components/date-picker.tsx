@@ -6,6 +6,23 @@ import { cn } from '@/lib/utils';
 
 export type DatePickerMode = 'date' | 'time';
 
+/**
+ * Base classes for the visible field.
+ *
+ * flatpickr hides the real input and builds its own "alternate" input, and it
+ * creates that element with only `config.altInputClass` — it does not copy the
+ * classes from the real input. So these classes have to reach flatpickr through
+ * `altInputClass`, otherwise nothing here is ever rendered to the user.
+ *
+ * flatpickr ships no styling for `.flatpickr-input` beyond a `readonly` cursor,
+ * so without this the visible field falls back to the browser default input
+ * styling and does not match the `Input` component. These mirror the `Input`
+ * classes so a date field looks like every other field. `pr-9` clears the
+ * calendar icon and is applied after merging, so it always wins.
+ */
+const visibleInputClass =
+    'border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]';
+
 type DatePickerProps = {
     id: string;
     /** Form field name (YYYY-MM-DD / HH:MM submitted). Omit for controlled-only usage. */
@@ -19,7 +36,14 @@ type DatePickerProps = {
     mode?: DatePickerMode;
     placeholder?: string;
     disabled?: boolean;
+    /** Classes for the wrapper element. Use this for width and layout. */
     className?: string;
+    /**
+     * Extra classes for the visible field itself, merged over the base classes.
+     * Use this when the DatePicker has to match another control's styling — for
+     * example the shared report filter fields.
+     */
+    inputClassName?: string;
     ariaInvalid?: boolean;
 };
 
@@ -43,6 +67,7 @@ export function DatePicker({
     placeholder,
     disabled = false,
     className,
+    inputClassName,
     ariaInvalid = false,
 }: DatePickerProps) {
     const inputRef = useRef<HTMLInputElement | null>(null);
@@ -51,6 +76,12 @@ export function DatePicker({
     onChangeRef.current = onChange;
     const onBlurRef = useRef(onBlur);
     onBlurRef.current = onBlur;
+
+// Read once per mount; flatpickr applies it when it builds the visible input.
+// `pr-9` is applied last on purpose: it clears the calendar icon, which is
+// always rendered, so no caller-supplied padding (e.g. a shared field class
+// that brings its own `px-3`) is allowed to win over it.
+const altInputClass = cn(visibleInputClass, inputClassName, 'pr-9');
 
     const isTime = mode === 'time';
 
@@ -64,6 +95,7 @@ export function DatePicker({
         const options: Options = {
             allowInput: true,
             altInput: true,
+            altInputClass,
             altFormat: isTime ? 'h:i K' : 'd M Y',
             clickOpens: true,
             dateFormat: isTime ? 'H:i' : 'Y-m-d',
@@ -149,7 +181,7 @@ export function DatePicker({
                 spellCheck={false}
                 aria-invalid={ariaInvalid}
                 data-date-picker={mode}
-                className="border-input focus-visible:ring-ring h-9 w-full rounded-md border bg-white pr-9 pl-3 text-sm shadow-xs outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className={altInputClass}
             />
             <CalendarDays className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-400" />
         </span>
