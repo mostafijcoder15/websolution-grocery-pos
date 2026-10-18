@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { FileDown, Info, Printer, Search, ShieldAlert, X } from 'lucide-react';
+import { FileDown, Filter, Info, Printer, Search, ShieldAlert, X } from 'lucide-react';
 import { useState } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
@@ -148,6 +148,22 @@ export default function DeadStockReport({
             replace: true,
         });
 
+    /**
+     * Explicitly apply every pending edit.
+     *
+     * The selects and toggles apply the moment they change, but the text
+     * and number inputs are only committed on blur. An "Apply filters"
+     * action makes the search commit on demand instead of relying on the
+     * user clicking out of the field, and gives one obvious way to commit
+     * several edits at once.
+     */
+    const applyFilters = () =>
+        router.get(
+            '/reports/dead-stock',
+            query(),
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+
     const buildUrl = (base: string, page: number) => {
         const params = new URLSearchParams();
 
@@ -227,6 +243,40 @@ export default function DeadStockReport({
             </header>
 
             <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                <div>
+                    <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                        Search
+                    </label>
+                    <div className="relative min-w-0">
+                        <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" />
+                        <Input
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    applyFilters();
+                                }
+                            }}
+                            placeholder="Search by product name, SKU, code or barcode..."
+                            title="Search by product name, SKU, code or barcode"
+                            className="h-9 pr-9 pl-9"
+                        />
+                        {search && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearch('');
+                                    applyFilters();
+                                }}
+                                aria-label="Clear search"
+                                className="absolute top-2 right-3 text-slate-400 transition-colors hover:text-slate-600"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        )}
+                    </div>
+                </div>
+
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
                     <div className="col-span-2">
                         <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
@@ -442,6 +492,11 @@ export default function DeadStockReport({
                             value={minStock}
                             onChange={(event) => setMinStock(event.target.value)}
                             onBlur={() => apply()}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    applyFilters();
+                                }
+                            }}
                             className="h-9"
                         />
                     </div>
@@ -457,6 +512,11 @@ export default function DeadStockReport({
                             value={minValue}
                             onChange={(event) => setMinValue(event.target.value)}
                             onBlur={() => apply()}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    applyFilters();
+                                }
+                            }}
                             className="h-9"
                         />
                     </div>
@@ -472,36 +532,18 @@ export default function DeadStockReport({
                             value={maxValue}
                             onChange={(event) => setMaxValue(event.target.value)}
                             onBlur={() => apply()}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    applyFilters();
+                                }
+                            }}
                             className="h-9"
                         />
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                    <div className="relative min-w-0">
-                        <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-400" />
-                        <Input
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            onBlur={() => apply()}
-                            placeholder="Search product, SKU, code or barcode..."
-                            className="h-9 pl-9"
-                        />
-                        {search && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setSearch('');
-                                    apply();
-                                }}
-                                className="absolute top-2 right-3 text-slate-400"
-                            >
-                                <X className="size-4" />
-                            </button>
-                        )}
-                    </div>
-
-                    <label className="flex h-9 items-center gap-2 text-sm text-slate-600">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-3">
+                    <label className="flex h-9 cursor-pointer items-center gap-2 text-sm whitespace-nowrap text-slate-600 select-none hover:text-slate-900">
                         <input
                             type="checkbox"
                             checked={filters.never_sold}
@@ -515,7 +557,7 @@ export default function DeadStockReport({
                         Never sold only
                     </label>
 
-                    <label className="flex h-9 items-center gap-2 text-sm text-slate-600">
+                    <label className="flex h-9 cursor-pointer items-center gap-2 text-sm whitespace-nowrap text-slate-600 select-none hover:text-slate-900">
                         <input
                             type="checkbox"
                             checked={filters.no_movement}
@@ -532,10 +574,14 @@ export default function DeadStockReport({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="h-9"
+                        className="ml-auto h-9"
                         onClick={reset}
                     >
                         <X className="size-4" /> Reset filters
+                    </Button>
+
+                    <Button size="sm" className="h-9" onClick={applyFilters}>
+                        <Filter className="size-4" /> Apply filters
                     </Button>
                 </div>
             </section>
