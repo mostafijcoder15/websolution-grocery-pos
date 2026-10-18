@@ -11,6 +11,7 @@ import {
     Wallet,
     WalletCards,
 } from 'lucide-react';
+import { index as salesReturns } from '@/routes/sales-returns';
 import { cn } from '@/lib/utils';
 
 const actions = [
@@ -31,7 +32,7 @@ const actions = [
     {
         title: 'Sales Return',
         description: 'Refund / return',
-        href: '/sales/returns',
+        href: salesReturns().url,
         icon: RotateCcw,
         primary: false,
     },
