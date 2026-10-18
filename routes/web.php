@@ -57,6 +57,7 @@ use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\StoreCreditController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupplierProductController;
+use App\Http\Controllers\SuppliersReportController;
 use App\Http\Controllers\TaxController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UnitConversionController;
@@ -625,6 +626,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('reports/customers')->name('reports.customers.')->controller(CustomersReportController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('permission:customers.view_reports');
         Route::get('/export', 'export')->name('export')->middleware('permission:customers.export');
+    });
+
+    Route::prefix('reports/suppliers')->name('reports.suppliers.')->controller(SuppliersReportController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('permission:suppliers.view_reports');
+        Route::get('/export', 'export')->name('export')->middleware('permission:suppliers.export');
     });
 
     Route::prefix('expense-categories')->name('expense-categories.')->controller(ExpenseCategoryController::class)->group(function () {

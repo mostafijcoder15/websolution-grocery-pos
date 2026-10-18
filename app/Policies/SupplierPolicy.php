@@ -50,6 +50,20 @@ class SupplierPolicy
         return $user->isCompanyAdmin() || $user->hasPermission('suppliers.status') || $user->hasPermission('suppliers.update');
     }
 
+    /**
+     * Tenancy for the suppliers report is enforced by ReportScope inside
+     * SuppliersReportService; these abilities only gate access itself.
+     */
+    public function viewReports(User $user): bool
+    {
+        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('suppliers.view_reports');
+    }
+
+    public function export(User $user): bool
+    {
+        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('suppliers.export');
+    }
+
     private function canAccess(User $user, Supplier $supplier, string $permission): bool
     {
         if ($user->isPlatform()) {

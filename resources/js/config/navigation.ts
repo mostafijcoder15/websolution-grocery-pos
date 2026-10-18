@@ -622,7 +622,6 @@ export const navigationGroups: SidebarNavGroup[] = [
                         href: '/reports/suppliers',
                         icon: Truck,
                         roles: managers,
-                        ...soon,
                     },
                     {
                         title: 'Products',

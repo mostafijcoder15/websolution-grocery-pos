@@ -23,8 +23,20 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
+        <!--
+            MySQL, not SQLite. The migrations execute MySQL-only DDL
+            (ALTER TABLE ... ADD CONSTRAINT ... CHECK, CREATE TRIGGER,
+            CREATE FUNCTION, CREATE VIEW), so an in-memory SQLite database
+            cannot be migrated and every feature test errored on the first
+            migration.
+
+            The database name is a placeholder that any developer or CI
+            runner should point at a throwaway schema. Override it with a
+            real environment variable rather than editing this file, e.g.
+            DB_DATABASE=rm_grocery_pos_test php artisan test
+        -->
+        <env name="DB_CONNECTION" value="mysql"/>
+        <env name="DB_DATABASE" value="rm_grocery_pos_testing"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
