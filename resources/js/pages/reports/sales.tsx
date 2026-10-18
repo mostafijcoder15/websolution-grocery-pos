@@ -3,6 +3,7 @@ import { BarChart3 } from 'lucide-react';
 import { useState } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { filterFieldClass } from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -151,7 +152,7 @@ export default function SalesReport({
                                 branch_id: event.target.value || undefined,
                             })
                         }
-                        className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                        className={filterFieldClass}
                     >
                         <option value="">All branches</option>
                         {branches.map((branch) => (
@@ -165,7 +166,7 @@ export default function SalesReport({
                         onChange={(event) =>
                             apply({ grain: event.target.value })
                         }
-                        className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm"
+                        className={filterFieldClass}
                     >
                         <option value="day">Daily</option>
                         <option value="week">Weekly</option>

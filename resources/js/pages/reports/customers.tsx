@@ -16,6 +16,7 @@ import {
     ListRow,
     ListTable,
 } from '@/components/ui/list-card';
+import { filterFieldClass } from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -74,7 +75,7 @@ type Props = {
     canExport: boolean;
 };
 
-const selectClass = 'h-9 rounded-md border border-slate-200 bg-white px-3 text-sm';
+const selectClass = filterFieldClass;
 
 export default function CustomersReport({
     filters,
@@ -189,7 +190,7 @@ export default function CustomersReport({
                         onChange={(event) => setSearch(event.target.value)}
                         onBlur={() => apply()}
                         placeholder="Search customer name or phone..."
-                        className="h-9 pl-9"
+                        className={`${selectClass} pl-9`}
                     />
                     {search && (
                         <button
@@ -240,7 +241,7 @@ export default function CustomersReport({
                         ))}
                     </select>
 
-                    <Button variant="ghost" size="sm" className="h-9" onClick={reset}>
+                    <Button variant="ghost" size="sm" className={selectClass} onClick={reset}>
                         <X className="size-4" /> Reset
                     </Button>
                 </div>

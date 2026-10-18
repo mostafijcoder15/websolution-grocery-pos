@@ -16,6 +16,7 @@ import {
     ListRow,
     ListTable,
 } from '@/components/ui/list-card';
+import { filterFieldClass } from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -203,7 +204,7 @@ export default function PurchasesReport({
                         onChange={(event) => setSearch(event.target.value)}
                         onBlur={() => apply()}
                         placeholder="Search purchase no or reference..."
-                        className="h-9 pl-9"
+                        className={`${selectClass} pl-9`}
                     />
                     {search && (
                         <button
@@ -307,7 +308,7 @@ export default function PurchasesReport({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="h-9"
+                        className={selectClass}
                         onClick={reset}
                     >
                         <X className="size-4" /> Reset

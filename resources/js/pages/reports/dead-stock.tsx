@@ -16,6 +16,7 @@ import {
     ListRow,
     ListTable,
 } from '@/components/ui/list-card';
+import { FilterField, filterFieldClass } from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -95,7 +96,6 @@ type Props = {
     canExport: boolean;
 };
 
-const selectClass = 'h-9 rounded-md border border-slate-200 bg-white px-3 text-sm';
 
 export default function DeadStockReport({
     filters,
@@ -244,7 +244,7 @@ export default function DeadStockReport({
 
             <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                 <div>
-                    <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
+                    <label className="mb-1 block truncate text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
                         Search
                     </label>
                     <div className="relative min-w-0">
@@ -259,7 +259,7 @@ export default function DeadStockReport({
                             }}
                             placeholder="Search by product name, SKU, code or barcode..."
                             title="Search by product name, SKU, code or barcode"
-                            className="h-9 pr-9 pl-9"
+                            className={`${filterFieldClass} pr-9 pl-9`}
                         />
                         {search && (
                             <button
@@ -277,11 +277,8 @@ export default function DeadStockReport({
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                    <div className="col-span-2">
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Inactivity period
-                        </label>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
+                    <FilterField label="Inactivity period">
                         <select
                             value={
                                 periods.includes(Number(inactivityDays))
@@ -294,7 +291,7 @@ export default function DeadStockReport({
                                     inactivity_days: event.target.value,
                                 });
                             }}
-                            className={selectClass}
+                            className={filterFieldClass}
                         >
                             {periods.map((period) => (
                                 <option key={period} value={period}>
@@ -303,12 +300,9 @@ export default function DeadStockReport({
                             ))}
                             <option value="custom">Custom…</option>
                         </select>
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Custom days
-                        </label>
+                    <FilterField label="Custom days">
                         <Input
                             type="number"
                             min={1}
@@ -318,14 +312,16 @@ export default function DeadStockReport({
                                 setInactivityDays(event.target.value)
                             }
                             onBlur={() => apply()}
-                            className="h-9"
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    applyFilters();
+                                }
+                            }}
+                            className={filterFieldClass}
                         />
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Branch
-                        </label>
+                    <FilterField label="Branch">
                         <select
                             value={String(filters.branch_id ?? '')}
                             onChange={(event) =>
@@ -335,7 +331,7 @@ export default function DeadStockReport({
                                         : undefined,
                                 })
                             }
-                            className={selectClass}
+                            className={filterFieldClass}
                         >
                             <option value="">All branches</option>
                             {branches.map((option) => (
@@ -344,12 +340,9 @@ export default function DeadStockReport({
                                 </option>
                             ))}
                         </select>
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Warehouse
-                        </label>
+                    <FilterField label="Warehouse">
                         <select
                             value={String(filters.warehouse_id ?? '')}
                             onChange={(event) =>
@@ -359,7 +352,7 @@ export default function DeadStockReport({
                                         : undefined,
                                 })
                             }
-                            className={selectClass}
+                            className={filterFieldClass}
                         >
                             <option value="">All warehouses</option>
                             {warehouses.map((option) => (
@@ -368,12 +361,9 @@ export default function DeadStockReport({
                                 </option>
                             ))}
                         </select>
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Category
-                        </label>
+                    <FilterField label="Category">
                         <select
                             value={String(filters.category_id ?? '')}
                             onChange={(event) =>
@@ -383,7 +373,7 @@ export default function DeadStockReport({
                                         : undefined,
                                 })
                             }
-                            className={selectClass}
+                            className={filterFieldClass}
                         >
                             <option value="">All categories</option>
                             {categories.map((option) => (
@@ -392,12 +382,9 @@ export default function DeadStockReport({
                                 </option>
                             ))}
                         </select>
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Brand
-                        </label>
+                    <FilterField label="Brand">
                         <select
                             value={String(filters.brand_id ?? '')}
                             onChange={(event) =>
@@ -407,7 +394,7 @@ export default function DeadStockReport({
                                         : undefined,
                                 })
                             }
-                            className={selectClass}
+                            className={filterFieldClass}
                         >
                             <option value="">All brands</option>
                             {brands.map((option) => (
@@ -416,12 +403,9 @@ export default function DeadStockReport({
                                 </option>
                             ))}
                         </select>
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Classification
-                        </label>
+                    <FilterField label="Classification">
                         <select
                             value={filters.class}
                             onChange={(event) =>
@@ -429,7 +413,7 @@ export default function DeadStockReport({
                                     class: event.target.value || undefined,
                                 })
                             }
-                            className={selectClass}
+                            className={filterFieldClass}
                         >
                             <option value="">All dead stock</option>
                             {classes.map((value) => (
@@ -438,12 +422,9 @@ export default function DeadStockReport({
                                 </option>
                             ))}
                         </select>
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Product status
-                        </label>
+                    <FilterField label="Product status">
                         <select
                             value={filters.product_status}
                             onChange={(event) =>
@@ -452,25 +433,22 @@ export default function DeadStockReport({
                                         event.target.value || undefined,
                                 })
                             }
-                            className={selectClass}
+                            className={filterFieldClass}
                         >
                             <option value="">Any status</option>
                             <option value="active">Active</option>
                             <option value="inactive">Inactive</option>
                             <option value="archived">Archived</option>
                         </select>
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Sort by
-                        </label>
+                    <FilterField label="Sort by">
                         <select
                             value={filters.sort}
                             onChange={(event) =>
                                 apply({ sort: event.target.value })
                             }
-                            className={selectClass}
+                            className={filterFieldClass}
                         >
                             <option value="value_desc">Value (high first)</option>
                             <option value="value_asc">Value (low first)</option>
@@ -479,12 +457,9 @@ export default function DeadStockReport({
                             <option value="stock_desc">Most units</option>
                             <option value="product">Product name</option>
                         </select>
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Min stock
-                        </label>
+                    <FilterField label="Min stock">
                         <Input
                             type="number"
                             min={0}
@@ -497,14 +472,11 @@ export default function DeadStockReport({
                                     applyFilters();
                                 }
                             }}
-                            className="h-9"
+                            className={filterFieldClass}
                         />
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Min value
-                        </label>
+                    <FilterField label="Min value">
                         <Input
                             type="number"
                             min={0}
@@ -517,14 +489,11 @@ export default function DeadStockReport({
                                     applyFilters();
                                 }
                             }}
-                            className="h-9"
+                            className={filterFieldClass}
                         />
-                    </div>
+                    </FilterField>
 
-                    <div>
-                        <label className="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase">
-                            Max value
-                        </label>
+                    <FilterField label="Max value">
                         <Input
                             type="number"
                             min={0}
@@ -537,9 +506,9 @@ export default function DeadStockReport({
                                     applyFilters();
                                 }
                             }}
-                            className="h-9"
+                            className={filterFieldClass}
                         />
-                    </div>
+                    </FilterField>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 pt-3">

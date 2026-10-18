@@ -16,6 +16,7 @@ import {
     ListRow,
     ListTable,
 } from '@/components/ui/list-card';
+import { filterFieldClass } from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -101,7 +102,7 @@ type Props = {
     canExport: boolean;
 };
 
-const selectClass = 'h-9 rounded-md border border-slate-200 bg-white px-3 text-sm';
+const selectClass = filterFieldClass;
 
 export default function SuppliersReport({
     filters,
@@ -221,7 +222,7 @@ export default function SuppliersReport({
                         onChange={(event) => setSearch(event.target.value)}
                         onBlur={() => apply()}
                         placeholder="Search purchase no or reference..."
-                        className="h-9 pl-9"
+                        className={`${selectClass} pl-9`}
                     />
                     {search && (
                         <button
@@ -316,7 +317,7 @@ export default function SuppliersReport({
                         <option value="month">Monthly</option>
                     </select>
 
-                    <Button variant="ghost" size="sm" className="h-9" onClick={reset}>
+                    <Button variant="ghost" size="sm" className={selectClass} onClick={reset}>
                         <X className="size-4" /> Reset
                     </Button>
                 </div>

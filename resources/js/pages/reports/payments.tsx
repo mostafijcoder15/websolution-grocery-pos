@@ -16,6 +16,7 @@ import {
     ListRow,
     ListTable,
 } from '@/components/ui/list-card';
+import { filterFieldClass } from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -73,7 +74,7 @@ type Props = {
     canExport: boolean;
 };
 
-const selectClass = 'h-9 rounded-md border border-slate-200 bg-white px-3 text-sm';
+const selectClass = filterFieldClass;
 
 export default function PaymentsReport({
     filters,
@@ -245,7 +246,7 @@ export default function PaymentsReport({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="h-9"
+                        className={selectClass}
                         onClick={() => {
                             setFrom('');
                             setTo('');

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { filterFieldClass } from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -56,7 +57,7 @@ type Props = {
     branches: Option[];
 };
 
-const selectClass = 'h-9 rounded-md border border-slate-200 bg-white px-3 text-sm';
+const selectClass = filterFieldClass;
 
 export default function ProfitLossReport({
     filters,
