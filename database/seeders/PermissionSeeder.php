@@ -62,7 +62,7 @@ class PermissionSeeder extends Seeder
                     'product_prices.view', 'product_prices.create', 'product_prices.update', 'product_prices.delete', 'product_prices.approve',
                     'suppliers.view', 'suppliers.create', 'suppliers.update', 'suppliers.delete', 'suppliers.status', 'suppliers.assign_products',
                     'purchase_orders.view', 'purchase_orders.create', 'purchase_orders.update', 'purchase_orders.delete', 'purchase_orders.status',
-                    'purchases.view', 'purchases.create', 'purchases.update', 'purchases.delete', 'purchases.pay', 'purchases.returns', 'purchases.receive', 'purchases.view_reports', 'purchases.export', 'products.view_reports', 'products.export', 'customers.view_reports', 'customers.export', 'suppliers.view_reports', 'suppliers.export', 'sales.profit_loss', 'sales.payments_report', 'sales.payments_export',
+                    'purchases.view', 'purchases.create', 'purchases.update', 'purchases.delete', 'purchases.pay', 'purchases.returns', 'purchases.receive', 'purchases.view_reports', 'purchases.export', 'products.view_reports', 'products.export', 'customers.view_reports', 'customers.export', 'suppliers.view_reports', 'suppliers.export', 'dead_stock.view_reports', 'dead_stock.export_reports', 'sales.profit_loss', 'sales.payments_report', 'sales.payments_export',
                     'stock.view',
                     'stock_in.view', 'stock_in.create', 'stock_in.post', 'stock_in.cancel', 'stock_in.delete',
                     'stock_out.view', 'stock_out.create', 'stock_out.confirm', 'stock_out.cancel', 'stock_out.delete',

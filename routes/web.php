@@ -16,6 +16,7 @@ use App\Http\Controllers\CustomerPaymentController;
 use App\Http\Controllers\CustomersReportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeadStockController;
+use App\Http\Controllers\DeadStockReportController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\EmployeeCommissionController;
 use App\Http\Controllers\EmployeeController;
@@ -631,6 +632,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('reports/suppliers')->name('reports.suppliers.')->controller(SuppliersReportController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('permission:suppliers.view_reports');
         Route::get('/export', 'export')->name('export')->middleware('permission:suppliers.export');
+    });
+
+    Route::prefix('reports/dead-stock')->name('reports.dead-stock.')->controller(DeadStockReportController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('permission:dead_stock.view_reports');
+        Route::get('/export', 'export')->name('export')->middleware('permission:dead_stock.export_reports');
     });
 
     Route::prefix('expense-categories')->name('expense-categories.')->controller(ExpenseCategoryController::class)->group(function () {

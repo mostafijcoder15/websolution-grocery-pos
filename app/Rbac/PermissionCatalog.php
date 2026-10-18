@@ -209,6 +209,8 @@ final class PermissionCatalog
                 ['dead_stock.generate', 'Generate Dead Stock Reports', 'Run dead stock detection snapshots from live stock levels.'],
                 ['dead_stock.resolve', 'Resolve Dead Stock', 'Record clearance actions on dead stock lines.'],
                 ['dead_stock.export', 'Export Dead Stock', 'Export the filtered dead stock report to CSV.'],
+                ['dead_stock.view_reports', 'View Dead Stock Valuation', 'Access the live dead stock valuation report with inactivity periods.'],
+                ['dead_stock.export_reports', 'Export Dead Stock Valuation', 'Export the live dead stock valuation report to CSV.'],
             ]),
             self::group('stock_takes', 'Stock Takes', [
                 ['stock_takes.view', 'View Stock Takes', 'View stock takes, counts and variances.'],

@@ -14,6 +14,7 @@ use App\Models\Warehouse;
 use App\Services\DeadStockService;
 use App\Support\ExpiryStatus;
 use App\Support\FlashToast;
+use App\Support\ReportScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -190,6 +191,9 @@ class DeadStockController extends Controller
             'category' => $request->query('category'),
             'brand' => $request->query('brand'),
             'resolution' => $request->query('resolution'),
+            'report_date' => is_string($request->query('report_date')) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $request->query('report_date')) === 1
+                ? $request->query('report_date')
+                : null,
             'sort' => in_array($request->query('sort'), self::SORTS, true) ? $request->query('sort') : 'inactive_desc',
             'per_page' => in_array($perPage, self::PER_PAGE, true) ? $perPage : 15,
         ];
@@ -198,10 +202,16 @@ class DeadStockController extends Controller
     /** @param array<string, mixed> $filters */
     private function baseQuery(?int $companyId, array $filters): Builder
     {
+        // Branch isolation was missing here entirely: the query was company
+        // scoped only, so a branch assigned manager saw every branch's dead
+        // stock, and a submitted branch id was accepted unchecked.
+        $branchId = ReportScope::branchId(request()->user(), $filters['branch'] ?? null);
+
         return DeadStockReport::query()
             ->join('products', 'products.id', '=', 'dead_stock_reports.product_id')
             ->leftJoin('warehouses', 'warehouses.id', '=', 'dead_stock_reports.warehouse_id')
             ->when($companyId !== null, fn ($query) => $query->where('dead_stock_reports.company_id', $companyId))
+            ->when($branchId !== null, fn ($query) => $query->where('dead_stock_reports.branch_id', $branchId))
             ->when($filters['search'] !== '', fn ($query) => $query->where(function ($query) use ($filters): void {
                 $search = $filters['search'];
                 $query->where('products.name', 'like', "%{$search}%")
@@ -209,6 +219,18 @@ class DeadStockController extends Controller
                     ->orWhere('products.sku', 'like', "%{$search}%");
             }))
             ->when(in_array($filters['status'], DeadStockService::STATUSES, true), fn ($query) => $query->where('dead_stock_reports.status', $filters['status']))
+            // Without this, a product flagged on three different days was
+            // counted three times: the table keeps one row per product per
+            // day and the query aggregated every day's snapshot at once.
+            ->when(! empty($filters['report_date']), fn ($query) => $query->whereDate('dead_stock_reports.report_date', $filters['report_date']))
+            ->when(empty($filters['report_date']), fn ($query) => $query->whereRaw('dead_stock_reports.id IN (
+                SELECT latest.id FROM dead_stock_reports latest
+                WHERE latest.company_id = dead_stock_reports.company_id
+                  AND latest.product_id = dead_stock_reports.product_id
+                  AND latest.report_date = (SELECT MAX(newest.report_date) FROM dead_stock_reports newest
+                                           WHERE newest.company_id = dead_stock_reports.company_id
+                                             AND newest.product_id = dead_stock_reports.product_id)
+            )'))
             ->when(is_numeric($filters['warehouse']), fn ($query) => $query->where('dead_stock_reports.warehouse_id', (int) $filters['warehouse']))
             ->when(is_numeric($filters['branch']), fn ($query) => $query->where('warehouses.branch_id', (int) $filters['branch']))
             ->when(is_numeric($filters['category']), fn ($query) => $query->where('products.category_id', (int) $filters['category']))
@@ -231,6 +253,9 @@ class DeadStockController extends Controller
     /** @param array<string, mixed> $filters @return array<string, mixed> */
     private function summary(?int $companyId, array $filters): array
     {
+        // The tiles were computed from a different population than the rows
+        // underneath them, so they could not be reconciled. Both now come
+        // from the same base query.
         $base = fn () => $this->baseQuery($companyId, $filters)->whereNull('dead_stock_reports.resolved_by');
 
         return [

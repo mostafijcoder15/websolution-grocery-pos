@@ -32,6 +32,26 @@ class DeadStockReportPolicy
         return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('dead_stock.export');
     }
 
+    /**
+     * Access to the LIVE dead stock valuation report.
+     *
+     * This is a separate capability from `dead_stock.view`, which gates the
+     * point-in-time clearance snapshot. Reading a company's live inventory
+     * valuation is a broader disclosure than reviewing a stored report, so
+     * it carries its own permission slug.
+     *
+     * Tenancy is enforced by ReportScope inside DeadStockReportService.
+     */
+    public function viewReports(User $user): bool
+    {
+        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('dead_stock.view_reports');
+    }
+
+    public function exportReports(User $user): bool
+    {
+        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('dead_stock.export_reports');
+    }
+
     private function canAccess(User $user, DeadStockReport $report, string $permission): bool
     {
         if ($user->isPlatform()) {

@@ -640,7 +640,6 @@ export const navigationGroups: SidebarNavGroup[] = [
                         href: '/reports/dead-stock',
                         icon: ShieldAlert,
                         roles: managers,
-                        ...soon,
                     },
                 ],
             },
