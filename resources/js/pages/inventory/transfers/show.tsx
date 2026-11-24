@@ -73,13 +73,29 @@ function statusState(status: string): {
     label: string;
 } {
     if (status === 'received')
-        return { dot: 'bg-emerald-500', text: 'text-emerald-700', label: 'Received' };
+        return {
+            dot: 'bg-emerald-500',
+            text: 'text-emerald-700',
+            label: 'Received',
+        };
     if (status === 'partial')
-        return { dot: 'bg-teal-500', text: 'text-teal-700', label: 'Partially Received' };
+        return {
+            dot: 'bg-teal-500',
+            text: 'text-teal-700',
+            label: 'Partially Received',
+        };
     if (status === 'in_transit')
-        return { dot: 'bg-blue-500', text: 'text-blue-700', label: 'In Transit' };
+        return {
+            dot: 'bg-blue-500',
+            text: 'text-blue-700',
+            label: 'In Transit',
+        };
     if (status === 'cancelled')
-        return { dot: 'bg-slate-400', text: 'text-slate-600', label: 'Cancelled' };
+        return {
+            dot: 'bg-slate-400',
+            text: 'text-slate-600',
+            label: 'Cancelled',
+        };
     return { dot: 'bg-amber-500', text: 'text-amber-700', label: 'Draft' };
 }
 
@@ -124,7 +140,9 @@ function TimelineStep({
                     {title}
                 </span>
                 {detail && (
-                    <span className="block text-xs text-slate-500">{detail}</span>
+                    <span className="block text-xs text-slate-500">
+                        {detail}
+                    </span>
                 )}
             </span>
         </li>
@@ -371,8 +389,9 @@ export default function Show({
                         <CardHeader>
                             <CardTitle>Transfer Items</CardTitle>
                             <CardDescription>
-                                {items.length} line{items.length === 1 ? '' : 's'}{' '}
-                                with dispatched / received / damaged progress.
+                                {items.length} line
+                                {items.length === 1 ? '' : 's'} with dispatched
+                                / received / damaged progress.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -388,13 +407,27 @@ export default function Show({
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                                <th className="py-2 pr-3 font-medium">Product</th>
-                                                <th className="py-2 pr-3 font-medium">Batch</th>
-                                                <th className="py-2 pr-3 text-right font-medium">Dispatched</th>
-                                                <th className="py-2 pr-3 text-right font-medium">Received</th>
-                                                <th className="py-2 pr-3 text-right font-medium">Damaged</th>
-                                                <th className="py-2 pr-3 text-right font-medium">Remaining</th>
-                                                <th className="py-2 text-right font-medium">Unit Cost</th>
+                                                <th className="py-2 pr-3 font-medium">
+                                                    Product
+                                                </th>
+                                                <th className="py-2 pr-3 font-medium">
+                                                    Batch
+                                                </th>
+                                                <th className="py-2 pr-3 text-right font-medium">
+                                                    Dispatched
+                                                </th>
+                                                <th className="py-2 pr-3 text-right font-medium">
+                                                    Received
+                                                </th>
+                                                <th className="py-2 pr-3 text-right font-medium">
+                                                    Damaged
+                                                </th>
+                                                <th className="py-2 pr-3 text-right font-medium">
+                                                    Remaining
+                                                </th>
+                                                <th className="py-2 text-right font-medium">
+                                                    Unit Cost
+                                                </th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -405,20 +438,26 @@ export default function Show({
                                                 >
                                                     <td className="py-2 pr-3">
                                                         <span className="font-medium text-slate-900">
-                                                            {item.product?.name ??
+                                                            {item.product
+                                                                ?.name ??
                                                                 `#${item.product_id}`}
                                                         </span>
                                                         {item.product?.code && (
                                                             <code className="block text-xs text-slate-400">
-                                                                {item.product.code}
-                                                                {item.product.sku
+                                                                {
+                                                                    item.product
+                                                                        .code
+                                                                }
+                                                                {item.product
+                                                                    .sku
                                                                     ? ` · ${item.product.sku}`
                                                                     : ''}
                                                             </code>
                                                         )}
                                                     </td>
                                                     <td className="py-2 pr-3 font-mono text-xs">
-                                                        {item.batch?.batch_no ?? '—'}
+                                                        {item.batch?.batch_no ??
+                                                            '—'}
                                                     </td>
                                                     <td className="py-2 pr-3 text-right font-mono">
                                                         {String(item.quantity)}
@@ -436,9 +475,13 @@ export default function Show({
                                                         )}
                                                     </td>
                                                     <td className="py-2 pr-3 text-right font-mono font-medium">
-                                                        {remaining(item).toLocaleString(
+                                                        {remaining(
+                                                            item,
+                                                        ).toLocaleString(
                                                             'en-US',
-                                                            { maximumFractionDigits: 3 },
+                                                            {
+                                                                maximumFractionDigits: 3,
+                                                            },
                                                         )}
                                                     </td>
                                                     <td className="py-2 text-right font-mono">
@@ -464,24 +507,34 @@ export default function Show({
                         <CardContent>
                             <ol>
                                 <TimelineStep
-                                    done={stage > 0 || transfer.status === 'received'}
+                                    done={
+                                        stage > 0 ||
+                                        transfer.status === 'received'
+                                    }
                                     current={transfer.status === 'draft'}
                                     title="Created"
                                     detail={
                                         transfer.creator?.name
                                             ? `${transfer.creator.name} · ${formatDateTime(transfer.created_at) ?? ''}`
-                                            : (formatDateTime(transfer.created_at) ?? null)
+                                            : (formatDateTime(
+                                                  transfer.created_at,
+                                              ) ?? null)
                                     }
                                 />
                                 <TimelineStep
-                                    done={stage > 1 || transfer.status === 'received'}
+                                    done={
+                                        stage > 1 ||
+                                        transfer.status === 'received'
+                                    }
                                     current={transfer.status === 'in_transit'}
                                     title="Dispatched"
                                     detail={
                                         transfer.dispatcher?.name
                                             ? `${transfer.dispatcher.name}${transfer.dispatched_at ? ` · ${formatDateTime(transfer.dispatched_at) ?? ''}` : ''}`
                                             : transfer.dispatched_at
-                                              ? (formatDateTime(transfer.dispatched_at) ?? null)
+                                              ? (formatDateTime(
+                                                    transfer.dispatched_at,
+                                                ) ?? null)
                                               : null
                                     }
                                 />
@@ -503,7 +556,9 @@ export default function Show({
                                         transfer.receivedBy?.name
                                             ? `${transfer.receivedBy.name}${transfer.received_date ? ` · ${formatDate(transfer.received_date)}` : ''}`
                                             : transfer.received_date
-                                              ? formatDate(transfer.received_date)
+                                              ? formatDate(
+                                                    transfer.received_date,
+                                                )
                                               : null
                                     }
                                 />
@@ -515,7 +570,8 @@ export default function Show({
                                         detail={
                                             transfer.cancelledBy?.name
                                                 ? `${transfer.cancelledBy.name}${transfer.cancel_reason ? ` — ${transfer.cancel_reason}` : ''}`
-                                                : (transfer.cancel_reason ?? null)
+                                                : (transfer.cancel_reason ??
+                                                  null)
                                         }
                                     />
                                 )}
@@ -543,11 +599,15 @@ export default function Show({
                             />
                             <InfoItem
                                 label="Transfer Date"
-                                value={formatDate(String(transfer.transfer_date))}
+                                value={formatDate(
+                                    String(transfer.transfer_date),
+                                )}
                             />
                             <InfoItem
                                 label="Expected Receive"
-                                value={formatDate(transfer.expected_receive_date)}
+                                value={formatDate(
+                                    transfer.expected_receive_date,
+                                )}
                             />
                             <InfoItem
                                 label="Received Date"
@@ -592,7 +652,7 @@ export default function Show({
                 </aside>
             </div>
 
-            <div className="hidden print:block text-sm text-slate-600">
+            <div className="hidden text-sm text-slate-600 print:block">
                 <p>Prepared by: {transfer.creator?.name ?? '—'}</p>
                 <p>Dispatched by: {transfer.dispatcher?.name ?? '—'}</p>
                 <p>
@@ -607,14 +667,17 @@ export default function Show({
                 </div>
             </div>
 
-            <Dialog open={showDispatchDialog} onOpenChange={setShowDispatchDialog}>
+            <Dialog
+                open={showDispatchDialog}
+                onOpenChange={setShowDispatchDialog}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Dispatch this transfer?</DialogTitle>
                         <DialogDescription>
                             Source stock is re-checked now and deducted on
-                            dispatch. The destination receives nothing until
-                            you record receiving.
+                            dispatch. The destination receives nothing until you
+                            record receiving.
                         </DialogDescription>
                     </DialogHeader>
                     {dialogError && (

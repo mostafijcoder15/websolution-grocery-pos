@@ -131,9 +131,7 @@ export default function Index({
                         <Link href="/customers/aging">Aging</Link>
                     </Button>
                     <Button size="sm" className="h-9" variant="outline" asChild>
-                        <Link href="/customers/payments">
-                            Payment History
-                        </Link>
+                        <Link href="/customers/payments">Payment History</Link>
                     </Button>
                 </div>
             </header>
@@ -183,12 +181,10 @@ export default function Index({
                     onChange={(value) => apply({ group: value || undefined })}
                     options={[
                         ['', 'All groups'],
-                        ...groupOptions.map(
-                            (option): [string, string] => [
-                                String(option.id),
-                                option.name,
-                            ],
-                        ),
+                        ...groupOptions.map((option): [string, string] => [
+                            String(option.id),
+                            option.name,
+                        ]),
                     ]}
                 />
                 <Select
@@ -197,12 +193,10 @@ export default function Index({
                     onChange={(value) => apply({ branch: value || undefined })}
                     options={[
                         ['', 'All branches'],
-                        ...branchOptions.map(
-                            (option): [string, string] => [
-                                String(option.id),
-                                option.name,
-                            ],
-                        ),
+                        ...branchOptions.map((option): [string, string] => [
+                            String(option.id),
+                            option.name,
+                        ]),
                     ]}
                 />
             </section>
@@ -213,7 +207,9 @@ export default function Index({
                         <ListHeadCell>Customer</ListHeadCell>
                         <ListHeadCell>Branch</ListHeadCell>
                         <ListHeadCell className="text-right">Due</ListHeadCell>
-                        <ListHeadCell className="text-right">Actions</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Actions
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {customers.data.length === 0 ? (
@@ -238,7 +234,9 @@ export default function Index({
                                             {customer.name}
                                         </span>
                                         <span className="block text-xs text-slate-400">
-                                            {customer.phone ?? customer.email ?? ''}
+                                            {customer.phone ??
+                                                customer.email ??
+                                                ''}
                                             {customer.group?.name
                                                 ? ` · ${customer.group.name}`
                                                 : ''}

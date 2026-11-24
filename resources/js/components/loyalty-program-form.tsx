@@ -94,7 +94,9 @@ export function LoyaltyProgramForm({
                 onError: (serverErrors) => {
                     setSubmitting(false);
                     setErrors(serverErrors as Record<string, string>);
-                    toast.error('Failed to save the program. Please try again.');
+                    toast.error(
+                        'Failed to save the program. Please try again.',
+                    );
                 },
             },
         );
@@ -119,7 +121,7 @@ export function LoyaltyProgramForm({
                                 id="company_id"
                                 value={companyName ?? ''}
                                 readOnly
-                                className="bg-slate-100 cursor-not-allowed"
+                                className="cursor-not-allowed bg-slate-100"
                                 onChange={() => {}}
                             />
                         ) : (
@@ -221,7 +223,7 @@ export function LoyaltyProgramForm({
             <div className="flex justify-end gap-3 border-t border-slate-200 pt-6">
                 <Link href="/loyalty">
                     <Button variant="outline">
-                        <ArrowLeft className="size-4 mr-2" />
+                        <ArrowLeft className="mr-2 size-4" />
                         Back
                     </Button>
                 </Link>
@@ -232,17 +234,17 @@ export function LoyaltyProgramForm({
                 >
                     {submitting ? (
                         <>
-                            <LoaderCircle className="size-4 animate-spin mr-2" />
+                            <LoaderCircle className="mr-2 size-4 animate-spin" />
                             Saving...
                         </>
                     ) : isEdit ? (
                         <>
-                            <Star className="size-4 mr-2" />
+                            <Star className="mr-2 size-4" />
                             Update Program
                         </>
                     ) : (
                         <>
-                            <Star className="size-4 mr-2" />
+                            <Star className="mr-2 size-4" />
                             Create Program
                         </>
                     )}

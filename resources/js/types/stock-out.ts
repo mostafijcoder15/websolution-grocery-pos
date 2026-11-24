@@ -10,7 +10,11 @@ export type StockOutItem = {
         sku: string | null;
     } | null;
     batch_id: number | null;
-    batch?: { id: number; batch_no: string; expiry_date?: string | null } | null;
+    batch?: {
+        id: number;
+        batch_no: string;
+        expiry_date?: string | null;
+    } | null;
     batch_number: string | null;
     expiry_date: string | null;
     unit_id: number | null;

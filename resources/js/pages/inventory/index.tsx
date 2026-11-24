@@ -266,12 +266,10 @@ export default function Index({
                     onChange={(value) => apply({ branch: value || undefined })}
                     options={[
                         ['', 'All branches'],
-                        ...branchOptions.map(
-                            (branch): [string, string] => [
-                                String(branch.id),
-                                branch.name,
-                            ],
-                        ),
+                        ...branchOptions.map((branch): [string, string] => [
+                            String(branch.id),
+                            branch.name,
+                        ]),
                     ]}
                 />
             </section>
@@ -324,8 +322,8 @@ export default function Index({
                                             {level.product?.code && (
                                                 <code className="block text-xs text-slate-400">
                                                     {level.product.code}
-                                                    {level.product
-                                                        ?.unit?.short_code &&
+                                                    {level.product?.unit
+                                                        ?.short_code &&
                                                         ` · ${level.product.unit.short_code}`}
                                                 </code>
                                             )}
@@ -462,8 +460,7 @@ export default function Index({
                                         >
                                             <td className="py-2 pr-3">
                                                 <span className="font-medium text-slate-900">
-                                                    {batch.product?.name ??
-                                                        '—'}
+                                                    {batch.product?.name ?? '—'}
                                                 </span>
                                                 {batch.product?.code && (
                                                     <code className="block text-xs text-slate-400">

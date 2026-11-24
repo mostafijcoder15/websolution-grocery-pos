@@ -290,7 +290,9 @@ export default function Index({
                 <select
                     aria-label="Filter status"
                     value={String(filters.status ?? '')}
-                    onChange={(event) => apply({ status: event.target.value || undefined })}
+                    onChange={(event) =>
+                        apply({ status: event.target.value || undefined })
+                    }
                     className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]"
                 >
                     <option value="">All status</option>
@@ -300,7 +302,9 @@ export default function Index({
                 <select
                     aria-label="Filter type"
                     value={String(filters.type ?? '')}
-                    onChange={(event) => apply({ type: event.target.value || undefined })}
+                    onChange={(event) =>
+                        apply({ type: event.target.value || undefined })
+                    }
                     className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]"
                 >
                     <option value="">All types</option>
@@ -455,7 +459,8 @@ export default function Index({
                                     : pageHref(discounts.current_page + 1)
                             }
                             disabled={
-                                discounts.current_page === discounts.last_page ||
+                                discounts.current_page ===
+                                    discounts.last_page ||
                                 discounts.last_page === 0
                             }
                             label="Next page"
@@ -550,7 +555,13 @@ function DiscountRow({
             <ListCell primary>
                 <span className="flex items-center gap-2.5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-[#1e3a5f]/10 text-[11px] font-bold text-[#1e3a5f]">
-                        {discount.name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()}
+                        {discount.name
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((word) => word[0])
+                            .join('')
+                            .toUpperCase()}
                     </span>
                     <Link
                         href={`/discounts/${discount.id}`}
@@ -594,7 +605,9 @@ function DiscountRow({
             <ListCell>
                 <StatusDot
                     dotClassName={isRunning ? 'bg-emerald-500' : 'bg-slate-400'}
-                    textClassName={isRunning ? 'text-emerald-700' : 'text-slate-500'}
+                    textClassName={
+                        isRunning ? 'text-emerald-700' : 'text-slate-500'
+                    }
                 >
                     {isRunning
                         ? 'Running'
@@ -643,7 +656,9 @@ function DiscountRow({
                                     }
                                 >
                                     <Power className="size-4" />
-                                    {discount.is_active ? 'Deactivate' : 'Activate'}
+                                    {discount.is_active
+                                        ? 'Deactivate'
+                                        : 'Activate'}
                                 </DropdownMenuItem>
                             </>
                         )}

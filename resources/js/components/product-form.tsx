@@ -2467,7 +2467,6 @@ export function ProductForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

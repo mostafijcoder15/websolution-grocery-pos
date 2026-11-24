@@ -36,7 +36,6 @@ type ExpiryBatch = {
     manufacturing_date: string | null;
     remaining_qty: string | number;
     unit_cost: string | number | null;
-    status: string | null;
     product_id: number;
     product?: {
         id: number;
@@ -122,10 +121,14 @@ function formatDate(value: string | null | undefined): string {
 }
 
 function statusState(status: string): { dot: string; text: string } {
-    if (status === 'expired') return { dot: 'bg-red-500', text: 'text-red-700' };
-    if (status === 'today') return { dot: 'bg-orange-500', text: 'text-orange-700' };
-    if (status === 'critical') return { dot: 'bg-amber-500', text: 'text-amber-700' };
-    if (status === 'soon') return { dot: 'bg-yellow-500', text: 'text-yellow-700' };
+    if (status === 'expired')
+        return { dot: 'bg-red-500', text: 'text-red-700' };
+    if (status === 'today')
+        return { dot: 'bg-orange-500', text: 'text-orange-700' };
+    if (status === 'critical')
+        return { dot: 'bg-amber-500', text: 'text-amber-700' };
+    if (status === 'soon')
+        return { dot: 'bg-yellow-500', text: 'text-yellow-700' };
     return { dot: 'bg-emerald-500', text: 'text-emerald-700' };
 }
 
@@ -251,14 +254,14 @@ export default function Index({
     }, [search]);
     const hasActiveFilters = Boolean(
         filters.search ||
-            (filters.status && filters.status !== 'all') ||
-            filters.product ||
-            filters.warehouse ||
-            filters.branch ||
-            filters.category ||
-            filters.brand ||
-            filters.expiry_from ||
-            filters.expiry_to,
+        (filters.status && filters.status !== 'all') ||
+        filters.product ||
+        filters.warehouse ||
+        filters.branch ||
+        filters.category ||
+        filters.brand ||
+        filters.expiry_from ||
+        filters.expiry_to,
     );
     const resetFilters = (): void => {
         setSearch('');
@@ -268,9 +271,24 @@ export default function Index({
             { preserveState: true, preserveScroll: true, replace: true },
         );
     };
-    const exportHref = `/inventory/expiry/export?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, bucket: undefined, search }).filter(([, value]) => value !== null && value !== undefined && value !== '')) }).toString()}`;
-    const pageHref = (page: number) =>
-        `/inventory/expiry?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value)), page: String(page) }).toString()}`;
+    const exportHref = `/inventory/expiry/export?${new URLSearchParams(
+        Object.entries({ ...filters, bucket: undefined, search })
+            .filter(
+                ([, value]) =>
+                    value !== null && value !== undefined && value !== '',
+            )
+            .map(([key, value]) => [key, String(value)]),
+    ).toString()}`;
+    const pageHref = (page: number): string => {
+        const params = new URLSearchParams();
+        Object.entries({ ...filters, search }).forEach(([key, value]) => {
+            if (value !== null && value !== undefined && value !== '') {
+                params.set(key, String(value));
+            }
+        });
+        params.set('page', String(page));
+        return `/inventory/expiry?${params.toString()}`;
+    };
     return (
         <main className="flex flex-1 flex-col gap-5 p-4 sm:p-6">
             <header className="flex flex-wrap items-end justify-between gap-4">
@@ -282,8 +300,8 @@ export default function Index({
                         Expiry Tracking
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
-                        Batch-level expiry with remaining days and stock value
-                        — earliest expiry first.
+                        Batch-level expiry with remaining days and stock value —
+                        earliest expiry first.
                     </p>
                 </div>
                 <div className="flex gap-2">
@@ -349,7 +367,9 @@ export default function Index({
                     <Select
                         ariaLabel="Sorting"
                         value={filters.sort ?? ''}
-                        onChange={(value) => apply({ sort: value || undefined })}
+                        onChange={(value) =>
+                            apply({ sort: value || undefined })
+                        }
                         options={[
                             ['', 'Earliest expiry'],
                             ['expiry_desc', 'Latest expiry'],
@@ -412,12 +432,10 @@ export default function Index({
                         }
                         options={[
                             ['', 'All branches'],
-                            ...branchOptions.map(
-                                (branch): [string, string] => [
-                                    String(branch.id),
-                                    branch.name,
-                                ],
-                            ),
+                            ...branchOptions.map((branch): [string, string] => [
+                                String(branch.id),
+                                branch.name,
+                            ]),
                         ]}
                     />
                     <Select
@@ -444,12 +462,10 @@ export default function Index({
                         }
                         options={[
                             ['', 'All brands'],
-                            ...brandOptions.map(
-                                (brand): [string, string] => [
-                                    String(brand.id),
-                                    brand.name,
-                                ],
-                            ),
+                            ...brandOptions.map((brand): [string, string] => [
+                                String(brand.id),
+                                brand.name,
+                            ]),
                         ]}
                     />
                     <div className="grid gap-2">
@@ -475,7 +491,11 @@ export default function Index({
                         />
                     </div>
                     {hasActiveFilters && (
-                        <Button variant="ghost" size="sm" onClick={resetFilters}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={resetFilters}
+                        >
                             <RotateCcw className="size-4" /> Reset filters
                         </Button>
                     )}
@@ -488,9 +508,7 @@ export default function Index({
                         <ListHeadCell>Batch</ListHeadCell>
                         <ListHeadCell>Expiry</ListHeadCell>
                         <ListHeadCell>Remaining</ListHeadCell>
-                        <ListHeadCell className="text-right">
-                            Qty
-                        </ListHeadCell>
+                        <ListHeadCell className="text-right">Qty</ListHeadCell>
                         <ListHeadCell>Warehouse</ListHeadCell>
                         <ListHeadCell className="text-right">
                             Unit Cost
@@ -560,7 +578,7 @@ export default function Index({
                                         <ListCell className="whitespace-nowrap">
                                             {formatDate(batch.expiry_date)}
                                         </ListCell>
-                                        <ListCell className="whitespace-nowrap text-xs text-slate-600">
+                                        <ListCell className="text-xs whitespace-nowrap text-slate-600">
                                             {batch.remaining_text}
                                         </ListCell>
                                         <ListCell className="text-right">

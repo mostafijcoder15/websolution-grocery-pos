@@ -87,9 +87,18 @@ function exceedsAvailable(row: StockOutRow): boolean {
     return num(row.quantity) > num(row.available);
 }
 
-async function fetchJson(url: string): Promise<{ data: StockOutSearchResult[] } | { data: StockOutBatchOption[]; available: string } | { available: string; unit_cost: string }> {
+async function fetchJson(
+    url: string,
+): Promise<
+    | { data: StockOutSearchResult[] }
+    | { data: StockOutBatchOption[]; available: string }
+    | { available: string; unit_cost: string }
+> {
     const response = await fetch(url, {
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
     });
     if (!response.ok) throw new Error('lookup failed');
     return (await response.json()) as never;
@@ -127,7 +136,10 @@ function ProductSearch({
 
     useEffect(() => {
         const onPointerDown = (event: MouseEvent): void => {
-            if (boxRef.current && !boxRef.current.contains(event.target as Node)) {
+            if (
+                boxRef.current &&
+                !boxRef.current.contains(event.target as Node)
+            ) {
                 setOpen(false);
             }
         };
@@ -147,9 +159,13 @@ function ProductSearch({
         timer.current = window.setTimeout(() => {
             const params = new URLSearchParams({ q: needle.trim() });
             if (warehouseId) params.set('warehouse_id', warehouseId);
-            fetchJson(`/inventory/stock-out/products/search?${params.toString()}`)
+            fetchJson(
+                `/inventory/stock-out/products/search?${params.toString()}`,
+            )
                 .then((json) => {
-                    setResults((json as { data: StockOutSearchResult[] }).data ?? []);
+                    setResults(
+                        (json as { data: StockOutSearchResult[] }).data ?? [],
+                    );
                     setOpen(true);
                 })
                 .catch(() => setResults([]))
@@ -189,10 +205,14 @@ function ProductSearch({
             {open && (
                 <div className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-md border border-slate-200 bg-white p-1 shadow-lg">
                     {loading && (
-                        <p className="px-3 py-2 text-sm text-slate-500">Loading products...</p>
+                        <p className="px-3 py-2 text-sm text-slate-500">
+                            Loading products...
+                        </p>
                     )}
                     {!loading && results.length === 0 && (
-                        <p className="px-3 py-2 text-sm text-slate-500">No products found.</p>
+                        <p className="px-3 py-2 text-sm text-slate-500">
+                            No products found.
+                        </p>
                     )}
                     {results.map((result) => (
                         <button
@@ -248,31 +268,47 @@ export function StockOutForm({
     onSubmit: (payload: StockOutPayload) => void;
 }) {
     const [warehouseId, setWarehouseId] = useState(initial.warehouse_id);
-    const [reasonType, setReasonType] = useState(initial.reason_type || 'damage');
+    const [reasonType, setReasonType] = useState(
+        initial.reason_type || 'damage',
+    );
     const [stockOutDate, setStockOutDate] = useState(initial.stock_out_date);
-    const [referenceNumber, setReferenceNumber] = useState(initial.reference_number);
+    const [referenceNumber, setReferenceNumber] = useState(
+        initial.reference_number,
+    );
     const [notes, setNotes] = useState(initial.notes);
     const [rows, setRows] = useState<StockOutRow[]>(initial.rows);
 
     const errorFor = (key: string): string | undefined => formErrors[key];
 
     const updateRow = (key: number, patch: Partial<StockOutRow>) =>
-        setRows((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+        setRows((prev) =>
+            prev.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+        );
 
     const addRow = () =>
-        setRows((prev) => [...prev, blankRow(Math.max(...prev.map((row) => row.key)) + 1)]);
+        setRows((prev) => [
+            ...prev,
+            blankRow(Math.max(...prev.map((row) => row.key)) + 1),
+        ]);
 
     const removeRow = (key: number) =>
         setRows((prev) => prev.filter((row) => row.key !== key));
 
-    const loadBatches = (key: number, productId: string, warehouse: string): void => {
+    const loadBatches = (
+        key: number,
+        productId: string,
+        warehouse: string,
+    ): void => {
         if (!productId || !warehouse) return;
         updateRow(key, { batches_loading: true });
         fetchJson(
             `/inventory/stock-out/batches?product_id=${productId}&warehouse_id=${warehouse}`,
         )
             .then((json) => {
-                const payload = json as { data: StockOutBatchOption[]; available: string };
+                const payload = json as {
+                    data: StockOutBatchOption[];
+                    available: string;
+                };
                 setRows((prev) =>
                     prev.map((row) =>
                         row.key === key
@@ -292,13 +328,24 @@ export function StockOutForm({
             .catch(() => updateRow(key, { batches_loading: false }));
     };
 
-    const refreshStock = (key: number, productId: string, warehouse: string, batchId: string): void => {
+    const refreshStock = (
+        key: number,
+        productId: string,
+        warehouse: string,
+        batchId: string,
+    ): void => {
         if (!productId || !warehouse) return;
-        const params = new URLSearchParams({ product_id: productId, warehouse_id: warehouse });
+        const params = new URLSearchParams({
+            product_id: productId,
+            warehouse_id: warehouse,
+        });
         if (batchId) params.set('batch_id', batchId);
         fetchJson(`/inventory/stock-out/stock?${params.toString()}`)
             .then((json) => {
-                const payload = json as { available: string; unit_cost: string };
+                const payload = json as {
+                    available: string;
+                    unit_cost: string;
+                };
                 updateRow(key, {
                     available: String(payload.available ?? ''),
                     unit_cost: String(payload.unit_cost ?? ''),
@@ -330,14 +377,21 @@ export function StockOutForm({
         setRows((prev) =>
             prev.map((row) =>
                 row.product_id
-                    ? { ...row, batch_id: '', batch_options: [], available: '', unit_cost: '' }
+                    ? {
+                          ...row,
+                          batch_id: '',
+                          batch_options: [],
+                          available: '',
+                          unit_cost: '',
+                      }
                     : row,
             ),
         );
         rows.forEach((row) => {
             if (row.product_id && next) {
                 loadBatches(row.key, row.product_id, next);
-                if (!row.track_batch) refreshStock(row.key, row.product_id, next, '');
+                if (!row.track_batch)
+                    refreshStock(row.key, row.product_id, next, '');
             }
         });
     };
@@ -351,7 +405,10 @@ export function StockOutForm({
     );
 
     const money = (value: number): string =>
-        value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        value.toLocaleString('en-US', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
 
     const submit = (event: React.FormEvent): void => {
         event.preventDefault();
@@ -377,7 +434,8 @@ export function StockOutForm({
                 <CardHeader>
                     <CardTitle>Stock Out Information</CardTitle>
                     <CardDescription>
-                        Stock out number is auto-generated on save (STO-YYYY-000001).
+                        Stock out number is auto-generated on save
+                        (STO-YYYY-000001).
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -386,18 +444,25 @@ export function StockOutForm({
                         <select
                             id="warehouse"
                             value={warehouseId}
-                            onChange={(event) => onWarehouseChange(event.target.value)}
+                            onChange={(event) =>
+                                onWarehouseChange(event.target.value)
+                            }
                             className="border-input h-10 w-full rounded-md border bg-white px-3 text-sm outline-none"
                         >
                             <option value="">Select warehouse</option>
                             {warehouseOptions.map((warehouse) => (
-                                <option key={warehouse.id} value={String(warehouse.id)}>
+                                <option
+                                    key={warehouse.id}
+                                    value={String(warehouse.id)}
+                                >
                                     {warehouse.name}
                                 </option>
                             ))}
                         </select>
                         {errorFor('warehouse_id') && (
-                            <p className="text-xs text-red-600">{errorFor('warehouse_id')}</p>
+                            <p className="text-xs text-red-600">
+                                {errorFor('warehouse_id')}
+                            </p>
                         )}
                     </div>
                     <div className="grid gap-2">
@@ -405,7 +470,9 @@ export function StockOutForm({
                         <select
                             id="reason"
                             value={reasonType}
-                            onChange={(event) => setReasonType(event.target.value)}
+                            onChange={(event) =>
+                                setReasonType(event.target.value)
+                            }
                             className="border-input h-10 w-full rounded-md border bg-white px-3 text-sm outline-none"
                         >
                             {reasons.map((reason) => (
@@ -415,7 +482,9 @@ export function StockOutForm({
                             ))}
                         </select>
                         {errorFor('reason_type') && (
-                            <p className="text-xs text-red-600">{errorFor('reason_type')}</p>
+                            <p className="text-xs text-red-600">
+                                {errorFor('reason_type')}
+                            </p>
                         )}
                     </div>
                     <div className="grid gap-2">
@@ -432,7 +501,9 @@ export function StockOutForm({
                         <Input
                             id="reference"
                             value={referenceNumber}
-                            onChange={(event) => setReferenceNumber(event.target.value)}
+                            onChange={(event) =>
+                                setReferenceNumber(event.target.value)
+                            }
                             placeholder="Internal ref / approval no."
                             maxLength={100}
                         />
@@ -453,14 +524,16 @@ export function StockOutForm({
                 <CardHeader>
                     <CardTitle>Items</CardTitle>
                     <CardDescription>
-                        Drafts never touch stock. Quantities are validated against live
-                        warehouse availability and re-checked on confirm.
+                        Drafts never touch stock. Quantities are validated
+                        against live warehouse availability and re-checked on
+                        confirm.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                     {rows.map((row, index) => {
                         const over = exceedsAvailable(row);
-                        const batchRequired = row.track_batch && row.product_id !== '';
+                        const batchRequired =
+                            row.track_batch && row.product_id !== '';
                         return (
                             <div
                                 key={row.key}
@@ -490,46 +563,68 @@ export function StockOutForm({
                                                     quantity: '',
                                                 })
                                             }
-                                            error={errorFor(`items.${index}.product_id`)}
+                                            error={errorFor(
+                                                `items.${index}.product_id`,
+                                            )}
                                         />
                                         {/* Fallback for preloaded options (edit page without typing). */}
-                                        {!row.product_id && productOptions.length > 0 && (
-                                            <select
-                                                value=""
-                                                onChange={(event) => {
-                                                    const found = productOptions.find(
-                                                        (option) =>
-                                                            String(option.id) ===
-                                                            event.target.value,
-                                                    );
-                                                    if (found) {
-                                                        selectProduct(row.key, {
-                                                            id: found.id,
-                                                            name: found.name,
-                                                            code: found.code,
-                                                            sku: null,
-                                                            unit: null,
-                                                            unit_id: null,
-                                                            track_batch: false,
-                                                            has_expiry: false,
-                                                            barcodes: [],
-                                                            available: null,
-                                                        });
-                                                    }
-                                                }}
-                                                className="border-input h-9 w-full rounded-md border bg-white px-3 text-xs text-slate-500 outline-none"
-                                                aria-label={`Row ${index + 1} quick pick product`}
-                                            >
-                                                <option value="">
-                                                    ...or quick-pick a product
-                                                </option>
-                                                {productOptions.slice(0, 100).map((option) => (
-                                                    <option key={option.id} value={String(option.id)}>
-                                                        {option.name} ({option.code})
+                                        {!row.product_id &&
+                                            productOptions.length > 0 && (
+                                                <select
+                                                    value=""
+                                                    onChange={(event) => {
+                                                        const found =
+                                                            productOptions.find(
+                                                                (option) =>
+                                                                    String(
+                                                                        option.id,
+                                                                    ) ===
+                                                                    event.target
+                                                                        .value,
+                                                            );
+                                                        if (found) {
+                                                            selectProduct(
+                                                                row.key,
+                                                                {
+                                                                    id: found.id,
+                                                                    name: found.name,
+                                                                    code: found.code,
+                                                                    sku: null,
+                                                                    unit: null,
+                                                                    unit_id:
+                                                                        null,
+                                                                    track_batch: false,
+                                                                    has_expiry: false,
+                                                                    barcodes:
+                                                                        [],
+                                                                    available:
+                                                                        null,
+                                                                },
+                                                            );
+                                                        }
+                                                    }}
+                                                    className="border-input h-9 w-full rounded-md border bg-white px-3 text-xs text-slate-500 outline-none"
+                                                    aria-label={`Row ${index + 1} quick pick product`}
+                                                >
+                                                    <option value="">
+                                                        ...or quick-pick a
+                                                        product
                                                     </option>
-                                                ))}
-                                            </select>
-                                        )}
+                                                    {productOptions
+                                                        .slice(0, 100)
+                                                        .map((option) => (
+                                                            <option
+                                                                key={option.id}
+                                                                value={String(
+                                                                    option.id,
+                                                                )}
+                                                            >
+                                                                {option.name} (
+                                                                {option.code})
+                                                            </option>
+                                                        ))}
+                                                </select>
+                                            )}
                                     </div>
                                     <div className="grid gap-2">
                                         <Label>
@@ -542,22 +637,38 @@ export function StockOutForm({
                                             value={row.batch_id}
                                             onChange={(event) => {
                                                 const next = event.target.value;
-                                                const found = row.batch_options.find(
-                                                    (option) => String(option.id) === next,
-                                                );
+                                                const found =
+                                                    row.batch_options.find(
+                                                        (option) =>
+                                                            String(
+                                                                option.id,
+                                                            ) === next,
+                                                    );
                                                 updateRow(row.key, {
                                                     batch_id: next,
                                                     available: found
-                                                        ? String(found.available ?? '')
+                                                        ? String(
+                                                              found.available ??
+                                                                  '',
+                                                          )
                                                         : row.available,
                                                     unit_cost:
-                                                        found?.unit_cost !== null &&
-                                                        found?.unit_cost !== undefined &&
-                                                        String(found.unit_cost) !== ''
-                                                            ? String(found.unit_cost)
+                                                        found?.unit_cost !==
+                                                            null &&
+                                                        found?.unit_cost !==
+                                                            undefined &&
+                                                        String(
+                                                            found.unit_cost,
+                                                        ) !== ''
+                                                            ? String(
+                                                                  found.unit_cost,
+                                                              )
                                                             : row.unit_cost,
                                                 });
-                                                if (row.product_id && warehouseId) {
+                                                if (
+                                                    row.product_id &&
+                                                    warehouseId
+                                                ) {
                                                     refreshStock(
                                                         row.key,
                                                         row.product_id,
@@ -566,7 +677,10 @@ export function StockOutForm({
                                                     );
                                                 }
                                             }}
-                                            disabled={!row.product_id || row.batches_loading}
+                                            disabled={
+                                                !row.product_id ||
+                                                row.batches_loading
+                                            }
                                             className="border-input h-10 w-full rounded-md border bg-white px-3 text-sm outline-none disabled:opacity-50"
                                             aria-label={`Row ${index + 1} batch`}
                                         >
@@ -574,23 +688,32 @@ export function StockOutForm({
                                                 {row.batches_loading
                                                     ? 'Loading batches...'
                                                     : row.product_id
-                                                      ? row.batch_options.length > 0
-                                                        ? 'Select batch'
-                                                        : 'No batches available'
+                                                      ? row.batch_options
+                                                            .length > 0
+                                                          ? 'Select batch'
+                                                          : 'No batches available'
                                                       : 'Select a product first'}
                                             </option>
                                             {row.batch_options.map((option) => (
-                                                <option key={option.id} value={String(option.id)}>
-                                                    {option.batch_no} · Avail {option.available}
+                                                <option
+                                                    key={option.id}
+                                                    value={String(option.id)}
+                                                >
+                                                    {option.batch_no} · Avail{' '}
+                                                    {option.available}
                                                     {option.expiry_date
                                                         ? ` · Exp ${option.expiry_date}`
                                                         : ''}
                                                 </option>
                                             ))}
                                         </select>
-                                        {errorFor(`items.${index}.batch_id`) && (
+                                        {errorFor(
+                                            `items.${index}.batch_id`,
+                                        ) && (
                                             <p className="text-xs text-red-600">
-                                                {errorFor(`items.${index}.batch_id`)}
+                                                {errorFor(
+                                                    `items.${index}.batch_id`,
+                                                )}
                                             </p>
                                         )}
                                     </div>
@@ -616,16 +739,20 @@ export function StockOutForm({
                                             value={row.quantity}
                                             onChange={(event) =>
                                                 updateRow(row.key, {
-                                                    quantity: event.target.value,
+                                                    quantity:
+                                                        event.target.value,
                                                 })
                                             }
                                             placeholder="0.000"
                                             inputMode="decimal"
                                             aria-label={`Row ${index + 1} quantity`}
                                         />
-                                        {(errorFor(`items.${index}.quantity`) || over) && (
+                                        {(errorFor(`items.${index}.quantity`) ||
+                                            over) && (
                                             <p className="text-xs text-red-600">
-                                                {errorFor(`items.${index}.quantity`) ??
+                                                {errorFor(
+                                                    `items.${index}.quantity`,
+                                                ) ??
                                                     `Insufficient stock. Available: ${row.available}, Requested: ${row.quantity || '0'}`}
                                             </p>
                                         )}
@@ -644,7 +771,10 @@ export function StockOutForm({
                                     <div className="grid gap-2">
                                         <Label>Line total</Label>
                                         <Input
-                                            value={money(num(row.quantity) * num(row.unit_cost))}
+                                            value={money(
+                                                num(row.quantity) *
+                                                    num(row.unit_cost),
+                                            )}
                                             readOnly
                                             disabled
                                             className="font-mono"
@@ -655,11 +785,17 @@ export function StockOutForm({
                                         <Label>Remaining</Label>
                                         <Input
                                             value={
-                                                row.available === '' || row.quantity === ''
+                                                row.available === '' ||
+                                                row.quantity === ''
                                                     ? '—'
-                                                    : (num(row.available) - num(row.quantity)).toLocaleString(
+                                                    : (
+                                                          num(row.available) -
+                                                          num(row.quantity)
+                                                      ).toLocaleString(
                                                           'en-US',
-                                                          { maximumFractionDigits: 3 },
+                                                          {
+                                                              maximumFractionDigits: 3,
+                                                          },
                                                       )
                                             }
                                             readOnly
@@ -677,7 +813,8 @@ export function StockOutForm({
                                             size="sm"
                                             onClick={() => removeRow(row.key)}
                                         >
-                                            <Trash2 className="size-4" /> Remove row
+                                            <Trash2 className="size-4" /> Remove
+                                            row
                                         </Button>
                                     </div>
                                 )}
@@ -693,12 +830,15 @@ export function StockOutForm({
                             <Plus className="size-4" /> Add Item
                         </Button>
                         <p className="text-sm text-slate-500">
-                            {rows.filter((row) => row.product_id !== '').length} of {rows.length} row
+                            {rows.filter((row) => row.product_id !== '').length}{' '}
+                            of {rows.length} row
                             {rows.length === 1 ? '' : 's'} filled
                             <span className="mx-2 text-slate-300">|</span>
                             Total qty{' '}
                             <span className="font-mono font-bold text-slate-900">
-                                {totals.qty.toLocaleString('en-US', { maximumFractionDigits: 3 })}
+                                {totals.qty.toLocaleString('en-US', {
+                                    maximumFractionDigits: 3,
+                                })}
                             </span>
                         </p>
                     </div>
@@ -707,11 +847,17 @@ export function StockOutForm({
                             <div className="flex justify-between">
                                 <dt className="text-slate-500">Total items</dt>
                                 <dd className="font-mono">
-                                    {rows.filter((row) => row.product_id !== '').length}
+                                    {
+                                        rows.filter(
+                                            (row) => row.product_id !== '',
+                                        ).length
+                                    }
                                 </dd>
                             </div>
                             <div className="flex justify-between">
-                                <dt className="text-slate-500">Total quantity</dt>
+                                <dt className="text-slate-500">
+                                    Total quantity
+                                </dt>
                                 <dd className="font-mono">
                                     {totals.qty.toLocaleString('en-US', {
                                         maximumFractionDigits: 3,
@@ -720,7 +866,9 @@ export function StockOutForm({
                             </div>
                             <div className="flex justify-between border-t border-slate-200 pt-1 font-semibold">
                                 <dt>Total value</dt>
-                                <dd className="font-mono">{money(totals.value)}</dd>
+                                <dd className="font-mono">
+                                    {money(totals.value)}
+                                </dd>
                             </div>
                         </dl>
                     </div>

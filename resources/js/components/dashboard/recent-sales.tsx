@@ -15,12 +15,27 @@ import type { RecentSale } from '@/types';
 import { formatCurrencyExact, formatNumber } from './format';
 
 const statusConfig: Record<string, { label: string; className: string }> = {
-    paid: { label: 'Paid', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-    partial: { label: 'Partial', className: 'border-amber-200 bg-amber-50 text-amber-700' },
-    credit: { label: 'Credit', className: 'border-orange-200 bg-orange-50 text-orange-700' },
+    paid: {
+        label: 'Paid',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    },
+    partial: {
+        label: 'Partial',
+        className: 'border-amber-200 bg-amber-50 text-amber-700',
+    },
+    credit: {
+        label: 'Credit',
+        className: 'border-orange-200 bg-orange-50 text-orange-700',
+    },
     hold: { label: 'Hold', className: 'border-sky-200 bg-sky-50 text-sky-700' },
-    returned: { label: 'Returned', className: 'border-violet-200 bg-violet-50 text-violet-700' },
-    cancelled: { label: 'Cancelled', className: 'border-slate-200 bg-slate-100 text-slate-500' },
+    returned: {
+        label: 'Returned',
+        className: 'border-violet-200 bg-violet-50 text-violet-700',
+    },
+    cancelled: {
+        label: 'Cancelled',
+        className: 'border-slate-200 bg-slate-100 text-slate-500',
+    },
 };
 
 export function RecentSales({ sales }: { sales: RecentSale[] }) {
@@ -51,19 +66,33 @@ export function RecentSales({ sales }: { sales: RecentSale[] }) {
                     <ListHead>
                         <ListHeadCell>Invoice</ListHeadCell>
                         <ListHeadCell>Customer</ListHeadCell>
-                        <ListHeadCell className="hidden md:table-cell">Cashier</ListHeadCell>
-                        <ListHeadCell className="hidden text-right sm:table-cell">Items</ListHeadCell>
-                        <ListHeadCell className="text-right">Total</ListHeadCell>
-                        <ListHeadCell className="hidden lg:table-cell">Payment</ListHeadCell>
+                        <ListHeadCell className="hidden md:table-cell">
+                            Cashier
+                        </ListHeadCell>
+                        <ListHeadCell className="hidden text-right sm:table-cell">
+                            Items
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Total
+                        </ListHeadCell>
+                        <ListHeadCell className="hidden lg:table-cell">
+                            Payment
+                        </ListHeadCell>
                         <ListHeadCell>Status</ListHeadCell>
-                        <ListHeadCell className="hidden xl:table-cell">Date</ListHeadCell>
+                        <ListHeadCell className="hidden xl:table-cell">
+                            Date
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {sales.map((sale) => {
-                            const status = statusConfig[sale.status] ?? statusConfig.credit;
+                            const status =
+                                statusConfig[sale.status] ??
+                                statusConfig.credit;
                             return (
                                 <ListRow key={sale.id}>
-                                    <ListCell primary>{sale.invoice_no}</ListCell>
+                                    <ListCell primary>
+                                        {sale.invoice_no}
+                                    </ListCell>
                                     <ListCell className="max-w-36 truncate font-medium text-slate-700">
                                         {sale.customer}
                                     </ListCell>
@@ -84,7 +113,10 @@ export function RecentSales({ sales }: { sales: RecentSale[] }) {
                                     <ListCell>
                                         <Badge
                                             variant="outline"
-                                            className={cn('rounded-full font-semibold', status.className)}
+                                            className={cn(
+                                                'rounded-full font-semibold',
+                                                status.className,
+                                            )}
                                         >
                                             {status.label}
                                         </Badge>
@@ -100,7 +132,11 @@ export function RecentSales({ sales }: { sales: RecentSale[] }) {
             )}
             <ListFooter>
                 <span>
-                    Showing <span className="font-semibold text-slate-700">{sales.length}</span> latest sales
+                    Showing{' '}
+                    <span className="font-semibold text-slate-700">
+                        {sales.length}
+                    </span>{' '}
+                    latest sales
                 </span>
                 <a
                     href="/sales"

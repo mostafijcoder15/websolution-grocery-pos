@@ -346,8 +346,7 @@ export default function Create({
                                                 Ordered {String(item.quantity)}{' '}
                                                 · Received{' '}
                                                 {String(
-                                                    item.received_quantity ??
-                                                        0,
+                                                    item.received_quantity ?? 0,
                                                 )}{' '}
                                                 · Remain {remaining}
                                             </p>
@@ -361,7 +360,9 @@ export default function Create({
                                                     type="number"
                                                     min="0"
                                                     step="0.001"
-                                                    value={row.received_quantity}
+                                                    value={
+                                                        row.received_quantity
+                                                    }
                                                     onChange={(event) =>
                                                         updateRow(index, {
                                                             received_quantity:
@@ -441,8 +442,8 @@ export default function Create({
                                                     className="mb-1 block text-xs font-medium text-slate-600"
                                                 >
                                                     Expiry Date
-                                                    {item.product
-                                                        ?.has_expiry && ' *'}
+                                                    {item.product?.has_expiry &&
+                                                        ' *'}
                                                 </label>
                                                 <DatePicker
                                                     id={`exp-${item.id}`}
@@ -484,7 +485,12 @@ export default function Create({
                                         ] && (
                                             <p className="text-xs text-red-600">
                                                 {
-                                                    (errors as Record<string, string>)[
+                                                    (
+                                                        errors as Record<
+                                                            string,
+                                                            string
+                                                        >
+                                                    )[
                                                         `items.${index}.received_quantity`
                                                     ]
                                                 }

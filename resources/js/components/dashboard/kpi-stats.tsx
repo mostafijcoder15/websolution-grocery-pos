@@ -15,7 +15,13 @@ import type { DashboardStats, SalesTrendPoint } from '@/types';
 import { MiniSparkline } from './charts';
 import { formatCurrency, formatNumber, formatPercent } from './format';
 
-function ChangeBadge({ change, invert = false }: { change: number; invert?: boolean }) {
+function ChangeBadge({
+    change,
+    invert = false,
+}: {
+    change: number;
+    invert?: boolean;
+}) {
     const positive = change > 0.05;
     const negative = change < -0.05;
     const good = invert ? negative : positive;
@@ -136,7 +142,7 @@ export function KpiStats({
     ];
 
     return (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {cards.map((card) => {
                 const Icon = card.icon;
                 return (
@@ -154,7 +160,9 @@ export function KpiStats({
                                     card.tileClass,
                                 )}
                             >
-                                <Icon className={cn('size-4', card.iconClass)} />
+                                <Icon
+                                    className={cn('size-4', card.iconClass)}
+                                />
                             </span>
                         </div>
                         <p className="mt-1 truncate text-xl font-bold tracking-tight text-slate-900">
@@ -162,13 +170,22 @@ export function KpiStats({
                         </p>
                         <div className="mt-1.5 flex items-end justify-between gap-2">
                             <div className="flex min-w-0 flex-col gap-1">
-                                <span className="truncate text-xs text-slate-400">{card.sub}</span>
-                                {(card.change !== 0 || card.title.startsWith('Today')) && (
-                                    <ChangeBadge change={card.change} invert={card.invertChange} />
+                                <span className="truncate text-xs text-slate-400">
+                                    {card.sub}
+                                </span>
+                                {(card.change !== 0 ||
+                                    card.title.startsWith('Today')) && (
+                                    <ChangeBadge
+                                        change={card.change}
+                                        invert={card.invertChange}
+                                    />
                                 )}
                             </div>
                             {card.spark.length > 1 && (
-                                <MiniSparkline values={card.spark.slice(-14)} color={card.sparkColor} />
+                                <MiniSparkline
+                                    values={card.spark.slice(-14)}
+                                    color={card.sparkColor}
+                                />
                             )}
                         </div>
                     </div>

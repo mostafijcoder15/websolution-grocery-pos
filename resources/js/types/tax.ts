@@ -23,6 +23,10 @@ export type Tax = {
     updated_at: string;
 };
 
-export type TaxFilters = { search: string | null; status: string | null; type: string | null };
+export type TaxFilters = {
+    search: string | null;
+    status: string | null;
+    type: string | null;
+};
 export type TaxPage = Paginated<Tax>;
 export type TaxSummary = { total: number; active: number; inactive: number };

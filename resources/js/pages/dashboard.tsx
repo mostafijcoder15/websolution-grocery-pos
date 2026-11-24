@@ -45,7 +45,11 @@ export default function Dashboard({
 
                 <QuickActions />
 
-                <KpiStats stats={stats} trend={salesTrend} periodLabel={filters.period_label} />
+                <KpiStats
+                    stats={stats}
+                    trend={salesTrend}
+                    periodLabel={filters.period_label}
+                />
 
                 <div className="grid gap-4 lg:grid-cols-3">
                     <div className="lg:col-span-2">
@@ -74,7 +78,10 @@ export default function Dashboard({
                 </div>
 
                 <div className="grid items-start gap-4 lg:grid-cols-2">
-                    <CustomerOverview data={customerOverview} growth={customerGrowth} />
+                    <CustomerOverview
+                        data={customerOverview}
+                        growth={customerGrowth}
+                    />
                     <RecentPurchases purchases={recentPurchases} />
                 </div>
 

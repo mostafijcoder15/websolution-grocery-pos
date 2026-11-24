@@ -269,12 +269,10 @@ export default function Index({
                     onChange={(value) => apply({ product: value || undefined })}
                     options={[
                         ['', 'All products'],
-                        ...productOptions.map(
-                            (product): [string, string] => [
-                                String(product.id),
-                                `${product.name} (${product.code})`,
-                            ],
-                        ),
+                        ...productOptions.map((product): [string, string] => [
+                            String(product.id),
+                            `${product.name} (${product.code})`,
+                        ]),
                     ]}
                 />
                 <Select
@@ -385,10 +383,7 @@ export default function Index({
                                                 dotClassName={state.dot}
                                                 textClassName={state.text}
                                             >
-                                                {batch.status.replace(
-                                                    '_',
-                                                    ' ',
-                                                )}
+                                                {batch.status.replace('_', ' ')}
                                             </StatusDot>
                                         </ListCell>
                                         <ListCell className="text-right">

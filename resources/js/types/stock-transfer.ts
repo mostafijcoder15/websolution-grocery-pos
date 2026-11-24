@@ -10,7 +10,11 @@ export type TransferItem = {
         sku: string | null;
     } | null;
     batch_id: number | null;
-    batch?: { id: number; batch_no: string; expiry_date?: string | null } | null;
+    batch?: {
+        id: number;
+        batch_no: string;
+        expiry_date?: string | null;
+    } | null;
     quantity: string | number;
     received_quantity: string | number | null;
     damaged_quantity: string | number | null;

@@ -277,7 +277,8 @@ export default function Show({
                                 Tax Information
                             </CardTitle>
                             <CardDescription>
-                                Rate, calculation type and behaviour of this tax.
+                                Rate, calculation type and behaviour of this
+                                tax.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
@@ -378,9 +379,7 @@ export default function Show({
                                 {assignedProducts.length === 1 ? '' : 's'}{' '}
                                 assigned
                             </span>
-                            <span>
-                                {selectedCount} selected for assignment
-                            </span>
+                            <span>{selectedCount} selected for assignment</span>
                         </ListFooter>
                     </ListCard>
 
@@ -392,8 +391,8 @@ export default function Show({
                                     Assign Products
                                 </CardTitle>
                                 <CardDescription>
-                                    Select the active products charged with
-                                    this tax. Changes apply on save.
+                                    Select the active products charged with this
+                                    tax. Changes apply on save.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="grid gap-3">
@@ -402,9 +401,7 @@ export default function Show({
                                     <Input
                                         value={productSearch}
                                         onChange={(event) =>
-                                            setProductSearch(
-                                                event.target.value,
-                                            )
+                                            setProductSearch(event.target.value)
                                         }
                                         placeholder="Search products by name, SKU or code..."
                                         aria-label="Search products"
@@ -582,8 +579,8 @@ export default function Show({
                             <div>
                                 <DialogTitle>Delete Tax?</DialogTitle>
                                 <DialogDescription>
-                                    Are you sure you want to delete “{tax.name}”?
-                                    Product assignments will be removed. This
+                                    Are you sure you want to delete “{tax.name}
+                                    ”? Product assignments will be removed. This
                                     action cannot be undone.
                                 </DialogDescription>
                             </div>

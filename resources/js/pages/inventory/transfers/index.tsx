@@ -36,13 +36,25 @@ function statusState(status: string): {
     label: string;
 } {
     if (status === 'received')
-        return { dot: 'bg-emerald-500', text: 'text-emerald-700', label: 'Received' };
+        return {
+            dot: 'bg-emerald-500',
+            text: 'text-emerald-700',
+            label: 'Received',
+        };
     if (status === 'partial')
         return { dot: 'bg-teal-500', text: 'text-teal-700', label: 'Partial' };
     if (status === 'in_transit')
-        return { dot: 'bg-blue-500', text: 'text-blue-700', label: 'In Transit' };
+        return {
+            dot: 'bg-blue-500',
+            text: 'text-blue-700',
+            label: 'In Transit',
+        };
     if (status === 'cancelled')
-        return { dot: 'bg-slate-400', text: 'text-slate-600', label: 'Cancelled' };
+        return {
+            dot: 'bg-slate-400',
+            text: 'text-slate-600',
+            label: 'Cancelled',
+        };
     return { dot: 'bg-amber-500', text: 'text-amber-700', label: 'Draft' };
 }
 
@@ -171,7 +183,9 @@ export default function Index({
                     <Select
                         ariaLabel="Status filter"
                         value={filters.status ?? ''}
-                        onChange={(value) => apply({ status: value || undefined })}
+                        onChange={(value) =>
+                            apply({ status: value || undefined })
+                        }
                         options={[
                             ['', 'All status'],
                             ['draft', 'Draft'],
@@ -284,14 +298,12 @@ export default function Index({
                                             {transfer.from_warehouse?.name ??
                                                 '—'}{' '}
                                             →{' '}
-                                            {transfer.to_warehouse?.name ??
-                                                '—'}
+                                            {transfer.to_warehouse?.name ?? '—'}
                                         </ListCell>
                                         <ListCell>
-                                            {String(transfer.transfer_date).slice(
-                                                0,
-                                                10,
-                                            )}
+                                            {String(
+                                                transfer.transfer_date,
+                                            ).slice(0, 10)}
                                         </ListCell>
                                         <ListCell>
                                             {transfer.items_count ?? 0}

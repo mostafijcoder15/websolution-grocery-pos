@@ -1,9 +1,6 @@
 import { CustomerGroupForm } from '@/components/customer-group-form';
 import type { BreadcrumbItem } from '@/types/navigation';
-import type {
-    CustomerGroup,
-    GroupCompany,
-} from '@/types/customer-group';
+import type { CustomerGroup, GroupCompany } from '@/types/customer-group';
 
 export default function Edit({
     group,

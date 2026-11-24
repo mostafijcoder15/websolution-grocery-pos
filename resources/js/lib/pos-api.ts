@@ -14,7 +14,9 @@ export type ApiError = Error & {
  * axios/Inertia use — the server decrypts it back to the session token).
  */
 export function csrfToken(): string {
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+    const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="csrf-token"]',
+    )?.content;
     if (meta && meta.length > 0) return meta;
     return readCookie('XSRF-TOKEN');
 }
@@ -47,7 +49,9 @@ export function firstValidationMessage(json: unknown): string | undefined {
 
 function csrfHeaders(): Record<string, string> {
     const headers: Record<string, string> = {};
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+    const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="csrf-token"]',
+    )?.content;
     if (meta) headers['X-CSRF-TOKEN'] = meta;
     const cookie = readCookie('XSRF-TOKEN');
     if (cookie) headers['X-XSRF-TOKEN'] = cookie;
@@ -68,7 +72,7 @@ export async function fetchJson(url: string, init?: RequestInit): Promise<any> {
         headers: {
             Accept: 'application/json',
             ...csrfHeaders(),
-            ...(init?.headers ?? {}),
+            ...init?.headers,
         },
     });
 
@@ -85,7 +89,9 @@ export async function fetchJson(url: string, init?: RequestInit): Promise<any> {
 
     if (!res.ok) {
         const err = new Error(
-            firstValidationMessage(json) ?? (json as { message?: string }).message ?? 'Request failed',
+            firstValidationMessage(json) ??
+                (json as { message?: string }).message ??
+                'Request failed',
         ) as ApiError;
         err.status = res.status;
         err.json = json;

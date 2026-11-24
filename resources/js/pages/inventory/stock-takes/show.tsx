@@ -76,12 +76,28 @@ function statusState(status: string): {
     label: string;
 } {
     if (status === 'approved')
-        return { dot: 'bg-emerald-500', text: 'text-emerald-700', label: 'Approved' };
+        return {
+            dot: 'bg-emerald-500',
+            text: 'text-emerald-700',
+            label: 'Approved',
+        };
     if (status === 'cancelled')
-        return { dot: 'bg-slate-400', text: 'text-slate-600', label: 'Cancelled' };
+        return {
+            dot: 'bg-slate-400',
+            text: 'text-slate-600',
+            label: 'Cancelled',
+        };
     if (status === 'pending_approval')
-        return { dot: 'bg-blue-500', text: 'text-blue-700', label: 'Pending Approval' };
-    return { dot: 'bg-amber-500', text: 'text-amber-700', label: 'In Progress' };
+        return {
+            dot: 'bg-blue-500',
+            text: 'text-blue-700',
+            label: 'Pending Approval',
+        };
+    return {
+        dot: 'bg-amber-500',
+        text: 'text-amber-700',
+        label: 'In Progress',
+    };
 }
 
 function lineState(item: StockTakeItem): {
@@ -89,12 +105,18 @@ function lineState(item: StockTakeItem): {
     className: string;
 } {
     if (item.physical_quantity === null)
-        return { label: 'Not counted', className: 'bg-slate-100 text-slate-500' };
+        return {
+            label: 'Not counted',
+            className: 'bg-slate-100 text-slate-500',
+        };
     const diff = Number(item.difference ?? 0);
     if (diff === 0)
         return { label: 'Matched', className: 'bg-slate-100 text-slate-600' };
     if (diff > 0)
-        return { label: 'Surplus', className: 'bg-emerald-50 text-emerald-700' };
+        return {
+            label: 'Surplus',
+            className: 'bg-emerald-50 text-emerald-700',
+        };
     return { label: 'Shortage', className: 'bg-red-50 text-red-700' };
 }
 
@@ -345,13 +367,10 @@ export default function Show({
             </header>
 
             <div className="hidden print:block">
-                <h1 className="text-xl font-bold">
-                    Stock Take {takeNo(take)}
-                </h1>
+                <h1 className="text-xl font-bold">Stock Take {takeNo(take)}</h1>
                 <p className="text-sm text-slate-600">
                     {take.company?.name ?? ''} · {take.branch?.name ?? ''} ·{' '}
-                    {take.warehouse?.name ?? ''} ·{' '}
-                    {formatDate(take.take_date)}
+                    {take.warehouse?.name ?? ''} · {formatDate(take.take_date)}
                 </p>
             </div>
 
@@ -361,19 +380,25 @@ export default function Show({
                     {take.cancelledBy?.name
                         ? ` by ${take.cancelledBy.name}`
                         : ''}
-                    {take.cancel_reason ? ` — ${take.cancel_reason}` : ''}.
-                    No inventory was changed.
+                    {take.cancel_reason ? ` — ${take.cancel_reason}` : ''}. No
+                    inventory was changed.
                 </p>
             )}
 
             <section className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6 print:hidden">
-                <SummaryCard label="Total Lines" value={String(summary.lines)} />
+                <SummaryCard
+                    label="Total Lines"
+                    value={String(summary.lines)}
+                />
                 <SummaryCard
                     label={`Counted (${progress}%)`}
                     value={`${summary.counted} / ${summary.lines}`}
                 />
                 <SummaryCard label="Matched" value={String(summary.matched)} />
-                <SummaryCard label="Shortage" value={String(summary.shortage)} />
+                <SummaryCard
+                    label="Shortage"
+                    value={String(summary.shortage)}
+                />
                 <SummaryCard label="Surplus" value={String(summary.surplus)} />
                 <SummaryCard
                     label="Short / Surplus Value"
@@ -428,16 +453,30 @@ export default function Show({
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
-                                <th className="w-10 px-3 py-2.5 font-semibold">#</th>
-                                <th className="min-w-48 px-3 py-2.5 font-semibold">Product</th>
-                                <th className="min-w-28 px-3 py-2.5 font-semibold">Batch</th>
-                                <th className="w-28 px-3 py-2.5 text-right font-semibold">System</th>
+                                <th className="w-10 px-3 py-2.5 font-semibold">
+                                    #
+                                </th>
+                                <th className="min-w-48 px-3 py-2.5 font-semibold">
+                                    Product
+                                </th>
+                                <th className="min-w-28 px-3 py-2.5 font-semibold">
+                                    Batch
+                                </th>
+                                <th className="w-28 px-3 py-2.5 text-right font-semibold">
+                                    System
+                                </th>
                                 <th className="w-36 px-3 py-2.5 text-right font-semibold">
                                     {canCount ? 'Physical *' : 'Physical'}
                                 </th>
-                                <th className="w-28 px-3 py-2.5 text-right font-semibold">Diff</th>
-                                <th className="w-28 px-3 py-2.5 font-semibold">Status</th>
-                                <th className="w-28 px-3 py-2.5 text-right font-semibold">Value</th>
+                                <th className="w-28 px-3 py-2.5 text-right font-semibold">
+                                    Diff
+                                </th>
+                                <th className="w-28 px-3 py-2.5 font-semibold">
+                                    Status
+                                </th>
+                                <th className="w-28 px-3 py-2.5 text-right font-semibold">
+                                    Value
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -540,7 +579,8 @@ export default function Show({
                                                     />
                                                 ) : (
                                                     <span className="block text-right font-mono">
-                                                        {item.physical_quantity !== null
+                                                        {item.physical_quantity !==
+                                                        null
                                                             ? String(
                                                                   item.physical_quantity,
                                                               )
@@ -726,7 +766,7 @@ export default function Show({
                 </aside>
             </div>
 
-            <div className="hidden print:block text-sm text-slate-600">
+            <div className="hidden text-sm text-slate-600 print:block">
                 <p>
                     Counted by: .............................. Checked by:
                     ..............................
@@ -737,7 +777,10 @@ export default function Show({
                 </p>
             </div>
 
-            <Dialog open={showApproveDialog} onOpenChange={setShowApproveDialog}>
+            <Dialog
+                open={showApproveDialog}
+                onOpenChange={setShowApproveDialog}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Approve and apply variances?</DialogTitle>

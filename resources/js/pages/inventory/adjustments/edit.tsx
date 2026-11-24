@@ -64,8 +64,7 @@ export default function Edit({
             batches_loading: false,
             system_quantity: toText(item.system_quantity),
             unit_id: item.unit_id ? String(item.unit_id) : '',
-            unit_label:
-                item.unit?.short_code ?? item.unit?.name ?? '',
+            unit_label: item.unit?.short_code ?? item.unit?.name ?? '',
             unit_cost: toText(item.unit_cost),
             physical_quantity: toText(item.physical_quantity),
             reason: '',

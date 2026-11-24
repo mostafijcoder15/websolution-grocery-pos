@@ -29,7 +29,11 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import type { Promotion, PromotionBranch, PromotionCompany } from '@/types/promotion';
+import type {
+    Promotion,
+    PromotionBranch,
+    PromotionCompany,
+} from '@/types/promotion';
 
 function validateName(value: string): string | undefined {
     const name = value.trim().replace(/\s+/g, ' ');
@@ -95,7 +99,9 @@ export function PromotionForm({
 
     const companyOptions = useMemo(() => {
         if (!companies.length && companyName) {
-            return [{ id: Number(String(form.company_id)) || 0, name: companyName }];
+            return [
+                { id: Number(String(form.company_id)) || 0, name: companyName },
+            ];
         }
         return companies;
     }, [companies, companyName, form.company_id]);
@@ -147,8 +153,13 @@ export function PromotionForm({
         if (!form.end_date) {
             nextErrors.end_date = 'End date is required.';
         }
-        if (form.start_date && form.end_date && form.end_date < form.start_date) {
-            nextErrors.end_date = 'End date must be on or after the start date.';
+        if (
+            form.start_date &&
+            form.end_date &&
+            form.end_date < form.start_date
+        ) {
+            nextErrors.end_date =
+                'End date must be on or after the start date.';
         }
 
         if (!form.value && !isBxgy) {
@@ -158,24 +169,42 @@ export function PromotionForm({
         }
 
         if (isBxgy) {
-            if (!form.buy_quantity || parseInt(String(form.buy_quantity), 10) < 1) {
+            if (
+                !form.buy_quantity ||
+                parseInt(String(form.buy_quantity), 10) < 1
+            ) {
                 nextErrors.buy_quantity = 'Buy quantity must be at least 1.';
             }
-            if (!form.get_quantity || parseInt(String(form.get_quantity), 10) < 1) {
+            if (
+                !form.get_quantity ||
+                parseInt(String(form.get_quantity), 10) < 1
+            ) {
                 nextErrors.get_quantity = 'Get quantity must be at least 1.';
             }
         }
 
-        if (form.get_discount_percent && (parseFloat(String(form.get_discount_percent)) < 0 || parseFloat(String(form.get_discount_percent)) > 100)) {
-            nextErrors.get_discount_percent = 'Discount percent must be between 0 and 100.';
+        if (
+            form.get_discount_percent &&
+            (parseFloat(String(form.get_discount_percent)) < 0 ||
+                parseFloat(String(form.get_discount_percent)) > 100)
+        ) {
+            nextErrors.get_discount_percent =
+                'Discount percent must be between 0 and 100.';
         }
 
-        if (form.max_uses_total && parseInt(String(form.max_uses_total), 10) < 1) {
+        if (
+            form.max_uses_total &&
+            parseInt(String(form.max_uses_total), 10) < 1
+        ) {
             nextErrors.max_uses_total = 'Max uses total must be at least 1.';
         }
 
-        if (form.max_uses_per_customer && parseInt(String(form.max_uses_per_customer), 10) < 1) {
-            nextErrors.max_uses_per_customer = 'Max uses per customer must be at least 1.';
+        if (
+            form.max_uses_per_customer &&
+            parseInt(String(form.max_uses_per_customer), 10) < 1
+        ) {
+            nextErrors.max_uses_per_customer =
+                'Max uses per customer must be at least 1.';
         }
 
         setErrors(nextErrors);
@@ -187,9 +216,16 @@ export function PromotionForm({
 
         if (!validate()) {
             focusFirstError(errors, [
-                'name', 'company_id', 'start_date', 'end_date', 'value',
-                'buy_quantity', 'get_quantity', 'get_discount_percent',
-                'max_uses_total', 'max_uses_per_customer',
+                'name',
+                'company_id',
+                'start_date',
+                'end_date',
+                'value',
+                'buy_quantity',
+                'get_quantity',
+                'get_discount_percent',
+                'max_uses_total',
+                'max_uses_per_customer',
             ]);
             toast.error('Please fix the errors above.');
             return;
@@ -243,7 +279,10 @@ export function PromotionForm({
                 onServerErrors={() => {}}
             />
 
-            <FormSection title="Promotion Details" description="Set up the core promotion campaign.">
+            <FormSection
+                title="Promotion Details"
+                description="Set up the core promotion campaign."
+            >
                 <div className="grid gap-4 sm:grid-cols-2">
                     <FormField
                         id="company_id"
@@ -251,12 +290,13 @@ export function PromotionForm({
                         hint="The company this promotion belongs to."
                         error={visibleError('company_id')}
                     >
-                        {companies.length === 0 && companyIdRef.current === null ? (
+                        {companies.length === 0 &&
+                        companyIdRef.current === null ? (
                             <Input
                                 id="company_id"
                                 readOnly
                                 placeholder="Select a company first"
-                                className="bg-slate-100 cursor-not-allowed"
+                                className="cursor-not-allowed bg-slate-100"
                                 onChange={() => {}}
                             />
                         ) : (
@@ -264,13 +304,20 @@ export function PromotionForm({
                                 id="company_id"
                                 value={form.company_id}
                                 onChange={(event) => {
-                                    setForm({ ...form, company_id: event.target.value, branch_id: '' });
+                                    setForm({
+                                        ...form,
+                                        company_id: event.target.value,
+                                        branch_id: '',
+                                    });
                                 }}
                                 className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]"
                             >
                                 <option value="">Select company</option>
                                 {companyOptions.map((company) => (
-                                    <option key={company.id} value={String(company.id)}>
+                                    <option
+                                        key={company.id}
+                                        value={String(company.id)}
+                                    >
                                         {company.name}
                                     </option>
                                 ))}
@@ -288,13 +335,19 @@ export function PromotionForm({
                             id="branch_id"
                             value={form.branch_id}
                             onChange={(event) => {
-                                setForm({ ...form, branch_id: event.target.value });
+                                setForm({
+                                    ...form,
+                                    branch_id: event.target.value,
+                                });
                             }}
                             className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]"
                         >
                             <option value="">All branches</option>
                             {branchOptions.map((branch) => (
-                                <option key={branch.id} value={String(branch.id)}>
+                                <option
+                                    key={branch.id}
+                                    value={String(branch.id)}
+                                >
                                     {branch.name}
                                 </option>
                             ))}
@@ -328,7 +381,10 @@ export function PromotionForm({
                             id="description"
                             value={form.description}
                             onChange={(event) => {
-                                setForm({ ...form, description: event.target.value });
+                                setForm({
+                                    ...form,
+                                    description: event.target.value,
+                                });
                             }}
                             placeholder="e.g. Applies to all grocery items"
                         />
@@ -344,10 +400,18 @@ export function PromotionForm({
                             id="type"
                             value={form.type}
                             onChange={(event) => {
-                                const nextType = event.target.value as 'percentage' | 'fixed' | 'bxgy' | 'promotional_price';
+                                const nextType = event.target.value as
+                                    | 'percentage'
+                                    | 'fixed'
+                                    | 'bxgy'
+                                    | 'promotional_price';
                                 let next = { ...form, type: nextType };
                                 if (nextType !== 'bxgy') {
-                                    next = { ...next, buy_quantity: '', get_quantity: '' };
+                                    next = {
+                                        ...next,
+                                        buy_quantity: '',
+                                        get_quantity: '',
+                                    };
                                 }
                                 if (nextType !== 'promotional_price') {
                                     next = { ...next, min_quantity: '' };
@@ -356,16 +420,23 @@ export function PromotionForm({
                             }}
                             className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]"
                         >
-                            <option value="percentage">Percentage Discount</option>
+                            <option value="percentage">
+                                Percentage Discount
+                            </option>
                             <option value="fixed">Fixed Amount Discount</option>
                             <option value="bxgy">Buy X Get Y</option>
-                            <option value="promotional_price">Promotional Price</option>
+                            <option value="promotional_price">
+                                Promotional Price
+                            </option>
                         </select>
                     </FormField>
                 </div>
             </FormSection>
 
-            <FormSection title="Discount Value" description="Configure how much the promotion discounts.">
+            <FormSection
+                title="Discount Value"
+                description="Configure how much the promotion discounts."
+            >
                 <div className="grid gap-4 sm:grid-cols-2">
                     {isBxgy ? (
                         <>
@@ -382,7 +453,10 @@ export function PromotionForm({
                                     value={form.buy_quantity}
                                     onChange={(event) => {
                                         markTouched('buy_quantity');
-                                        setForm({ ...form, buy_quantity: event.target.value });
+                                        setForm({
+                                            ...form,
+                                            buy_quantity: event.target.value,
+                                        });
                                     }}
                                     placeholder="e.g. 2"
                                 />
@@ -400,7 +474,10 @@ export function PromotionForm({
                                     value={form.get_quantity}
                                     onChange={(event) => {
                                         markTouched('get_quantity');
-                                        setForm({ ...form, get_quantity: event.target.value });
+                                        setForm({
+                                            ...form,
+                                            get_quantity: event.target.value,
+                                        });
                                     }}
                                     placeholder="e.g. 1"
                                 />
@@ -422,7 +499,10 @@ export function PromotionForm({
                                     value={form.value}
                                     onChange={(event) => {
                                         markTouched('value');
-                                        setForm({ ...form, value: event.target.value });
+                                        setForm({
+                                            ...form,
+                                            value: event.target.value,
+                                        });
                                     }}
                                     placeholder="e.g. 99.00"
                                 />
@@ -440,7 +520,10 @@ export function PromotionForm({
                                     value={form.min_quantity}
                                     onChange={(event) => {
                                         markTouched('min_quantity');
-                                        setForm({ ...form, min_quantity: event.target.value });
+                                        setForm({
+                                            ...form,
+                                            min_quantity: event.target.value,
+                                        });
                                     }}
                                     placeholder="e.g. 1"
                                 />
@@ -450,7 +533,11 @@ export function PromotionForm({
                         <>
                             <FormField
                                 id="value"
-                                label={isPercentage ? 'Discount Percentage' : 'Discount Amount'}
+                                label={
+                                    isPercentage
+                                        ? 'Discount Percentage'
+                                        : 'Discount Amount'
+                                }
                                 hint={
                                     isPercentage
                                         ? 'Enter the percentage off (e.g. 20 for 20%).'
@@ -466,9 +553,14 @@ export function PromotionForm({
                                     value={form.value}
                                     onChange={(event) => {
                                         markTouched('value');
-                                        setForm({ ...form, value: event.target.value });
+                                        setForm({
+                                            ...form,
+                                            value: event.target.value,
+                                        });
                                     }}
-                                    placeholder={isPercentage ? 'e.g. 20' : 'e.g. 50.00'}
+                                    placeholder={
+                                        isPercentage ? 'e.g. 20' : 'e.g. 50.00'
+                                    }
                                 />
                                 {isPercentage && (
                                     <p className="mt-1 text-xs text-slate-500">
@@ -492,7 +584,11 @@ export function PromotionForm({
                                         value={form.get_discount_percent}
                                         onChange={(event) => {
                                             markTouched('get_discount_percent');
-                                            setForm({ ...form, get_discount_percent: event.target.value });
+                                            setForm({
+                                                ...form,
+                                                get_discount_percent:
+                                                    event.target.value,
+                                            });
                                         }}
                                         placeholder="e.g. 10"
                                     />
@@ -514,7 +610,10 @@ export function PromotionForm({
                             value={form.min_quantity}
                             onChange={(event) => {
                                 markTouched('min_quantity');
-                                setForm({ ...form, min_quantity: event.target.value });
+                                setForm({
+                                    ...form,
+                                    min_quantity: event.target.value,
+                                });
                             }}
                             placeholder="e.g. 1"
                         />
@@ -534,7 +633,10 @@ export function PromotionForm({
                             value={form.min_amount}
                             onChange={(event) => {
                                 markTouched('min_amount');
-                                setForm({ ...form, min_amount: event.target.value });
+                                setForm({
+                                    ...form,
+                                    min_amount: event.target.value,
+                                });
                             }}
                             placeholder="e.g. 500.00"
                         />
@@ -542,7 +644,10 @@ export function PromotionForm({
                 </div>
             </FormSection>
 
-            <FormSection title="Validity & Usage" description="Set when the promotion runs and how often it can be used.">
+            <FormSection
+                title="Validity & Usage"
+                description="Set when the promotion runs and how often it can be used."
+            >
                 <div className="grid gap-4 sm:grid-cols-2">
                     <FormField
                         id="start_date"
@@ -593,7 +698,10 @@ export function PromotionForm({
                             value={form.max_uses_total}
                             onChange={(event) => {
                                 markTouched('max_uses_total');
-                                setForm({ ...form, max_uses_total: event.target.value });
+                                setForm({
+                                    ...form,
+                                    max_uses_total: event.target.value,
+                                });
                             }}
                             placeholder="e.g. 1000"
                         />
@@ -611,7 +719,10 @@ export function PromotionForm({
                             value={form.max_uses_per_customer}
                             onChange={(event) => {
                                 markTouched('max_uses_per_customer');
-                                setForm({ ...form, max_uses_per_customer: event.target.value });
+                                setForm({
+                                    ...form,
+                                    max_uses_per_customer: event.target.value,
+                                });
                             }}
                             placeholder="e.g. 5"
                         />
@@ -630,7 +741,11 @@ export function PromotionForm({
                             value={String(form.priority)}
                             onChange={(event) => {
                                 markTouched('priority');
-                                setForm({ ...form, priority: parseInt(event.target.value, 10) || 0 });
+                                setForm({
+                                    ...form,
+                                    priority:
+                                        parseInt(event.target.value, 10) || 0,
+                                });
                             }}
                             placeholder="0"
                         />
@@ -638,7 +753,10 @@ export function PromotionForm({
                 </div>
             </FormSection>
 
-            <FormSection title="Options" description="Additional promotion behavior.">
+            <FormSection
+                title="Options"
+                description="Additional promotion behavior."
+            >
                 <div className="grid gap-4 sm:grid-cols-2">
                     <FormField
                         id="stackable"
@@ -673,10 +791,10 @@ export function PromotionForm({
                 </div>
             </FormSection>
 
-            <div className="flex justify-end gap-3 pt-6 border-t border-slate-200">
+            <div className="flex justify-end gap-3 border-t border-slate-200 pt-6">
                 <Link href="/promotions">
                     <Button variant="outline">
-                        <ArrowLeft className="size-4 mr-2" />
+                        <ArrowLeft className="mr-2 size-4" />
                         Back
                     </Button>
                 </Link>
@@ -687,17 +805,17 @@ export function PromotionForm({
                 >
                     {submitting ? (
                         <>
-                            <LoaderCircle className="size-4 animate-spin mr-2" />
+                            <LoaderCircle className="mr-2 size-4 animate-spin" />
                             Saving...
                         </>
                     ) : isEdit ? (
                         <>
-                            <Tag className="size-4 mr-2" />
+                            <Tag className="mr-2 size-4" />
                             Update Promotion
                         </>
                     ) : (
                         <>
-                            <Megaphone className="size-4 mr-2" />
+                            <Megaphone className="mr-2 size-4" />
                             Create Promotion
                         </>
                     )}

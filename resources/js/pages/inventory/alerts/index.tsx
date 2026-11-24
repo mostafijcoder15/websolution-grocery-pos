@@ -98,8 +98,7 @@ function typeLabel(type: string): string {
 function typeState(type: string): { dot: string; text: string } {
     if (type === 'out_of_stock')
         return { dot: 'bg-red-500', text: 'text-red-700' };
-    if (type === 'expired')
-        return { dot: 'bg-red-500', text: 'text-red-700' };
+    if (type === 'expired') return { dot: 'bg-red-500', text: 'text-red-700' };
     if (type === 'failed_qc')
         return { dot: 'bg-orange-500', text: 'text-orange-700' };
     if (type === 'low_stock')
@@ -212,11 +211,11 @@ export default function Index({
     }, [search]);
     const hasActiveFilters = Boolean(
         filters.search ??
-            filters.type ??
-            filters.warehouse ??
-            filters.branch ??
-            filters.category ??
-            filters.brand,
+        filters.type ??
+        filters.warehouse ??
+        filters.branch ??
+        filters.category ??
+        filters.brand,
     );
     const pageHref = (page: number) =>
         `/inventory/alerts?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value)), page: String(page) }).toString()}`;
@@ -231,8 +230,8 @@ export default function Index({
                         Stock Alerts
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
-                        Live view over current stock balances — restock,
-                        clear or write off from the linked record.
+                        Live view over current stock balances — restock, clear
+                        or write off from the linked record.
                     </p>
                 </div>
             </header>
@@ -268,7 +267,9 @@ export default function Index({
                     <Select
                         ariaLabel="Alert type filter"
                         value={filters.type ?? ''}
-                        onChange={(value) => apply({ type: value || undefined })}
+                        onChange={(value) =>
+                            apply({ type: value || undefined })
+                        }
                         options={[
                             ['', 'All alerts'],
                             ['out_of_stock', 'Out of stock'],
@@ -281,7 +282,9 @@ export default function Index({
                     <Select
                         ariaLabel="Sorting"
                         value={filters.sort ?? ''}
-                        onChange={(value) => apply({ sort: value || undefined })}
+                        onChange={(value) =>
+                            apply({ sort: value || undefined })
+                        }
                         options={[
                             ['', 'Severity first'],
                             ['name', 'Product name'],
@@ -299,12 +302,10 @@ export default function Index({
                         }
                         options={[
                             ['', 'All branches'],
-                            ...branchOptions.map(
-                                (branch): [string, string] => [
-                                    String(branch.id),
-                                    branch.name,
-                                ],
-                            ),
+                            ...branchOptions.map((branch): [string, string] => [
+                                String(branch.id),
+                                branch.name,
+                            ]),
                         ]}
                     />
                     <Select
@@ -347,12 +348,10 @@ export default function Index({
                         }
                         options={[
                             ['', 'All brands'],
-                            ...brandOptions.map(
-                                (brand): [string, string] => [
-                                    String(brand.id),
-                                    brand.name,
-                                ],
-                            ),
+                            ...brandOptions.map((brand): [string, string] => [
+                                String(brand.id),
+                                brand.name,
+                            ]),
                         ]}
                     />
                 </div>
@@ -445,11 +444,14 @@ export default function Index({
                                                 {alert.threshold !== null &&
                                                     Number(alert.threshold) !==
                                                         Number(
-                                                            alert.min_stock ?? 0,
+                                                            alert.min_stock ??
+                                                                0,
                                                         ) && (
                                                         <span className="block text-xs text-slate-400">
                                                             reorder{' '}
-                                                            {qty(alert.threshold)}
+                                                            {qty(
+                                                                alert.threshold,
+                                                            )}
                                                         </span>
                                                     )}
                                             </span>

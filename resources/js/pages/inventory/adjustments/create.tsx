@@ -59,9 +59,9 @@ export default function Create({
                     New Stock Adjustment
                 </h1>
                 <p className="mt-1 text-sm text-slate-500">
-                    Count the physical stock — the difference is calculated
-                    for you. Confirming applies it to inventory; confirmed
-                    entries can only be reversed by cancellation.
+                    Count the physical stock — the difference is calculated for
+                    you. Confirming applies it to inventory; confirmed entries
+                    can only be reversed by cancellation.
                 </p>
             </div>
             <StockAdjustmentForm

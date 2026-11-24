@@ -263,7 +263,9 @@ export function PurchaseOrderForm({
     };
 
     const handleCancel = (): void => {
-        router.visit(isEdit ? `/purchase-orders/${order?.id}` : '/purchase-orders',);
+        router.visit(
+            isEdit ? `/purchase-orders/${order?.id}` : '/purchase-orders',
+        );
     };
 
     const updateRow = (key: number, patch: Partial<ItemRow>): void => {
@@ -981,7 +983,6 @@ export function PurchaseOrderForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

@@ -204,9 +204,7 @@ export default function Index({
     };
 
     const hasFilters =
-        Boolean(search) ||
-        Boolean(filters.category) ||
-        Boolean(filters.status);
+        Boolean(search) || Boolean(filters.category) || Boolean(filters.status);
 
     return (
         <main className="flex flex-1 flex-col gap-5 p-4 sm:p-6">
@@ -378,7 +376,9 @@ export default function Index({
                             <ListBody>
                                 {reasons.map((reason) => (
                                     <ListRow key={reason.id}>
-                                        <ListCell primary>{reason.name}</ListCell>
+                                        <ListCell primary>
+                                            {reason.name}
+                                        </ListCell>
                                         <ListCell>
                                             {reason.category ? (
                                                 <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
@@ -465,7 +465,9 @@ export default function Index({
                                                         size="icon"
                                                         className="size-8 text-slate-400 hover:text-red-600"
                                                         onClick={() => {
-                                                            setDeleteError(null);
+                                                            setDeleteError(
+                                                                null,
+                                                            );
                                                             setDeleteTarget(
                                                                 reason,
                                                             );
@@ -485,7 +487,9 @@ export default function Index({
                             <span>
                                 {reasons.length}{' '}
                                 {reasons.length === 1 ? 'reason' : 'reasons'}
-                                {hasFilters ? ' matching filters' : ' in catalog'}
+                                {hasFilters
+                                    ? ' matching filters'
+                                    : ' in catalog'}
                             </span>
                             <span className="text-slate-400">
                                 Hidden reasons stay selectable on old returns.
@@ -615,8 +619,7 @@ export default function Index({
                         <Button
                             variant="destructive"
                             disabled={
-                                deleting ||
-                                (deleteTarget?.usage_count ?? 0) > 0
+                                deleting || (deleteTarget?.usage_count ?? 0) > 0
                             }
                             onClick={confirmDelete}
                         >

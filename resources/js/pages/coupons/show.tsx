@@ -14,12 +14,7 @@ import {
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -193,7 +188,9 @@ export default function Show({
                     <CardContent>
                         <StatusDot
                             dotClassName={
-                                coupon.is_used ? 'bg-slate-400' : 'bg-emerald-500'
+                                coupon.is_used
+                                    ? 'bg-slate-400'
+                                    : 'bg-emerald-500'
                             }
                             textClassName={
                                 coupon.is_used
@@ -268,11 +265,15 @@ export default function Show({
                                     />
                                     <Detail
                                         label="Valid from"
-                                        value={formatDate(discount.valid_from ?? null)}
+                                        value={formatDate(
+                                            discount.valid_from ?? null,
+                                        )}
                                     />
                                     <Detail
                                         label="Valid until"
-                                        value={formatDate(discount.valid_until ?? null)}
+                                        value={formatDate(
+                                            discount.valid_until ?? null,
+                                        )}
                                     />
                                     <Detail
                                         label="Used"
@@ -314,7 +315,8 @@ export default function Show({
                                 <DialogTitle>Delete Coupon?</DialogTitle>
                                 <DialogDescription>
                                     Are you sure you want to delete “
-                                    {coupon.code}”? This action cannot be undone.
+                                    {coupon.code}”? This action cannot be
+                                    undone.
                                 </DialogDescription>
                             </div>
                         </div>

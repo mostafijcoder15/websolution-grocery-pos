@@ -10,7 +10,7 @@ import {
     Users,
 } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -189,14 +189,22 @@ export function WarehouseForm({
             result.type = 'Please select a valid warehouse type.';
         }
         if (temperatureZone.trim() === '') {
-            result.temperature_zone =
-                'Please select a valid temperature zone.';
+            result.temperature_zone = 'Please select a valid temperature zone.';
         }
         if (isDefault && !isActive) {
             result.is_default = 'A default warehouse must be active.';
         }
         return result;
-    }, [name, code, phone, capacity, type, temperatureZone, isDefault, isActive]);
+    }, [
+        name,
+        code,
+        phone,
+        capacity,
+        type,
+        temperatureZone,
+        isDefault,
+        isActive,
+    ]);
 
     const markTouched = (key: string): void => {
         setTouched((previous) =>
@@ -260,7 +268,11 @@ export function WarehouseForm({
     const handleDefaultToggle = (next: boolean): void => {
         setIsDefault(next);
         markTouched('is_default');
-        if (next && hasDefaultWarehouse && (warehouse?.is_default ?? false) === false) {
+        if (
+            next &&
+            hasDefaultWarehouse &&
+            (warehouse?.is_default ?? false) === false
+        ) {
             setShowDefaultNotice(true);
         }
     };
@@ -350,7 +362,14 @@ export function WarehouseForm({
                                         maxLength={150}
                                         placeholder="e.g. Dhanmondi Storage"
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('name', errors.name as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'name',
+                                                errors.name as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setName(event.target.value)
                                         }
@@ -376,15 +395,19 @@ export function WarehouseForm({
                                         placeholder="e.g. DHK-WH-001"
                                         spellCheck={false}
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('code', errors.code as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'code',
+                                                errors.code as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setCode(
                                                 event.target.value
                                                     .toUpperCase()
-                                                    .replace(
-                                                        /[^A-Z0-9_-]/g,
-                                                        '',
-                                                    )
+                                                    .replace(/[^A-Z0-9_-]/g, '')
                                                     .slice(0, 50),
                                             )
                                         }
@@ -409,7 +432,14 @@ export function WarehouseForm({
                                             setType(event.target.value);
                                             markTouched('type');
                                         }}
-                                        aria-invalid={!!visibleError('type', errors.type as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'type',
+                                                errors.type as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         className="border-input focus-visible:ring-ring h-9 w-full rounded-md border bg-white px-3 text-sm shadow-xs outline-none focus-visible:ring-2"
                                     >
                                         {TYPES.map((option) => (
@@ -443,7 +473,12 @@ export function WarehouseForm({
                                         errors.is_active as string | undefined,
                                     ) && (
                                         <p className="mt-1 text-xs leading-4 text-red-600">
-                                            {visibleError('is_active', errors.is_active as string | undefined)}
+                                            {visibleError(
+                                                'is_active',
+                                                errors.is_active as
+                                                    | string
+                                                    | undefined,
+                                            )}
                                         </p>
                                     )}
                                 </div>
@@ -466,7 +501,12 @@ export function WarehouseForm({
                                     errors.is_default as string | undefined,
                                 ) && (
                                     <p className="mt-1 text-xs leading-4 text-red-600">
-                                        {visibleError('is_default', errors.is_default as string | undefined)}
+                                        {visibleError(
+                                            'is_default',
+                                            errors.is_default as
+                                                | string
+                                                | undefined,
+                                        )}
                                     </p>
                                 )}
                             </div>
@@ -545,7 +585,14 @@ export function WarehouseForm({
                                     searchPlaceholder="Search branches..."
                                     emptyText="No branches available for this company."
                                     clearLabel="No branch assigned"
-                                    ariaInvalid={!!visibleError('branch_id', errors.branch_id as string | undefined)}
+                                    ariaInvalid={
+                                        !!visibleError(
+                                            'branch_id',
+                                            errors.branch_id as
+                                                | string
+                                                | undefined,
+                                        )
+                                    }
                                 />
                             </FormField>
                         </FormSection>
@@ -562,7 +609,9 @@ export function WarehouseForm({
                                     required
                                     error={visibleError(
                                         'temperature_zone',
-                                        errors.temperature_zone as string | undefined,
+                                        errors.temperature_zone as
+                                            | string
+                                            | undefined,
                                     )}
                                 >
                                     <select
@@ -575,7 +624,14 @@ export function WarehouseForm({
                                             );
                                             markTouched('temperature_zone');
                                         }}
-                                        aria-invalid={!!visibleError('temperature_zone', errors.temperature_zone as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'temperature_zone',
+                                                errors.temperature_zone as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         className="border-input focus-visible:ring-ring h-9 w-full rounded-md border bg-white px-3 text-sm shadow-xs outline-none focus-visible:ring-2"
                                     >
                                         {TEMPERATURE_ZONES.map((option) => (
@@ -606,7 +662,14 @@ export function WarehouseForm({
                                         value={capacity}
                                         placeholder="e.g. 500"
                                         inputMode="decimal"
-                                        aria-invalid={!!visibleError('capacity', errors.capacity as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'capacity',
+                                                errors.capacity as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setCapacity(event.target.value)
                                         }
@@ -645,7 +708,14 @@ export function WarehouseForm({
                                         searchPlaceholder="Search warehouse manager..."
                                         emptyText="No eligible warehouse managers available."
                                         clearLabel="No manager assigned"
-                                        ariaInvalid={!!visibleError('manager_id', errors.manager_id as string | undefined)}
+                                        ariaInvalid={
+                                            !!visibleError(
+                                                'manager_id',
+                                                errors.manager_id as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                     />
                                 </FormField>
                                 <FormField
@@ -665,7 +735,14 @@ export function WarehouseForm({
                                         maxLength={50}
                                         placeholder="+8801XXXXXXXXX"
                                         autoComplete="tel"
-                                        aria-invalid={!!visibleError('phone', errors.phone as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'phone',
+                                                errors.phone as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setPhone(event.target.value)
                                         }
@@ -698,7 +775,14 @@ export function WarehouseForm({
                                     value={address}
                                     placeholder="e.g. Plot 7, Industrial Area, Gazipur"
                                     autoComplete="street-address"
-                                    aria-invalid={!!visibleError('address', errors.address as string | undefined)}
+                                    aria-invalid={
+                                        !!visibleError(
+                                            'address',
+                                            errors.address as
+                                                | string
+                                                | undefined,
+                                        )
+                                    }
                                     onChange={(event) =>
                                         setAddress(event.target.value)
                                     }
@@ -755,8 +839,8 @@ export function WarehouseForm({
                                     Replace default warehouse?
                                 </DialogTitle>
                                 <DialogDescription>
-                                    Another default warehouse already exists
-                                    for this company. Saving this warehouse as
+                                    Another default warehouse already exists for
+                                    this company. Saving this warehouse as
                                     default will replace it.
                                 </DialogDescription>
                             </DialogHeader>

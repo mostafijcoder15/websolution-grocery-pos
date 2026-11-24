@@ -36,7 +36,11 @@ export function AppSidebar() {
                         <SidebarMenuButton
                             size="lg"
                             asChild
-                            tooltip={{ children: 'WebBiz', side: 'right', align: 'center' }}
+                            tooltip={{
+                                children: 'WebBiz',
+                                side: 'right',
+                                align: 'center',
+                            }}
                             className="h-auto justify-start p-0 hover:bg-transparent"
                         >
                             <Link href={dashboard()} prefetch>
@@ -60,7 +64,11 @@ export function AppSidebar() {
                         <SidebarMenuItem>
                             <SidebarMenuButton
                                 asChild
-                                tooltip={{ children: 'Log out', side: 'right', align: 'center' }}
+                                tooltip={{
+                                    children: 'Log out',
+                                    side: 'right',
+                                    align: 'center',
+                                }}
                                 className="h-11 justify-center rounded-xl bg-[#22b14c]! px-4 font-semibold text-white! shadow-md transition-all duration-150 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0! hover:bg-[#1da344]! hover:text-white!"
                             >
                                 <Link

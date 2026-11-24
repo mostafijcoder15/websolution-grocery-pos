@@ -62,7 +62,9 @@ export function AppSidebarHeader({
                             className="flex h-10 items-center gap-2 rounded-xl bg-[#1b5bb5] px-3 text-[13px] font-semibold text-white shadow-sm transition-colors outline-none hover:bg-[#164e96] focus-visible:ring-2 focus-visible:ring-[#1b5bb5]/40 sm:px-4"
                         >
                             <Bell className="size-4" />
-                            <span className="hidden md:inline">Notifications</span>
+                            <span className="hidden md:inline">
+                                Notifications
+                            </span>
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent

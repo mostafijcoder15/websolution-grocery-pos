@@ -15,12 +15,25 @@ import type { RecentPurchase } from '@/types';
 import { formatCurrencyExact, formatNumber } from './format';
 
 const statusConfig: Record<string, { label: string; className: string }> = {
-    paid: { label: 'Paid', className: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-    partial: { label: 'Partial', className: 'border-amber-200 bg-amber-50 text-amber-700' },
-    unpaid: { label: 'Unpaid', className: 'border-rose-200 bg-rose-50 text-rose-700' },
+    paid: {
+        label: 'Paid',
+        className: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    },
+    partial: {
+        label: 'Partial',
+        className: 'border-amber-200 bg-amber-50 text-amber-700',
+    },
+    unpaid: {
+        label: 'Unpaid',
+        className: 'border-rose-200 bg-rose-50 text-rose-700',
+    },
 };
 
-export function RecentPurchases({ purchases }: { purchases: RecentPurchase[] }) {
+export function RecentPurchases({
+    purchases,
+}: {
+    purchases: RecentPurchase[];
+}) {
     return (
         <ListCard>
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
@@ -48,17 +61,27 @@ export function RecentPurchases({ purchases }: { purchases: RecentPurchase[] }) 
                     <ListHead>
                         <ListHeadCell>Invoice</ListHeadCell>
                         <ListHeadCell>Supplier</ListHeadCell>
-                        <ListHeadCell className="hidden sm:table-cell">Date</ListHeadCell>
-                        <ListHeadCell className="hidden text-right md:table-cell">Items</ListHeadCell>
-                        <ListHeadCell className="text-right">Total</ListHeadCell>
+                        <ListHeadCell className="hidden sm:table-cell">
+                            Date
+                        </ListHeadCell>
+                        <ListHeadCell className="hidden text-right md:table-cell">
+                            Items
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Total
+                        </ListHeadCell>
                         <ListHeadCell>Payment</ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {purchases.map((purchase) => {
-                            const status = statusConfig[purchase.payment_status] ?? statusConfig.unpaid;
+                            const status =
+                                statusConfig[purchase.payment_status] ??
+                                statusConfig.unpaid;
                             return (
                                 <ListRow key={purchase.id}>
-                                    <ListCell primary>{purchase.invoice_no}</ListCell>
+                                    <ListCell primary>
+                                        {purchase.invoice_no}
+                                    </ListCell>
                                     <ListCell className="max-w-36 truncate font-medium text-slate-700">
                                         {purchase.supplier}
                                     </ListCell>
@@ -74,7 +97,10 @@ export function RecentPurchases({ purchases }: { purchases: RecentPurchase[] }) 
                                     <ListCell>
                                         <Badge
                                             variant="outline"
-                                            className={cn('rounded-full font-semibold', status.className)}
+                                            className={cn(
+                                                'rounded-full font-semibold',
+                                                status.className,
+                                            )}
                                         >
                                             {status.label}
                                         </Badge>
@@ -87,7 +113,11 @@ export function RecentPurchases({ purchases }: { purchases: RecentPurchase[] }) 
             )}
             <ListFooter>
                 <span>
-                    Showing <span className="font-semibold text-slate-700">{purchases.length}</span> latest purchases
+                    Showing{' '}
+                    <span className="font-semibold text-slate-700">
+                        {purchases.length}
+                    </span>{' '}
+                    latest purchases
                 </span>
                 <a
                     href="/purchases"

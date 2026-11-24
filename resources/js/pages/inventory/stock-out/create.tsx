@@ -59,8 +59,8 @@ export default function Create({
                     New Stock Out
                 </h1>
                 <p className="mt-1 text-sm text-slate-500">
-                    Draft first, confirm to deduct stock. Confirmed entries
-                    can only be reversed by cancellation — never edited.
+                    Draft first, confirm to deduct stock. Confirmed entries can
+                    only be reversed by cancellation — never edited.
                 </p>
             </div>
             <StockOutForm

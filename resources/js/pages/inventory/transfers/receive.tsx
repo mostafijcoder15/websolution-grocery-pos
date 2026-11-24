@@ -55,24 +55,28 @@ export default function Receive({ transfer }: { transfer: StockTransfer }) {
 
         setBusy(true);
         setFormErrors({});
-        router.post(`/inventory/transfers/${transfer.id}/receive`, { items: payload }, {
-            preserveScroll: true,
-            onSuccess: () => toast.success('Receiving recorded.'),
-            onError: (errors) => {
-                const mapped: Record<string, string> = {};
-                for (const [key, value] of Object.entries(errors)) {
-                    mapped[key] = Array.isArray(value)
-                        ? String(value[0])
-                        : String(value);
-                }
-                setFormErrors(mapped);
-                toast.error(
-                    (Object.values(errors)[0] as string | undefined) ??
-                        'Receiving could not be recorded.',
-                );
+        router.post(
+            `/inventory/transfers/${transfer.id}/receive`,
+            { items: payload },
+            {
+                preserveScroll: true,
+                onSuccess: () => toast.success('Receiving recorded.'),
+                onError: (errors) => {
+                    const mapped: Record<string, string> = {};
+                    for (const [key, value] of Object.entries(errors)) {
+                        mapped[key] = Array.isArray(value)
+                            ? String(value[0])
+                            : String(value);
+                    }
+                    setFormErrors(mapped);
+                    toast.error(
+                        (Object.values(errors)[0] as string | undefined) ??
+                            'Receiving could not be recorded.',
+                    );
+                },
+                onFinish: () => setBusy(false),
             },
-            onFinish: () => setBusy(false),
-        });
+        );
     };
 
     return (
@@ -99,8 +103,8 @@ export default function Receive({ transfer }: { transfer: StockTransfer }) {
                     <CardTitle>Receiving Lines</CardTitle>
                     <CardDescription>
                         Quantities default to the full remaining per line —
-                        adjust down for partial receiving and record any
-                        damaged units separately.
+                        adjust down for partial receiving and record any damaged
+                        units separately.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
@@ -171,9 +175,7 @@ export default function Receive({ transfer }: { transfer: StockTransfer }) {
                                     )}
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label
-                                        htmlFor={`receive-${item.id}`}
-                                    >
+                                    <Label htmlFor={`receive-${item.id}`}>
                                         Receive qty *
                                     </Label>
                                     <Input
@@ -182,9 +184,7 @@ export default function Receive({ transfer }: { transfer: StockTransfer }) {
                                         min="0"
                                         step="0.001"
                                         value={received[item.id] ?? ''}
-                                        placeholder={String(
-                                            remainingOf(item),
-                                        )}
+                                        placeholder={String(remainingOf(item))}
                                         inputMode="decimal"
                                         onChange={(event) =>
                                             setReceived((prev) => ({
@@ -196,9 +196,7 @@ export default function Receive({ transfer }: { transfer: StockTransfer }) {
                                     />
                                 </div>
                                 <div className="grid gap-2">
-                                    <Label
-                                        htmlFor={`damaged-${item.id}`}
-                                    >
+                                    <Label htmlFor={`damaged-${item.id}`}>
                                         Damaged qty
                                     </Label>
                                     <Input

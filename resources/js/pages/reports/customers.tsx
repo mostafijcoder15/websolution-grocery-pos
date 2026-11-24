@@ -92,7 +92,9 @@ export default function CustomersReport({
     const [to, setTo] = useState(filters.to);
     const [search, setSearch] = useState(filters.search ?? '');
 
-    const query = (patch: Record<string, string | number | undefined> = {}) => ({
+    const query = (
+        patch: Record<string, string | number | undefined> = {},
+    ) => ({
         from,
         to,
         branch_id: filters.branch_id ?? undefined,
@@ -121,7 +123,8 @@ export default function CustomersReport({
         return `${base}?${params.toString()}`;
     };
 
-    const exportUrl = () => buildUrl('/reports/customers/export', 1).replace('page=1&', '');
+    const exportUrl = () =>
+        buildUrl('/reports/customers/export', 1).replace('page=1&', '');
 
     const reset = () => {
         setSearch('');
@@ -141,7 +144,10 @@ export default function CustomersReport({
         ['Buyers', number(summary.buyers)],
         ['Average Order', money(summary.average_order)],
         ['Collected', money(summary.collected)],
-        ['Returns', `${number(summary.returns_count)} · ${money(summary.returns)}`],
+        [
+            'Returns',
+            `${number(summary.returns_count)} · ${money(summary.returns)}`,
+        ],
         ['Refunded', money(summary.refunded)],
         ['Receivable', money(summary.receivable)],
         ['Advances', money(summary.advance)],
@@ -162,8 +168,8 @@ export default function CustomersReport({
                             Customers Report
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
-                            Purchase history, collections, refunds and outstanding
-                            balances from the customer ledger.
+                            Purchase history, collections, refunds and
+                            outstanding balances from the customer ledger.
                         </p>
                     </div>
                 </div>
@@ -241,7 +247,12 @@ export default function CustomersReport({
                         ))}
                     </select>
 
-                    <Button variant="ghost" size="sm" className={selectClass} onClick={reset}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className={selectClass}
+                        onClick={reset}
+                    >
                         <X className="size-4" /> Reset
                     </Button>
                 </div>
@@ -308,17 +319,28 @@ export default function CustomersReport({
                     <ListHead>
                         <ListHeadCell>Customer</ListHeadCell>
                         <ListHeadCell>Phone</ListHeadCell>
-                        <ListHeadCell className="text-right">Orders</ListHeadCell>
-                        <ListHeadCell className="text-right">Revenue</ListHeadCell>
-                        <ListHeadCell className="text-right">Returns</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Orders
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Revenue
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Returns
+                        </ListHeadCell>
                         <ListHeadCell className="text-right">Net</ListHeadCell>
-                        <ListHeadCell className="text-right">Balance</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Balance
+                        </ListHeadCell>
                         <ListHeadCell>Last Visit</ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {byCustomer.length === 0 ? (
                             <tr>
-                                <td colSpan={8} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={8}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No customers found
                                     </p>
@@ -339,7 +361,9 @@ export default function CustomersReport({
                                         {number(row.returns_count)} ·{' '}
                                         {money(row.returns)}
                                     </ListCell>
-                                    <ListCell>{money(row.net_revenue)}</ListCell>
+                                    <ListCell>
+                                        {money(row.net_revenue)}
+                                    </ListCell>
                                     <ListCell>{money(row.balance)}</ListCell>
                                     <ListCell>
                                         {row.last_visit_at
@@ -366,7 +390,9 @@ export default function CustomersReport({
                         <ListHeadCell>Invoice</ListHeadCell>
                         <ListHeadCell>Date</ListHeadCell>
                         <ListHeadCell>Customer</ListHeadCell>
-                        <ListHeadCell className="text-right">Total</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Total
+                        </ListHeadCell>
                         <ListHeadCell className="text-right">Paid</ListHeadCell>
                         <ListHeadCell className="text-right">Due</ListHeadCell>
                         <ListHeadCell>Status</ListHeadCell>
@@ -374,7 +400,10 @@ export default function CustomersReport({
                     <ListBody>
                         {register.data.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={7}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No invoices found
                                     </p>
@@ -390,13 +419,12 @@ export default function CustomersReport({
                                     <ListCell>{date(row.sale_date)}</ListCell>
                                     <ListCell>{row.customer}</ListCell>
                                     <ListCell>{money(row.total)}</ListCell>
-                                    <ListCell>{money(row.paid_amount)}</ListCell>
+                                    <ListCell>
+                                        {money(row.paid_amount)}
+                                    </ListCell>
                                     <ListCell>{money(row.due_amount)}</ListCell>
                                     <ListCell>
-                                        {row.payment_status.replace(
-                                            /_/g,
-                                            ' ',
-                                        )}
+                                        {row.payment_status.replace(/_/g, ' ')}
                                     </ListCell>
                                 </ListRow>
                             ))
@@ -413,7 +441,10 @@ export default function CustomersReport({
                         <Page
                             href={
                                 register.current_page > 1
-                                    ? buildUrl('/reports/customers', register.current_page - 1)
+                                    ? buildUrl(
+                                          '/reports/customers',
+                                          register.current_page - 1,
+                                      )
                                     : null
                             }
                         >
@@ -425,7 +456,10 @@ export default function CustomersReport({
                         <Page
                             href={
                                 register.current_page < register.last_page
-                                    ? buildUrl('/reports/customers', register.current_page + 1)
+                                    ? buildUrl(
+                                          '/reports/customers',
+                                          register.current_page + 1,
+                                      )
                                     : null
                             }
                         >
@@ -506,7 +540,13 @@ function ReportTable({
     );
 }
 
-function Page({ href, children }: { href: string | null; children: React.ReactNode }) {
+function Page({
+    href,
+    children,
+}: {
+    href: string | null;
+    children: React.ReactNode;
+}) {
     return href ? (
         <Button variant="outline" size="sm" asChild>
             <Link href={href} preserveScroll>

@@ -1,5 +1,13 @@
 import { Link, router } from '@inertiajs/react';
-import { FileDown, Filter, Info, Printer, Search, ShieldAlert, X } from 'lucide-react';
+import {
+    FileDown,
+    Filter,
+    Info,
+    Printer,
+    Search,
+    ShieldAlert,
+    X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
@@ -16,7 +24,10 @@ import {
     ListRow,
     ListTable,
 } from '@/components/ui/list-card';
-import { FilterField, filterFieldClass } from '@/components/reports/filter-field';
+import {
+    FilterField,
+    filterFieldClass,
+} from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -82,9 +93,30 @@ type Props = {
         from: number | null;
         to: number | null;
     };
-    byCategory: { label: string; products: number; locations: number; units: number; cost_value: number; retail_value: number }[];
-    byBranch: { label: string; products: number; locations: number; units: number; cost_value: number; retail_value: number }[];
-    byWarehouse: { label: string; products: number; locations: number; units: number; cost_value: number; retail_value: number }[];
+    byCategory: {
+        label: string;
+        products: number;
+        locations: number;
+        units: number;
+        cost_value: number;
+        retail_value: number;
+    }[];
+    byBranch: {
+        label: string;
+        products: number;
+        locations: number;
+        units: number;
+        cost_value: number;
+        retail_value: number;
+    }[];
+    byWarehouse: {
+        label: string;
+        products: number;
+        locations: number;
+        units: number;
+        cost_value: number;
+        retail_value: number;
+    }[];
     branches: Option[];
     warehouses: Option[];
     categories: Option[];
@@ -95,7 +127,6 @@ type Props = {
     defaults: { inactivity_days: number; low_turnover_qty: number };
     canExport: boolean;
 };
-
 
 export default function DeadStockReport({
     filters,
@@ -116,12 +147,22 @@ export default function DeadStockReport({
 }: Props) {
     const { money, number, qty, date } = useFormatters();
     const [search, setSearch] = useState(filters.search ?? '');
-    const [inactivityDays, setInactivityDays] = useState(String(filters.inactivity_days ?? defaults.inactivity_days));
-    const [minStock, setMinStock] = useState(filters.min_stock?.toString() ?? '');
-    const [minValue, setMinValue] = useState(filters.min_value?.toString() ?? '');
-    const [maxValue, setMaxValue] = useState(filters.max_value?.toString() ?? '');
+    const [inactivityDays, setInactivityDays] = useState(
+        String(filters.inactivity_days ?? defaults.inactivity_days),
+    );
+    const [minStock, setMinStock] = useState(
+        filters.min_stock?.toString() ?? '',
+    );
+    const [minValue, setMinValue] = useState(
+        filters.min_value?.toString() ?? '',
+    );
+    const [maxValue, setMaxValue] = useState(
+        filters.max_value?.toString() ?? '',
+    );
 
-    const query = (patch: Record<string, string | number | boolean | undefined> = {}) => ({
+    const query = (
+        patch: Record<string, string | number | boolean | undefined> = {},
+    ) => ({
         inactivity_days: inactivityDays || undefined,
         low_turnover_qty: filters.low_turnover_qty ?? undefined,
         branch_id: filters.branch_id ?? undefined,
@@ -141,7 +182,9 @@ export default function DeadStockReport({
         ...patch,
     });
 
-    const apply = (patch: Record<string, string | number | boolean | undefined> = {}) =>
+    const apply = (
+        patch: Record<string, string | number | boolean | undefined> = {},
+    ) =>
         router.get('/reports/dead-stock', query(patch), {
             preserveState: true,
             preserveScroll: true,
@@ -158,11 +201,11 @@ export default function DeadStockReport({
      * several edits at once.
      */
     const applyFilters = () =>
-        router.get(
-            '/reports/dead-stock',
-            query(),
-            { preserveState: true, preserveScroll: true, replace: true },
-        );
+        router.get('/reports/dead-stock', query(), {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
 
     const buildUrl = (base: string, page: number) => {
         const params = new URLSearchParams();
@@ -176,7 +219,8 @@ export default function DeadStockReport({
         return `${base}?${params.toString()}`;
     };
 
-    const exportUrl = () => buildUrl('/reports/dead-stock/export', 1).replace('page=1&', '');
+    const exportUrl = () =>
+        buildUrl('/reports/dead-stock/export', 1).replace('page=1&', '');
 
     const reset = () => {
         setSearch('');
@@ -205,7 +249,8 @@ export default function DeadStockReport({
     ];
 
     const excluded =
-        Number(summary.insufficient_history ?? 0) + Number(summary.zero_stock ?? 0);
+        Number(summary.insufficient_history ?? 0) +
+        Number(summary.zero_stock ?? 0);
 
     return (
         <main className="flex flex-1 flex-col gap-5 p-4 sm:p-6">
@@ -450,10 +495,16 @@ export default function DeadStockReport({
                             }
                             className={filterFieldClass}
                         >
-                            <option value="value_desc">Value (high first)</option>
+                            <option value="value_desc">
+                                Value (high first)
+                            </option>
                             <option value="value_asc">Value (low first)</option>
-                            <option value="inactive_desc">Longest inactive</option>
-                            <option value="inactive_asc">Shortest inactive</option>
+                            <option value="inactive_desc">
+                                Longest inactive
+                            </option>
+                            <option value="inactive_asc">
+                                Shortest inactive
+                            </option>
                             <option value="stock_desc">Most units</option>
                             <option value="product">Product name</option>
                         </select>
@@ -465,7 +516,9 @@ export default function DeadStockReport({
                             min={0}
                             step="0.001"
                             value={minStock}
-                            onChange={(event) => setMinStock(event.target.value)}
+                            onChange={(event) =>
+                                setMinStock(event.target.value)
+                            }
                             onBlur={() => apply()}
                             onKeyDown={(event) => {
                                 if (event.key === 'Enter') {
@@ -482,7 +535,9 @@ export default function DeadStockReport({
                             min={0}
                             step="0.01"
                             value={minValue}
-                            onChange={(event) => setMinValue(event.target.value)}
+                            onChange={(event) =>
+                                setMinValue(event.target.value)
+                            }
                             onBlur={() => apply()}
                             onKeyDown={(event) => {
                                 if (event.key === 'Enter') {
@@ -499,7 +554,9 @@ export default function DeadStockReport({
                             min={0}
                             step="0.01"
                             value={maxValue}
-                            onChange={(event) => setMaxValue(event.target.value)}
+                            onChange={(event) =>
+                                setMaxValue(event.target.value)
+                            }
                             onBlur={() => apply()}
                             onKeyDown={(event) => {
                                 if (event.key === 'Enter') {
@@ -518,7 +575,9 @@ export default function DeadStockReport({
                             checked={filters.never_sold}
                             onChange={(event) =>
                                 apply({
-                                    never_sold: event.target.checked ? 1 : undefined,
+                                    never_sold: event.target.checked
+                                        ? 1
+                                        : undefined,
                                 })
                             }
                             className="size-4 rounded border-slate-300"
@@ -532,7 +591,9 @@ export default function DeadStockReport({
                             checked={filters.no_movement}
                             onChange={(event) =>
                                 apply({
-                                    no_movement: event.target.checked ? 1 : undefined,
+                                    no_movement: event.target.checked
+                                        ? 1
+                                        : undefined,
                                 })
                             }
                             className="size-4 rounded border-slate-300"
@@ -559,8 +620,8 @@ export default function DeadStockReport({
                 <Info className="mt-0.5 size-4 shrink-0" />
                 <p>
                     Valued at weighted average cost, the same basis as the
-                    inventory module. Retail value is what the stock would
-                    fetch if it sold — it is not revenue and not profit.
+                    inventory module. Retail value is what the stock would fetch
+                    if it sold — it is not revenue and not profit.
                     {excluded > 0 && (
                         <>
                             {' '}
@@ -640,18 +701,31 @@ export default function DeadStockReport({
                         <ListHeadCell>SKU</ListHeadCell>
                         <ListHeadCell>Category</ListHeadCell>
                         <ListHeadCell>Warehouse</ListHeadCell>
-                        <ListHeadCell className="text-right">Stock</ListHeadCell>
-                        <ListHeadCell className="text-right">Unit Cost</ListHeadCell>
-                        <ListHeadCell className="text-right">Cost Value</ListHeadCell>
-                        <ListHeadCell className="text-right">Retail Value</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Stock
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Unit Cost
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Cost Value
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Retail Value
+                        </ListHeadCell>
                         <ListHeadCell>Last Sale</ListHeadCell>
-                        <ListHeadCell className="text-right">Days Idle</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Days Idle
+                        </ListHeadCell>
                         <ListHeadCell>Classification</ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {report.data.length === 0 ? (
                             <tr>
-                                <td colSpan={11} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={11}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No dead stock found
                                     </p>
@@ -706,8 +780,8 @@ export default function DeadStockReport({
 
                 <ListFooter>
                     <span className="text-xs text-slate-500">
-                        Showing {report.data.length} of{' '}
-                        {number(report.total)} lines
+                        Showing {report.data.length} of {number(report.total)}{' '}
+                        lines
                     </span>
                     <span className="flex items-center gap-2">
                         <Page
@@ -812,7 +886,13 @@ function ReportTable({
     );
 }
 
-function Page({ href, children }: { href: string | null; children: React.ReactNode }) {
+function Page({
+    href,
+    children,
+}: {
+    href: string | null;
+    children: React.ReactNode;
+}) {
     return href ? (
         <Button variant="outline" size="sm" asChild>
             <Link href={href} preserveScroll>

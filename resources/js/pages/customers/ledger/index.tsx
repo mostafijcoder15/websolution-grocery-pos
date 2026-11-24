@@ -173,14 +173,21 @@ export default function Index({
                     <ListHead>
                         <ListHeadCell>Customer</ListHeadCell>
                         <ListHeadCell>Type</ListHeadCell>
-                        <ListHeadCell className="text-right">Amount</ListHeadCell>
-                        <ListHeadCell className="text-right">Balance</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Amount
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Balance
+                        </ListHeadCell>
                         <ListHeadCell>Date</ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {entries.data.length === 0 ? (
                             <tr>
-                                <td colSpan={5} className="px-5 py-14 text-center">
+                                <td
+                                    colSpan={5}
+                                    className="px-5 py-14 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No ledger entries
                                     </p>
@@ -195,7 +202,8 @@ export default function Index({
                                 <ListRow key={entry.id}>
                                     <ListCell primary>
                                         <span className="font-medium text-slate-900">
-                                            {entry.customer?.name ?? `#${entry.id}`}
+                                            {entry.customer?.name ??
+                                                `#${entry.id}`}
                                         </span>
                                         <span className="block text-xs text-slate-400">
                                             {entry.note ?? ''}

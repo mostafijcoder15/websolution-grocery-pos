@@ -872,7 +872,6 @@ export function CategoryForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

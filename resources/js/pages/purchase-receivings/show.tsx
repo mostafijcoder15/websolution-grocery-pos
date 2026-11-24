@@ -1,10 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    CheckCircle2,
-    PackageCheck,
-    Truck,
-} from 'lucide-react';
+import { ArrowLeft, CheckCircle2, PackageCheck, Truck } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { InfoItem } from '@/components/form-controls';
@@ -67,7 +62,9 @@ export default function Show({
                             </h1>
                             <StatusDot
                                 dotClassName={
-                                    completed ? 'bg-emerald-500' : 'bg-amber-500'
+                                    completed
+                                        ? 'bg-emerald-500'
+                                        : 'bg-amber-500'
                                 }
                                 textClassName={
                                     completed

@@ -86,10 +86,14 @@ export default function Show({
             setConfirm(null);
         };
         if (confirm === 'base') {
-            router.patch(`/admin/currencies/${currency.id}/set-base`, undefined, {
-                preserveScroll: true,
-                onFinish: done,
-            });
+            router.patch(
+                `/admin/currencies/${currency.id}/set-base`,
+                undefined,
+                {
+                    preserveScroll: true,
+                    onFinish: done,
+                },
+            );
         } else if (confirm === 'status') {
             router.patch(
                 `/admin/currencies/${currency.id}/status`,
@@ -226,10 +230,7 @@ export default function Show({
             >
                 <SummaryCard label="Currency Code" value={currency.code} mono />
                 <SummaryCard label="Currency Name" value={currency.name} />
-                <SummaryCard
-                    label="Symbol"
-                    value={currency.symbol ?? '—'}
-                />
+                <SummaryCard label="Symbol" value={currency.symbol ?? '—'} />
                 <SummaryCard
                     label="Decimal Places"
                     value={String(currency.decimal_places)}
@@ -258,10 +259,7 @@ export default function Show({
                                 label="Currency Name"
                                 value={currency.name}
                             />
-                            <InfoItem
-                                label="Symbol"
-                                value={currency.symbol}
-                            />
+                            <InfoItem label="Symbol" value={currency.symbol} />
                             <InfoItem
                                 label="Decimal Places"
                                 value={String(currency.decimal_places)}
@@ -280,8 +278,7 @@ export default function Show({
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {usage.companies === 0 &&
-                            usage.documents === 0 ? (
+                            {usage.companies === 0 && usage.documents === 0 ? (
                                 <p className="text-sm text-slate-400">
                                     Not used by any records yet.
                                 </p>

@@ -78,15 +78,19 @@ export default function Create({
                         Collect Payment
                     </CardTitle>
                     <CardDescription>
-                        Partial payments allowed. Any excess over the due
-                        is kept as an advance credit.
+                        Partial payments allowed. Any excess over the due is
+                        kept as an advance credit.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Form
                         action={`/customers/${customer.id}/payments`}
                         method="post"
-                        onError={() => setError('Payment could not be recorded. Check the amount.')}
+                        onError={() =>
+                            setError(
+                                'Payment could not be recorded. Check the amount.',
+                            )
+                        }
                         className="grid gap-4"
                     >
                         {({ processing, errors }) => (
@@ -145,13 +149,21 @@ export default function Create({
                                             className="border-input h-10 w-full rounded-md border bg-white px-3 text-sm outline-none"
                                         >
                                             <option value="cash">Cash</option>
-                                            <option value="mobile">Mobile Banking</option>
+                                            <option value="mobile">
+                                                Mobile Banking
+                                            </option>
                                             <option value="card">Card</option>
-                                            <option value="bank">Bank Transfer</option>
+                                            <option value="bank">
+                                                Bank Transfer
+                                            </option>
                                         </select>
-                                        {(errors.payment_method as string | undefined) && (
+                                        {(errors.payment_method as
+                                            | string
+                                            | undefined) && (
                                             <p className="mt-1 text-xs text-red-600">
-                                                {errors.payment_method as string}
+                                                {
+                                                    errors.payment_method as string
+                                                }
                                             </p>
                                         )}
                                     </div>
@@ -212,7 +224,9 @@ export default function Create({
                                 )}
                                 <div className="flex justify-end gap-2">
                                     <Button variant="outline" asChild>
-                                        <Link href="/customers/due">Cancel</Link>
+                                        <Link href="/customers/due">
+                                            Cancel
+                                        </Link>
                                     </Button>
                                     <Button
                                         type="submit"
@@ -249,10 +263,18 @@ export default function Create({
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                        <th className="py-2 pr-3 font-medium">Invoice</th>
-                                        <th className="py-2 pr-3 text-right font-medium">Total</th>
-                                        <th className="py-2 pr-3 text-right font-medium">Paid</th>
-                                        <th className="py-2 text-right font-medium">Due</th>
+                                        <th className="py-2 pr-3 font-medium">
+                                            Invoice
+                                        </th>
+                                        <th className="py-2 pr-3 text-right font-medium">
+                                            Total
+                                        </th>
+                                        <th className="py-2 pr-3 text-right font-medium">
+                                            Paid
+                                        </th>
+                                        <th className="py-2 text-right font-medium">
+                                            Due
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>

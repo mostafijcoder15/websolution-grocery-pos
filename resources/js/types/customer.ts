@@ -41,7 +41,11 @@ export type Customer = {
     branch_id: number | null;
     branch?: { id: number; name: string } | null;
     group_id: number | null;
-    group?: { id: number; name: string; discount_percent?: string | number | null } | null;
+    group?: {
+        id: number;
+        name: string;
+        discount_percent?: string | number | null;
+    } | null;
     name: string;
     phone: string | null;
     email: string | null;
@@ -153,7 +157,11 @@ export type CustomerLedgerFilters = {
     customer: string | null;
 };
 
-export type CustomerLedgerPage = Paginated<CustomerLedgerEntry & { customer?: { id: number; name: string; phone: string | null } | null }>;
+export type CustomerLedgerPage = Paginated<
+    CustomerLedgerEntry & {
+        customer?: { id: number; name: string; phone: string | null } | null;
+    }
+>;
 
 export type CustomerAgingRow = Customer & {
     bucket_30: string | number;
@@ -180,4 +188,3 @@ export type CustomerStatementSummary = {
     closing: string | number;
     currentBalance: string | number;
 };
-

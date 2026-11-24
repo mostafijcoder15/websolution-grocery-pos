@@ -22,14 +22,70 @@ type Indicator = {
 
 export function InventorySummary({ data }: { data: InventorySummaryData }) {
     const indicators: Indicator[] = [
-        { label: 'Products', value: formatNumber(data.total_products), icon: Boxes, tile: 'bg-slate-100', iconColor: 'text-slate-600', href: '/products' },
-        { label: 'Stock qty', value: formatQty(data.total_qty), icon: Tag, tile: 'bg-sky-50', iconColor: 'text-sky-600', href: '/products/stock' },
-        { label: 'Cost value', value: formatCurrency(data.cost_value), icon: CircleDollarSign, tile: 'bg-emerald-50', iconColor: 'text-emerald-600', href: '/reports/inventory-valuation' },
-        { label: 'Selling value', value: formatCurrency(data.selling_value), icon: CircleDollarSign, tile: 'bg-[#1e3a5f]/10', iconColor: 'text-[#1e3a5f]', href: '/reports/inventory-valuation' },
-        { label: 'Low stock', value: formatNumber(data.low_stock), icon: AlertTriangle, tile: 'bg-amber-50', iconColor: 'text-amber-600', href: '/inventory/alerts' },
-        { label: 'Out of stock', value: formatNumber(data.out_of_stock), icon: PackageX, tile: 'bg-rose-50', iconColor: 'text-rose-600', href: '/inventory/alerts' },
-        { label: 'Expiring soon', value: formatNumber(data.expiring_soon), icon: CalendarClock, tile: 'bg-orange-50', iconColor: 'text-orange-600', href: '/inventory/expiry' },
-        { label: 'In transit', value: formatNumber(data.in_transit_transfers ?? 0), icon: ArrowRightLeft, tile: 'bg-blue-50', iconColor: 'text-blue-600', href: '/inventory/transfers' },
+        {
+            label: 'Products',
+            value: formatNumber(data.total_products),
+            icon: Boxes,
+            tile: 'bg-slate-100',
+            iconColor: 'text-slate-600',
+            href: '/products',
+        },
+        {
+            label: 'Stock qty',
+            value: formatQty(data.total_qty),
+            icon: Tag,
+            tile: 'bg-sky-50',
+            iconColor: 'text-sky-600',
+            href: '/products/stock',
+        },
+        {
+            label: 'Cost value',
+            value: formatCurrency(data.cost_value),
+            icon: CircleDollarSign,
+            tile: 'bg-emerald-50',
+            iconColor: 'text-emerald-600',
+            href: '/reports/inventory-valuation',
+        },
+        {
+            label: 'Selling value',
+            value: formatCurrency(data.selling_value),
+            icon: CircleDollarSign,
+            tile: 'bg-[#1e3a5f]/10',
+            iconColor: 'text-[#1e3a5f]',
+            href: '/reports/inventory-valuation',
+        },
+        {
+            label: 'Low stock',
+            value: formatNumber(data.low_stock),
+            icon: AlertTriangle,
+            tile: 'bg-amber-50',
+            iconColor: 'text-amber-600',
+            href: '/inventory/alerts',
+        },
+        {
+            label: 'Out of stock',
+            value: formatNumber(data.out_of_stock),
+            icon: PackageX,
+            tile: 'bg-rose-50',
+            iconColor: 'text-rose-600',
+            href: '/inventory/alerts',
+        },
+        {
+            label: 'Expiring soon',
+            value: formatNumber(data.expiring_soon),
+            icon: CalendarClock,
+            tile: 'bg-orange-50',
+            iconColor: 'text-orange-600',
+            href: '/inventory/expiry',
+        },
+        {
+            label: 'In transit',
+            value: formatNumber(data.in_transit_transfers ?? 0),
+            icon: ArrowRightLeft,
+            tile: 'bg-blue-50',
+            iconColor: 'text-blue-600',
+            href: '/inventory/transfers',
+        },
     ];
 
     return (
@@ -42,7 +98,10 @@ export function InventorySummary({ data }: { data: InventorySummaryData }) {
                     <h3 className="text-base font-bold tracking-tight text-slate-900">
                         Inventory Summary
                     </h3>
-                    <a href="/inventory" className="shrink-0 text-[13px] font-semibold text-[#1e3a5f] hover:underline">
+                    <a
+                        href="/inventory"
+                        className="shrink-0 text-[13px] font-semibold text-[#1e3a5f] hover:underline"
+                    >
                         View inventory
                     </a>
                 </div>
@@ -57,8 +116,12 @@ export function InventorySummary({ data }: { data: InventorySummaryData }) {
                             className="flex flex-col gap-1.5 bg-white px-4 py-3 transition-colors hover:bg-slate-50"
                         >
                             <span className="flex items-center gap-1.5">
-                                <span className={`flex size-6 items-center justify-center rounded-md ${item.tile}`}>
-                                    <Icon className={`size-3.5 ${item.iconColor}`} />
+                                <span
+                                    className={`flex size-6 items-center justify-center rounded-md ${item.tile}`}
+                                >
+                                    <Icon
+                                        className={`size-3.5 ${item.iconColor}`}
+                                    />
                                 </span>
                                 <span className="truncate text-[11px] font-medium text-slate-500">
                                     {item.label}

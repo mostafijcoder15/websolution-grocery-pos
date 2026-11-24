@@ -12,12 +12,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { InfoItem } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
@@ -127,11 +122,12 @@ export default function Show({
                         </div>
                         <p className="mt-1 text-sm text-slate-500">
                             {group.customers_count ?? 0} customers ·{' '}
-                            {Number(
-                                group.discount_percent ?? 0,
-                            ).toLocaleString('en-US', {
-                                maximumFractionDigits: 2,
-                            })}
+                            {Number(group.discount_percent ?? 0).toLocaleString(
+                                'en-US',
+                                {
+                                    maximumFractionDigits: 2,
+                                },
+                            )}
                             % discount
                         </p>
                     </div>
@@ -225,10 +221,7 @@ export default function Show({
                         label="Assigned Customers"
                         value={String(group.customers_count ?? 0)}
                     />
-                    <InfoItem
-                        label="Company"
-                        value={group.company?.name}
-                    />
+                    <InfoItem label="Company" value={group.company?.name} />
                 </CardContent>
             </Card>
 

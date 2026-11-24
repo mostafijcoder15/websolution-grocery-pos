@@ -70,7 +70,10 @@ function formatCurrency(value: string | null): string {
 
 function typeBadge(type: Promotion['type']): React.ReactNode {
     const variants: Record<string, { icon: React.ReactNode; label: string }> = {
-        percentage: { icon: <Percent className="size-4" />, label: 'Percentage' },
+        percentage: {
+            icon: <Percent className="size-4" />,
+            label: 'Percentage',
+        },
         fixed: { icon: <Tag className="size-4" />, label: 'Fixed Amount' },
         bxgy: { icon: <Tag className="size-4" />, label: 'Buy X Get Y' },
         promotional_price: {
@@ -151,7 +154,7 @@ export default function Show({
                     {canUpdate && (
                         <Link href={`/promotions/${promotion.id}/edit`}>
                             <Button variant="outline">
-                                <Edit3 className="size-4 mr-2" />
+                                <Edit3 className="mr-2 size-4" />
                                 Edit
                             </Button>
                         </Link>
@@ -167,7 +170,7 @@ export default function Show({
                                 )
                             }
                         >
-                            <Power className="size-4 mr-2" />
+                            <Power className="mr-2 size-4" />
                             {promotion.is_active ? 'Deactivate' : 'Activate'}
                         </Button>
                     )}
@@ -177,13 +180,13 @@ export default function Show({
                             onClick={() => setDeleteTarget(true)}
                             className="text-red-600 hover:bg-red-50"
                         >
-                            <Trash2 className="size-4 mr-2" />
+                            <Trash2 className="mr-2 size-4" />
                             Delete
                         </Button>
                     )}
                     <Link href="/promotions">
                         <Button variant="ghost">
-                            <ArrowLeft className="size-4 mr-2" />
+                            <ArrowLeft className="mr-2 size-4" />
                             Back
                         </Button>
                     </Link>
@@ -204,10 +207,16 @@ export default function Show({
                                 isRunning ? 'bg-emerald-500' : 'bg-slate-400'
                             }
                             textClassName={
-                                isRunning ? 'text-emerald-700' : 'text-slate-500'
+                                isRunning
+                                    ? 'text-emerald-700'
+                                    : 'text-slate-500'
                             }
                         >
-                            {isRunning ? 'Running' : promotion.is_active ? 'Scheduled' : 'Inactive'}
+                            {isRunning
+                                ? 'Running'
+                                : promotion.is_active
+                                  ? 'Scheduled'
+                                  : 'Inactive'}
                         </StatusDot>
                     </CardContent>
                 </Card>
@@ -238,8 +247,8 @@ export default function Show({
                             {promotion.type === 'percentage'
                                 ? `${promotion.value}%`
                                 : promotion.type === 'bxgy'
-                                    ? `Buy ${promotion.buy_quantity ?? 0} Get ${promotion.get_quantity ?? 0}`
-                                    : formatCurrency(promotion.value)}
+                                  ? `Buy ${promotion.buy_quantity ?? 0} Get ${promotion.get_quantity ?? 0}`
+                                  : formatCurrency(promotion.value)}
                         </span>
                     </CardContent>
                 </Card>
@@ -249,14 +258,12 @@ export default function Show({
                 <Card>
                     <CardHeader>
                         <CardTitle>Validity Period</CardTitle>
-                        <CardDescription>
-                            Start and end dates
-                        </CardDescription>
+                        <CardDescription>Start and end dates</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <dl className="grid gap-2">
                             <div className="flex items-start gap-3">
-                                <Calendar className="size-4 mt-0.5 text-slate-400" />
+                                <Calendar className="mt-0.5 size-4 text-slate-400" />
                                 <div>
                                     <span className="block text-xs text-slate-500">
                                         Start Date
@@ -267,7 +274,7 @@ export default function Show({
                                 </div>
                             </div>
                             <div className="flex items-start gap-3">
-                                <Calendar className="size-4 mt-0.5 text-slate-400" />
+                                <Calendar className="mt-0.5 size-4 text-slate-400" />
                                 <div>
                                     <span className="block text-xs text-slate-500">
                                         End Date
@@ -284,15 +291,13 @@ export default function Show({
                 <Card>
                     <CardHeader>
                         <CardTitle>Usage Limits</CardTitle>
-                        <CardDescription>
-                            Redemption controls
-                        </CardDescription>
+                        <CardDescription>Redemption controls</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <dl className="grid gap-2">
                             {promotion.min_quantity !== null && (
                                 <div className="flex items-start gap-3">
-                                    <Tag className="size-4 mt-0.5 text-slate-400" />
+                                    <Tag className="mt-0.5 size-4 text-slate-400" />
                                     <div>
                                         <span className="block text-xs text-slate-500">
                                             Min Quantity
@@ -305,20 +310,22 @@ export default function Show({
                             )}
                             {promotion.min_amount !== null && (
                                 <div className="flex items-start gap-3">
-                                    <Tag className="size-4 mt-0.5 text-slate-400" />
+                                    <Tag className="mt-0.5 size-4 text-slate-400" />
                                     <div>
                                         <span className="block text-xs text-slate-500">
                                             Min Amount
                                         </span>
                                         <span className="block text-sm font-medium text-slate-900">
-                                            {formatCurrency(promotion.min_amount)}
+                                            {formatCurrency(
+                                                promotion.min_amount,
+                                            )}
                                         </span>
                                     </div>
                                 </div>
                             )}
                             {promotion.max_uses_total !== null && (
                                 <div className="flex items-start gap-3">
-                                    <Tag className="size-4 mt-0.5 text-slate-400" />
+                                    <Tag className="mt-0.5 size-4 text-slate-400" />
                                     <div>
                                         <span className="block text-xs text-slate-500">
                                             Max Uses (Total)
@@ -331,7 +338,7 @@ export default function Show({
                             )}
                             {promotion.max_uses_per_customer !== null && (
                                 <div className="flex items-start gap-3">
-                                    <Tag className="size-4 mt-0.5 text-slate-400" />
+                                    <Tag className="mt-0.5 size-4 text-slate-400" />
                                     <div>
                                         <span className="block text-xs text-slate-500">
                                             Max Uses per Customer
@@ -343,7 +350,7 @@ export default function Show({
                                 </div>
                             )}
                             <div className="flex items-start gap-3">
-                                <Tag className="size-4 mt-0.5 text-slate-400" />
+                                <Tag className="mt-0.5 size-4 text-slate-400" />
                                 <div>
                                     <span className="block text-xs text-slate-500">
                                         Current Uses
@@ -367,7 +374,7 @@ export default function Show({
                     <CardContent>
                         <dl className="grid gap-2">
                             <div className="flex items-start gap-3">
-                                <Building2 className="size-4 mt-0.5 text-slate-400" />
+                                <Building2 className="mt-0.5 size-4 text-slate-400" />
                                 <div>
                                     <span className="block text-xs text-slate-500">
                                         Company
@@ -378,18 +385,19 @@ export default function Show({
                                 </div>
                             </div>
                             <div className="flex items-start gap-3">
-                                <Building2 className="size-4 mt-0.5 text-slate-400" />
+                                <Building2 className="mt-0.5 size-4 text-slate-400" />
                                 <div>
                                     <span className="block text-xs text-slate-500">
                                         Branch
                                     </span>
                                     <span className="block text-sm font-medium text-slate-900">
-                                        {promotion.branch?.name ?? 'All branches'}
+                                        {promotion.branch?.name ??
+                                            'All branches'}
                                     </span>
                                 </div>
                             </div>
                             <div className="flex items-start gap-3">
-                                <ShieldCheck className="size-4 mt-0.5 text-slate-400" />
+                                <ShieldCheck className="mt-0.5 size-4 text-slate-400" />
                                 <div>
                                     <span className="block text-xs text-slate-500">
                                         Stackable
@@ -400,7 +408,7 @@ export default function Show({
                                 </div>
                             </div>
                             <div className="flex items-start gap-3">
-                                <Tag className="size-4 mt-0.5 text-slate-400" />
+                                <Tag className="mt-0.5 size-4 text-slate-400" />
                                 <div>
                                     <span className="block text-xs text-slate-500">
                                         Priority
@@ -417,21 +425,34 @@ export default function Show({
 
             {(promotion.products?.length ?? 0) > 0 && (
                 <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h2 className="text-sm font-semibold text-slate-900 mb-3">
-                        Targeted Products ({promotion.product_count ?? promotion.products?.length ?? 0})
+                    <h2 className="mb-3 text-sm font-semibold text-slate-900">
+                        Targeted Products (
+                        {promotion.product_count ??
+                            promotion.products?.length ??
+                            0}
+                        )
                     </h2>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-[#164e96] bg-[#1b5bb5]">
-                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Name</th>
-                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">SKU</th>
-                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Code</th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">
+                                        Name
+                                    </th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">
+                                        SKU
+                                    </th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">
+                                        Code
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {promotion.products?.map((product) => (
-                                    <tr key={product.id} className="border-b border-slate-100">
+                                    <tr
+                                        key={product.id}
+                                        className="border-b border-slate-100"
+                                    >
                                         <td className="py-2 text-slate-900">
                                             {product.name}
                                         </td>
@@ -451,20 +472,28 @@ export default function Show({
 
             {(promotion.categories?.length ?? 0) > 0 && (
                 <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h2 className="text-sm font-semibold text-slate-900 mb-3">
-                        Targeted Categories ({promotion.categories?.length ?? 0})
+                    <h2 className="mb-3 text-sm font-semibold text-slate-900">
+                        Targeted Categories ({promotion.categories?.length ?? 0}
+                        )
                     </h2>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-[#164e96] bg-[#1b5bb5]">
-                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Name</th>
-                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Slug</th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">
+                                        Name
+                                    </th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">
+                                        Slug
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {promotion.categories?.map((category) => (
-                                    <tr key={category.id} className="border-b border-slate-100">
+                                    <tr
+                                        key={category.id}
+                                        className="border-b border-slate-100"
+                                    >
                                         <td className="py-2 text-slate-900">
                                             {category.name}
                                         </td>
@@ -481,20 +510,28 @@ export default function Show({
 
             {(promotion.customer_groups?.length ?? 0) > 0 && (
                 <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                    <h2 className="text-sm font-semibold text-slate-900 mb-3">
-                        Eligible Customer Groups ({promotion.customer_groups?.length ?? 0})
+                    <h2 className="mb-3 text-sm font-semibold text-slate-900">
+                        Eligible Customer Groups (
+                        {promotion.customer_groups?.length ?? 0})
                     </h2>
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
                                 <tr className="border-b border-[#164e96] bg-[#1b5bb5]">
-                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Name</th>
-                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Discount %</th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">
+                                        Name
+                                    </th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">
+                                        Discount %
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {promotion.customer_groups?.map((group) => (
-                                    <tr key={group.id} className="border-b border-slate-100">
+                                    <tr
+                                        key={group.id}
+                                        className="border-b border-slate-100"
+                                    >
                                         <td className="py-2 text-slate-900">
                                             {group.name}
                                         </td>
@@ -509,9 +546,10 @@ export default function Show({
                 </section>
             )}
 
-            <div className="flex justify-between items-end gap-3 mt-6">
+            <div className="mt-6 flex items-end justify-between gap-3">
                 <div className="text-xs text-slate-500">
-                    Created {formatDate(promotion.created_at)} &nbsp;•&nbsp; Last updated {formatDate(promotion.updated_at)}
+                    Created {formatDate(promotion.created_at)} &nbsp;•&nbsp;
+                    Last updated {formatDate(promotion.updated_at)}
                 </div>
             </div>
 

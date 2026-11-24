@@ -13,7 +13,7 @@ import {
     X,
 } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -837,7 +837,6 @@ export function RoleForm({
                             </div>
                         </aside>
                     </div>
-
                 </>
             )}
         </Form>

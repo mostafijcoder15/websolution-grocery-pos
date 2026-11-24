@@ -256,7 +256,9 @@ export default function Index({
                 <select
                     aria-label="Filter status"
                     value={String(filters.status ?? '')}
-                    onChange={(event) => apply({ status: event.target.value || undefined })}
+                    onChange={(event) =>
+                        apply({ status: event.target.value || undefined })
+                    }
                     className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]"
                 >
                     <option value="">All status</option>
@@ -513,8 +515,12 @@ function CouponRow({
             </ListCell>
             <ListCell>
                 <StatusDot
-                    dotClassName={coupon.is_used ? 'bg-slate-400' : 'bg-emerald-500'}
-                    textClassName={coupon.is_used ? 'text-slate-500' : 'text-emerald-700'}
+                    dotClassName={
+                        coupon.is_used ? 'bg-slate-400' : 'bg-emerald-500'
+                    }
+                    textClassName={
+                        coupon.is_used ? 'text-slate-500' : 'text-emerald-700'
+                    }
                 >
                     {coupon.is_used ? 'Redeemed' : 'Available'}
                 </StatusDot>

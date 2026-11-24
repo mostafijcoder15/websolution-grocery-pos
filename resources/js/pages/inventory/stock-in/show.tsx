@@ -216,9 +216,7 @@ export default function Show({
             </div>
 
             <div className="hidden print:block">
-                <h1 className="text-xl font-bold">
-                    Stock In {entryNo(entry)}
-                </h1>
+                <h1 className="text-xl font-bold">Stock In {entryNo(entry)}</h1>
                 <p className="text-sm text-slate-600">
                     {entry.company?.name ?? ''} · {entry.branch?.name ?? ''} ·{' '}
                     {entry.warehouse?.name ?? ''} ·{' '}
@@ -232,10 +230,8 @@ export default function Show({
                     {entry.cancelledBy?.name
                         ? ` by ${entry.cancelledBy.name}`
                         : ''}
-                    {entry.cancel_reason
-                        ? ` — ${entry.cancel_reason}`
-                        : ''}
-                    . Reversing movements were recorded; history is preserved.
+                    {entry.cancel_reason ? ` — ${entry.cancel_reason}` : ''}.
+                    Reversing movements were recorded; history is preserved.
                 </p>
             )}
 
@@ -248,7 +244,10 @@ export default function Show({
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="grid grid-cols-2 gap-4">
-                        <InfoItem label="Source" value={sourceLabel(entry.source_type)} />
+                        <InfoItem
+                            label="Source"
+                            value={sourceLabel(entry.source_type)}
+                        />
                         <InfoItem
                             label="Status"
                             value={
@@ -333,7 +332,9 @@ export default function Show({
                 <CardHeader>
                     <CardTitle>Items ({items.length})</CardTitle>
                     <CardDescription>
-                        Batches {posted || cancelled ? 'created' : 'to be created'} on post.
+                        Batches{' '}
+                        {posted || cancelled ? 'created' : 'to be created'} on
+                        post.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -456,14 +457,12 @@ export default function Show({
                         <DialogTitle>Cancel posted entry?</DialogTitle>
                         <DialogDescription>
                             {entryNo(entry)} will be reversed with OUT
-                            movements. This fails if any batch stock was
-                            already consumed — adjust it out first.
+                            movements. This fails if any batch stock was already
+                            consumed — adjust it out first.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-2">
-                        <Label htmlFor="cancel-reason">
-                            Reason (optional)
-                        </Label>
+                        <Label htmlFor="cancel-reason">Reason (optional)</Label>
                         <Input
                             id="cancel-reason"
                             value={cancelReason}

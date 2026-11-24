@@ -7,7 +7,13 @@ import { money, qty } from '@/types/pos';
 
 type CategoryOption = { id: number; name: string };
 
-function ProductImageFill({ product, dim }: { product: PosProduct; dim?: boolean }) {
+function ProductImageFill({
+    product,
+    dim,
+}: {
+    product: PosProduct;
+    dim?: boolean;
+}) {
     // Broken URLs fall back to the default icon tile too — a dead <img>
     // must never render a confusing placeholder in the till grid.
     const [broken, setBroken] = useState(false);
@@ -187,7 +193,10 @@ export default function PosProductGrid({
                 {loading && items.length === 0 ? (
                     <div className="grid grid-cols-3 gap-2.5">
                         {Array.from({ length: 9 }).map((_, i) => (
-                            <div key={i} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                            <div
+                                key={i}
+                                className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                            >
                                 <div className="h-28 animate-pulse bg-slate-100" />
                                 <div className="space-y-1.5 p-2.5">
                                     <div className="h-3 animate-pulse rounded bg-slate-100" />
@@ -211,8 +220,7 @@ export default function PosProductGrid({
                 ) : (
                     <div className="grid grid-cols-3 gap-2.5 2xl:grid-cols-4">
                         {items.map((p) => {
-                            const out =
-                                (Number(p.available) || 0) <= 0;
+                            const out = (Number(p.available) || 0) <= 0;
                             const inCart = cartQty[p.id] ?? 0;
                             const selected = inCart > 0 && !out;
                             const discount = out ? null : discountOf(p);
@@ -228,14 +236,17 @@ export default function PosProductGrid({
                                             ? 'cursor-not-allowed border-slate-200'
                                             : selected
                                               ? 'border-primary ring-primary/25 shadow-md ring-2 active:scale-[0.98]'
-                                              : 'border-slate-200 shadow-sm hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md active:scale-[0.98]'
+                                              : 'hover:border-primary/50 border-slate-200 shadow-sm hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98]'
                                     }`}
                                 >
                                     {/* Image — fills the full top section when present */}
                                     <span
                                         className={`relative h-32 overflow-hidden ${out ? 'bg-slate-100' : 'bg-slate-100/80'}`}
                                     >
-                                        <ProductImageFill product={p} dim={out} />
+                                        <ProductImageFill
+                                            product={p}
+                                            dim={out}
+                                        />
                                         {discount && (
                                             <span className="absolute top-2 left-2 z-10 rounded-md bg-emerald-600 px-1.5 py-0.5 font-mono text-[10px] font-black text-white shadow-md">
                                                 -{discount.percent}%

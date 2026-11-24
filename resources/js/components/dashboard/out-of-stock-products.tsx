@@ -39,7 +39,9 @@ export function OutOfStockProducts({ items }: { items: OutOfStockItem[] }) {
                                     </p>
                                     <p className="truncate text-xs text-slate-400">
                                         {product.sku ?? '—'}
-                                        {product.category ? ` · ${product.category}` : ''}
+                                        {product.category
+                                            ? ` · ${product.category}`
+                                            : ''}
                                     </p>
                                 </div>
                             </div>
@@ -62,8 +64,11 @@ export function OutOfStockProducts({ items }: { items: OutOfStockItem[] }) {
             )}
             <ListFooter>
                 <span>
-                    <span className="font-semibold text-slate-700">{items.length}</span>{' '}
-                    {items.length === 1 ? 'product' : 'products'} unavailable for sale
+                    <span className="font-semibold text-slate-700">
+                        {items.length}
+                    </span>{' '}
+                    {items.length === 1 ? 'product' : 'products'} unavailable
+                    for sale
                 </span>
             </ListFooter>
         </ListCard>

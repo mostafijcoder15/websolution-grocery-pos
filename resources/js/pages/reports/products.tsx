@@ -55,8 +55,22 @@ type Props = {
         profit: string;
         margin: number;
     }[];
-    byCategory: { label: string; products: number; qty: number; revenue: string; cost: string; profit: string }[];
-    byBrand: { label: string; products: number; qty: number; revenue: string; cost: string; profit: string }[];
+    byCategory: {
+        label: string;
+        products: number;
+        qty: number;
+        revenue: string;
+        cost: string;
+        profit: string;
+    }[];
+    byBrand: {
+        label: string;
+        products: number;
+        qty: number;
+        revenue: string;
+        cost: string;
+        profit: string;
+    }[];
     leaderboard: {
         data: {
             id: number;
@@ -99,7 +113,9 @@ export default function ProductsReport({
     const [to, setTo] = useState(filters.to);
     const [search, setSearch] = useState(filters.search ?? '');
 
-    const query = (patch: Record<string, string | number | undefined> = {}) => ({
+    const query = (
+        patch: Record<string, string | number | undefined> = {},
+    ) => ({
         from,
         to,
         branch_id: filters.branch_id ?? undefined,
@@ -131,7 +147,8 @@ export default function ProductsReport({
         return `${base}?${params.toString()}`;
     };
 
-    const exportUrl = () => buildUrl('/reports/products/export', 1).replace('page=1&', '');
+    const exportUrl = () =>
+        buildUrl('/reports/products/export', 1).replace('page=1&', '');
 
     const reset = () => {
         setSearch('');
@@ -294,7 +311,9 @@ export default function ProductsReport({
 
                     <select
                         value={filters.grain}
-                        onChange={(event) => apply({ grain: event.target.value })}
+                        onChange={(event) =>
+                            apply({ grain: event.target.value })
+                        }
                         className={selectClass}
                     >
                         <option value="day">Daily</option>
@@ -302,7 +321,12 @@ export default function ProductsReport({
                         <option value="month">Monthly</option>
                     </select>
 
-                    <Button variant="ghost" size="sm" className={selectClass} onClick={reset}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className={selectClass}
+                        onClick={reset}
+                    >
                         <X className="size-4" /> Reset
                     </Button>
                 </div>
@@ -401,14 +425,23 @@ export default function ProductsReport({
                         <ListHeadCell>Product</ListHeadCell>
                         <ListHeadCell>SKU</ListHeadCell>
                         <ListHeadCell className="text-right">Qty</ListHeadCell>
-                        <ListHeadCell className="text-right">Returned</ListHeadCell>
-                        <ListHeadCell className="text-right">Unit Price</ListHeadCell>
-                        <ListHeadCell className="text-right">Line Total</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Returned
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Unit Price
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Line Total
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {leaderboard.data.length === 0 ? (
                             <tr>
-                                <td colSpan={6} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={6}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No product sales found
                                     </p>
@@ -445,7 +478,10 @@ export default function ProductsReport({
                         <Page
                             href={
                                 leaderboard.current_page > 1
-                                    ? buildUrl('/reports/products', leaderboard.current_page - 1)
+                                    ? buildUrl(
+                                          '/reports/products',
+                                          leaderboard.current_page - 1,
+                                      )
                                     : null
                             }
                         >
@@ -458,7 +494,10 @@ export default function ProductsReport({
                         <Page
                             href={
                                 leaderboard.current_page < leaderboard.last_page
-                                    ? buildUrl('/reports/products', leaderboard.current_page + 1)
+                                    ? buildUrl(
+                                          '/reports/products',
+                                          leaderboard.current_page + 1,
+                                      )
                                     : null
                             }
                         >
@@ -470,17 +509,28 @@ export default function ProductsReport({
 
             <ReportTable
                 title="Top Products by Margin"
-                head={['Product', 'Orders', 'Qty', 'Returned', 'Revenue', 'Cost', 'Profit', 'Margin']}
-                rows={byProduct.slice(0, 25).map((row) => [
-                    `${row.product_name}${row.sku ? ` (${row.sku})` : ''}`,
-                    number(row.orders),
-                    qty(row.qty),
-                    money(row.returns),
-                    money(row.revenue),
-                    money(row.cost),
-                    money(row.profit),
-                    percent(row.margin),
-                ])}
+                head={[
+                    'Product',
+                    'Orders',
+                    'Qty',
+                    'Returned',
+                    'Revenue',
+                    'Cost',
+                    'Profit',
+                    'Margin',
+                ]}
+                rows={byProduct
+                    .slice(0, 25)
+                    .map((row) => [
+                        `${row.product_name}${row.sku ? ` (${row.sku})` : ''}`,
+                        number(row.orders),
+                        qty(row.qty),
+                        money(row.returns),
+                        money(row.revenue),
+                        money(row.cost),
+                        money(row.profit),
+                        percent(row.margin),
+                    ])}
                 empty="No product sales in this period."
             />
         </main>
@@ -555,7 +605,13 @@ function ReportTable({
     );
 }
 
-function Page({ href, children }: { href: string | null; children: React.ReactNode }) {
+function Page({
+    href,
+    children,
+}: {
+    href: string | null;
+    children: React.ReactNode;
+}) {
     return href ? (
         <Button variant="outline" size="sm" asChild>
             <Link href={href} preserveScroll>

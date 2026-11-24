@@ -93,7 +93,10 @@ function differenceOf(row: AdjustmentRow): number | null {
 
 async function fetchJson(url: string): Promise<never> {
     const response = await fetch(url, {
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
     });
     if (!response.ok) throw new Error('lookup failed');
     return (await response.json()) as never;
@@ -131,7 +134,10 @@ function ProductSearch({
 
     useEffect(() => {
         const onPointerDown = (event: MouseEvent): void => {
-            if (boxRef.current && !boxRef.current.contains(event.target as Node)) {
+            if (
+                boxRef.current &&
+                !boxRef.current.contains(event.target as Node)
+            ) {
                 setOpen(false);
             }
         };
@@ -151,7 +157,9 @@ function ProductSearch({
         timer.current = window.setTimeout(() => {
             const params = new URLSearchParams({ q: needle.trim() });
             if (warehouseId) params.set('warehouse_id', warehouseId);
-            fetchJson(`/inventory/adjustments/products/search?${params.toString()}`)
+            fetchJson(
+                `/inventory/adjustments/products/search?${params.toString()}`,
+            )
                 .then((json) => {
                     setResults(
                         (json as { data: AdjustmentSearchResult[] }).data ?? [],
@@ -261,8 +269,12 @@ export function StockAdjustmentForm({
     const [referenceType, setReferenceType] = useState(
         initial.reference_type || 'manual',
     );
-    const [adjustmentDate, setAdjustmentDate] = useState(initial.adjustment_date);
-    const [referenceNumber, setReferenceNumber] = useState(initial.reference_number);
+    const [adjustmentDate, setAdjustmentDate] = useState(
+        initial.adjustment_date,
+    );
+    const [referenceNumber, setReferenceNumber] = useState(
+        initial.reference_number,
+    );
     const [reason, setReason] = useState(initial.reason);
     const [notes, setNotes] = useState(initial.notes);
     const [rows, setRows] = useState<AdjustmentRow[]>(initial.rows);
@@ -283,7 +295,11 @@ export function StockAdjustmentForm({
     const removeRow = (key: number) =>
         setRows((prev) => prev.filter((row) => row.key !== key));
 
-    const loadBatches = (key: number, productId: string, warehouse: string): void => {
+    const loadBatches = (
+        key: number,
+        productId: string,
+        warehouse: string,
+    ): void => {
         if (!productId || !warehouse) return;
         updateRow(key, { batches_loading: true });
         fetchJson(
@@ -302,7 +318,9 @@ export function StockAdjustmentForm({
                                   batch_options: payload.data ?? [],
                                   system_quantity:
                                       row.batch_id === ''
-                                          ? String(payload.system_quantity ?? '')
+                                          ? String(
+                                                payload.system_quantity ?? '',
+                                            )
                                           : row.system_quantity,
                                   batches_loading: false,
                               }
@@ -335,7 +353,10 @@ export function StockAdjustmentForm({
             .catch(() => undefined);
     };
 
-    const selectProduct = (key: number, result: AdjustmentSearchResult): void => {
+    const selectProduct = (
+        key: number,
+        result: AdjustmentSearchResult,
+    ): void => {
         updateRow(key, {
             product_id: String(result.id),
             product_name: result.name,
@@ -524,9 +545,9 @@ export function StockAdjustmentForm({
                 <CardHeader>
                     <CardTitle>Items</CardTitle>
                     <CardDescription>
-                        Enter the counted physical quantity — the difference
-                        and type are calculated automatically. Drafts never
-                        touch stock.
+                        Enter the counted physical quantity — the difference and
+                        type are calculated automatically. Drafts never touch
+                        stock.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
@@ -590,11 +611,10 @@ export function StockAdjustmentForm({
                                                                     code: found.code,
                                                                     sku: null,
                                                                     unit: null,
-                                                                    unit_id: null,
-                                                                    track_batch:
-                                                                        false,
-                                                                    has_expiry:
-                                                                        false,
+                                                                    unit_id:
+                                                                        null,
+                                                                    track_batch: false,
+                                                                    has_expiry: false,
                                                                     barcodes:
                                                                         [],
                                                                     system_quantity:
@@ -636,13 +656,13 @@ export function StockAdjustmentForm({
                                         <select
                                             value={row.batch_id}
                                             onChange={(event) => {
-                                                const next =
-                                                    event.target.value;
+                                                const next = event.target.value;
                                                 const found =
                                                     row.batch_options.find(
                                                         (option) =>
-                                                            String(option.id) ===
-                                                            next,
+                                                            String(
+                                                                option.id,
+                                                            ) === next,
                                                     );
                                                 updateRow(row.key, {
                                                     batch_id: next,
@@ -690,27 +710,22 @@ export function StockAdjustmentForm({
                                                     : row.product_id
                                                       ? row.batch_options
                                                             .length > 0
-                                                        ? 'Select batch'
-                                                        : 'No batch (product total)'
+                                                          ? 'Select batch'
+                                                          : 'No batch (product total)'
                                                       : 'Select a product first'}
                                             </option>
-                                            {row.batch_options.map(
-                                                (option) => (
-                                                    <option
-                                                        key={option.id}
-                                                        value={String(
-                                                            option.id,
-                                                        )}
-                                                    >
-                                                        {option.batch_no} ·
-                                                        Sys{' '}
-                                                        {option.system_quantity}
-                                                        {option.expiry_date
-                                                            ? ` · Exp ${option.expiry_date}`
-                                                            : ''}
-                                                    </option>
-                                                ),
-                                            )}
+                                            {row.batch_options.map((option) => (
+                                                <option
+                                                    key={option.id}
+                                                    value={String(option.id)}
+                                                >
+                                                    {option.batch_no} · Sys{' '}
+                                                    {option.system_quantity}
+                                                    {option.expiry_date
+                                                        ? ` · Exp ${option.expiry_date}`
+                                                        : ''}
+                                                </option>
+                                            ))}
                                         </select>
                                         {errorFor(
                                             `items.${index}.batch_id`,
@@ -852,9 +867,7 @@ export function StockAdjustmentForm({
                     <div className="flex justify-end">
                         <dl className="w-full max-w-xs space-y-1 text-sm">
                             <div className="flex justify-between">
-                                <dt className="text-slate-500">
-                                    Increase qty
-                                </dt>
+                                <dt className="text-slate-500">Increase qty</dt>
                                 <dd className="font-mono text-emerald-700">
                                     +
                                     {totals.increase.toLocaleString('en-US', {
@@ -863,9 +876,7 @@ export function StockAdjustmentForm({
                                 </dd>
                             </div>
                             <div className="flex justify-between">
-                                <dt className="text-slate-500">
-                                    Decrease qty
-                                </dt>
+                                <dt className="text-slate-500">Decrease qty</dt>
                                 <dd className="font-mono text-red-700">
                                     −
                                     {totals.decrease.toLocaleString('en-US', {

@@ -178,12 +178,10 @@ export default function Index({
                     onChange={(value) => apply({ branch: value || undefined })}
                     options={[
                         ['', 'All branches'],
-                        ...branchOptions.map(
-                            (option): [string, string] => [
-                                String(option.id),
-                                option.name,
-                            ],
-                        ),
+                        ...branchOptions.map((option): [string, string] => [
+                            String(option.id),
+                            option.name,
+                        ]),
                     ]}
                 />
             </section>
@@ -193,16 +191,27 @@ export default function Index({
                     <ListHead>
                         <ListHeadCell>Customer</ListHeadCell>
                         <ListHeadCell className="text-right">0–30</ListHeadCell>
-                        <ListHeadCell className="text-right">31–60</ListHeadCell>
-                        <ListHeadCell className="text-right">61–90</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            31–60
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            61–90
+                        </ListHeadCell>
                         <ListHeadCell className="text-right">90+</ListHeadCell>
-                        <ListHeadCell className="text-right">Opening</ListHeadCell>
-                        <ListHeadCell className="text-right">Total Due</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Opening
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Total Due
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {rows.data.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="px-5 py-14 text-center">
+                                <td
+                                    colSpan={7}
+                                    className="px-5 py-14 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No aged dues
                                     </p>

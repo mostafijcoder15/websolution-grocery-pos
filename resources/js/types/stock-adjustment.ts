@@ -10,7 +10,11 @@ export type AdjustmentItem = {
         sku: string | null;
     } | null;
     batch_id: number | null;
-    batch?: { id: number; batch_no: string; expiry_date?: string | null } | null;
+    batch?: {
+        id: number;
+        batch_no: string;
+        expiry_date?: string | null;
+    } | null;
     unit_id: number | null;
     unit?: { id: number; name: string; short_code: string | null } | null;
     quantity: string | number;

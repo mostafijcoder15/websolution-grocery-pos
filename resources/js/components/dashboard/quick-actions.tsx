@@ -119,7 +119,9 @@ export function QuickActions() {
                                 <span
                                     className={cn(
                                         'block truncate text-[13px] leading-tight font-semibold',
-                                        action.primary ? 'text-white' : 'text-slate-800',
+                                        action.primary
+                                            ? 'text-white'
+                                            : 'text-slate-800',
                                     )}
                                 >
                                     {action.title}
@@ -127,7 +129,9 @@ export function QuickActions() {
                                 <span
                                     className={cn(
                                         'block truncate text-[11px] leading-tight',
-                                        action.primary ? 'text-white/70' : 'text-slate-400',
+                                        action.primary
+                                            ? 'text-white/70'
+                                            : 'text-slate-400',
                                     )}
                                 >
                                     {action.description}

@@ -99,7 +99,8 @@ export default function Show({
                             Inventory · Movement #{movement.id}
                         </p>
                         <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                            {movement.product?.name ?? `#${movement.product_id}`}
+                            {movement.product?.name ??
+                                `#${movement.product_id}`}
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
                             {referenceLabel} · {movement.reference_no ?? '—'} ·{' '}
@@ -115,8 +116,7 @@ export default function Show({
                                 inbound ? 'text-emerald-700' : 'text-red-700'
                             }
                         >
-                            {movement.movement_type}{' '}
-                            {qty(movement.quantity)}{' '}
+                            {movement.movement_type} {qty(movement.quantity)}{' '}
                             {movement.product?.unit?.short_code ?? ''}
                         </StatusDot>
                         <Button
@@ -153,9 +153,7 @@ export default function Show({
                 <Card>
                     <CardHeader>
                         <CardTitle>Product</CardTitle>
-                        <CardDescription>
-                            What moved.
-                        </CardDescription>
+                        <CardDescription>What moved.</CardDescription>
                     </CardHeader>
                     <CardContent className="grid grid-cols-2 gap-4">
                         <InfoItem
@@ -219,7 +217,9 @@ export default function Show({
                                 </dd>
                             </div>
                             <div className="flex justify-between">
-                                <dt className="text-slate-500">Balance after</dt>
+                                <dt className="text-slate-500">
+                                    Balance after
+                                </dt>
                                 <dd className="font-mono">
                                     {qty(movement.balance_after)}
                                 </dd>
@@ -248,9 +248,7 @@ export default function Show({
                 <Card>
                     <CardHeader>
                         <CardTitle>Inventory</CardTitle>
-                        <CardDescription>
-                            Where the stock sat.
-                        </CardDescription>
+                        <CardDescription>Where the stock sat.</CardDescription>
                     </CardHeader>
                     <CardContent className="grid grid-cols-2 gap-4">
                         <InfoItem

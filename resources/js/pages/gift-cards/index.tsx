@@ -115,7 +115,12 @@ export default function Index({
 }: {
     cards: Paginated<GiftCardRow>;
     filters: Record<string, string | undefined>;
-    summary: { total: number; active: number; blocked: number; outstanding: string };
+    summary: {
+        total: number;
+        active: number;
+        blocked: number;
+        outstanding: string;
+    };
     statuses: string[];
     branchOptions: { id: number; name: string }[];
     canIssue: boolean;
@@ -127,7 +132,14 @@ export default function Index({
     const apply = (patch: Record<string, string | undefined>) =>
         router.get(
             '/gift-cards',
-            { ...filters, search: search || undefined, from: from || undefined, to: to || undefined, ...patch, page: undefined },
+            {
+                ...filters,
+                search: search || undefined,
+                from: from || undefined,
+                to: to || undefined,
+                ...patch,
+                page: undefined,
+            },
             { preserveState: true, preserveScroll: true, replace: true },
         );
 
@@ -147,7 +159,9 @@ export default function Index({
                     <p className="text-xs font-semibold tracking-[0.16em] text-slate-400 uppercase">
                         Customer Engagement
                     </p>
-                    <h1 className="mt-1 text-2xl font-bold text-slate-900">Gift Cards</h1>
+                    <h1 className="mt-1 text-2xl font-bold text-slate-900">
+                        Gift Cards
+                    </h1>
                     <p className="mt-1 text-sm text-slate-500">
                         Issue, recharge and redeem gift cards at POS.
                     </p>
@@ -175,9 +189,16 @@ export default function Index({
                     ['Blocked', String(summary.blocked)],
                     ['Outstanding Balance', money(summary.outstanding)],
                 ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                        <span className="block text-xs text-slate-500">{label}</span>
-                        <span className="block text-lg font-bold text-slate-900">{value}</span>
+                    <div
+                        key={label}
+                        className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs"
+                    >
+                        <span className="block text-xs text-slate-500">
+                            {label}
+                        </span>
+                        <span className="block text-lg font-bold text-slate-900">
+                            {value}
+                        </span>
                     </div>
                 ))}
             </section>
@@ -192,7 +213,12 @@ export default function Index({
                         className="h-9 pl-9"
                     />
                     {search && (
-                        <button type="button" onClick={() => setSearch('')} className="absolute top-2 right-3 text-slate-400" aria-label="Clear search">
+                        <button
+                            type="button"
+                            onClick={() => setSearch('')}
+                            className="absolute top-2 right-3 text-slate-400"
+                            aria-label="Clear search"
+                        >
                             <X className="size-4" />
                         </button>
                     )}
@@ -201,22 +227,49 @@ export default function Index({
                     ariaLabel="Status filter"
                     value={filters.status ?? ''}
                     onChange={(value) => apply({ status: value || undefined })}
-                    options={[['', 'All status'], ...statuses.map((s): [string, string] => [s, s])]}
+                    options={[
+                        ['', 'All status'],
+                        ...statuses.map((s): [string, string] => [s, s]),
+                    ]}
                 />
                 <Select
                     ariaLabel="Branch filter"
                     value={filters.branch ?? ''}
                     onChange={(value) => apply({ branch: value || undefined })}
-                    options={[['', 'All branches'], ...branchOptions.map((o): [string, string] => [String(o.id), o.name])]}
+                    options={[
+                        ['', 'All branches'],
+                        ...branchOptions.map((o): [string, string] => [
+                            String(o.id),
+                            o.name,
+                        ]),
+                    ]}
                 />
                 <Select
                     ariaLabel="Balance filter"
                     value={filters.balance ?? ''}
                     onChange={(value) => apply({ balance: value || undefined })}
-                    options={[['', 'Any balance'], ['positive', 'With balance'], ['zero', 'Fully redeemed']]}
+                    options={[
+                        ['', 'Any balance'],
+                        ['positive', 'With balance'],
+                        ['zero', 'Fully redeemed'],
+                    ]}
                 />
-                <DatePicker id="from" value={from} onChange={setFrom} onBlur={() => apply({})} placeholder="Issued from" className="w-40" />
-                <DatePicker id="to" value={to} onChange={setTo} onBlur={() => apply({})} placeholder="Issued to" className="w-40" />
+                <DatePicker
+                    id="from"
+                    value={from}
+                    onChange={setFrom}
+                    onBlur={() => apply({})}
+                    placeholder="Issued from"
+                    className="w-40"
+                />
+                <DatePicker
+                    id="to"
+                    value={to}
+                    onChange={setTo}
+                    onBlur={() => apply({})}
+                    placeholder="Issued to"
+                    className="w-40"
+                />
             </section>
 
             <ListCard>
@@ -235,32 +288,93 @@ export default function Index({
                         {cards.data.map((row) => (
                             <ListRow key={row.id}>
                                 <ListCell>
-                                    <Link href={`/gift-cards/${row.id}`} className="font-mono font-semibold text-[#1e3a5f] hover:underline">
+                                    <Link
+                                        href={`/gift-cards/${row.id}`}
+                                        className="font-mono font-semibold text-[#1e3a5f] hover:underline"
+                                    >
                                         {row.card_number}
                                     </Link>
                                 </ListCell>
-                                <ListCell>{row.customer?.name ?? row.issuedToCustomer?.name ?? '—'}</ListCell>
+                                <ListCell>
+                                    {row.customer?.name ??
+                                        row.issuedToCustomer?.name ??
+                                        '—'}
+                                </ListCell>
                                 <ListCell>{money(row.initial_value)}</ListCell>
-                                <ListCell><span className="font-semibold">{money(row.current_balance)}</span></ListCell>
-                                <ListCell>{row.issued_at ? new Date(row.issued_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</ListCell>
-                                <ListCell>{row.expires_at ? new Date(row.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'No expiry'}</ListCell>
-                                <ListCell><Status value={row.status} /></ListCell>
+                                <ListCell>
+                                    <span className="font-semibold">
+                                        {money(row.current_balance)}
+                                    </span>
+                                </ListCell>
+                                <ListCell>
+                                    {row.issued_at
+                                        ? new Date(
+                                              row.issued_at,
+                                          ).toLocaleDateString('en-GB', {
+                                              day: 'numeric',
+                                              month: 'short',
+                                              year: 'numeric',
+                                          })
+                                        : '—'}
+                                </ListCell>
+                                <ListCell>
+                                    {row.expires_at
+                                        ? new Date(
+                                              row.expires_at,
+                                          ).toLocaleDateString('en-GB', {
+                                              day: 'numeric',
+                                              month: 'short',
+                                              year: 'numeric',
+                                          })
+                                        : 'No expiry'}
+                                </ListCell>
+                                <ListCell>
+                                    <Status value={row.status} />
+                                </ListCell>
                                 <ListCell>{row.branch?.name ?? '—'}</ListCell>
                             </ListRow>
                         ))}
                     </ListBody>
                 </ListTable>
                 {cards.data.length === 0 && (
-                    <EmptyState icon={Gift} title="No gift cards found" description="Issue your first gift card to get started." />
+                    <EmptyState
+                        icon={Gift}
+                        title="No gift cards found"
+                        description="Issue your first gift card to get started."
+                    />
                 )}
                 <ListFooter>
-                    <span className="text-xs text-slate-500">Total {cards.total.toLocaleString()}</span>
+                    <span className="text-xs text-slate-500">
+                        Total {cards.total.toLocaleString()}
+                    </span>
                     <span className="flex gap-2">
-                        <Button variant="outline" size="icon" disabled={!cards.prev_page_url} asChild={!!cards.prev_page_url}>
-                            {cards.prev_page_url ? <Link href={cards.prev_page_url} preserveScroll><ChevronLeft className="size-4" /></Link> : <ChevronLeft className="size-4" />}
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            disabled={!cards.prev_page_url}
+                            asChild={!!cards.prev_page_url}
+                        >
+                            {cards.prev_page_url ? (
+                                <Link href={cards.prev_page_url} preserveScroll>
+                                    <ChevronLeft className="size-4" />
+                                </Link>
+                            ) : (
+                                <ChevronLeft className="size-4" />
+                            )}
                         </Button>
-                        <Button variant="outline" size="icon" disabled={!cards.next_page_url} asChild={!!cards.next_page_url}>
-                            {cards.next_page_url ? <Link href={cards.next_page_url} preserveScroll><ChevronRight className="size-4" /></Link> : <ChevronRight className="size-4" />}
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            disabled={!cards.next_page_url}
+                            asChild={!!cards.next_page_url}
+                        >
+                            {cards.next_page_url ? (
+                                <Link href={cards.next_page_url} preserveScroll>
+                                    <ChevronRight className="size-4" />
+                                </Link>
+                            ) : (
+                                <ChevronRight className="size-4" />
+                            )}
                         </Button>
                     </span>
                 </ListFooter>

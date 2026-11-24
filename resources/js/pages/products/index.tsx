@@ -105,7 +105,12 @@ export default function Index({
     const apply = (patch: Record<string, string | undefined>): void => {
         router.get(
             '/products',
-            { ...filters, search: search || undefined, ...patch, page: undefined },
+            {
+                ...filters,
+                search: search || undefined,
+                ...patch,
+                page: undefined,
+            },
             { preserveState: true, preserveScroll: true, replace: true },
         );
     };
@@ -129,14 +134,18 @@ export default function Index({
     };
 
     const restoreProduct = (product: Product): void => {
-        router.patch(`/products/${product.id}/restore`, {}, {
-            preserveScroll: true,
-            onError: (errors) =>
-                toast.error(
-                    (Object.values(errors)[0] as string | undefined) ??
-                        'Product could not be restored.',
-                ),
-        });
+        router.patch(
+            `/products/${product.id}/restore`,
+            {},
+            {
+                preserveScroll: true,
+                onError: (errors) =>
+                    toast.error(
+                        (Object.values(errors)[0] as string | undefined) ??
+                            'Product could not be restored.',
+                    ),
+            },
+        );
     };
 
     const confirmArchive = (): void => {
@@ -503,8 +512,8 @@ export default function Index({
                         </span>
                         <Page
                             href={
-                                products.links[products.links.length - 1]?.url ??
-                                null
+                                products.links[products.links.length - 1]
+                                    ?.url ?? null
                             }
                         >
                             <ChevronRight className="size-4" />
@@ -538,10 +547,7 @@ export default function Index({
                         >
                             Cancel
                         </Button>
-                        <Button
-                            variant="destructive"
-                            onClick={confirmArchive}
-                        >
+                        <Button variant="destructive" onClick={confirmArchive}>
                             <Trash2 className="size-4" /> Archive
                         </Button>
                     </DialogFooter>

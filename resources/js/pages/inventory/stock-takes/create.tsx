@@ -294,10 +294,7 @@ export default function Create({
                 <Button variant="outline" asChild>
                     <Link href="/inventory/stock-takes">Cancel</Link>
                 </Button>
-                <Button
-                    disabled={busy || warehouseId === ''}
-                    onClick={submit}
-                >
+                <Button disabled={busy || warehouseId === ''} onClick={submit}>
                     {busy ? 'Starting...' : 'Start Counting'}
                 </Button>
             </div>

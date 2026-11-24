@@ -122,8 +122,8 @@ export default function Index({
                         Stock Out
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
-                        Manual inventory issues — damage, expiry, internal
-                        use, samples and adjustments.
+                        Manual inventory issues — damage, expiry, internal use,
+                        samples and adjustments.
                     </p>
                 </div>
                 {canCreate && (
@@ -160,9 +160,10 @@ export default function Index({
                     onChange={(value) => apply({ reason: value || undefined })}
                     options={[
                         ['', 'All reasons'],
-                        ...reasons.map(
-                            (reason): [string, string] => [reason, reasonLabel(reason)],
-                        ),
+                        ...reasons.map((reason): [string, string] => [
+                            reason,
+                            reasonLabel(reason),
+                        ]),
                     ]}
                 />
                 <Select
@@ -241,7 +242,11 @@ export default function Index({
                                                   day: 'numeric',
                                                   month: 'short',
                                                   year: 'numeric',
-                                              }).format(new Date(entry.stock_out_date))
+                                              }).format(
+                                                  new Date(
+                                                      entry.stock_out_date,
+                                                  ),
+                                              )
                                             : '—'}
                                     </ListCell>
                                     <ListCell>

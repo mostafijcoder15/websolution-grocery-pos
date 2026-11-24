@@ -684,7 +684,6 @@ export function CommissionForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

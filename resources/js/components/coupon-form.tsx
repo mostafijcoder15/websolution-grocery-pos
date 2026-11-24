@@ -128,7 +128,7 @@ export function CouponForm({
                                 id="company_id"
                                 value={companyName ?? ''}
                                 readOnly
-                                className="bg-slate-100 cursor-not-allowed"
+                                className="cursor-not-allowed bg-slate-100"
                                 onChange={() => {}}
                             />
                         ) : (
@@ -219,7 +219,7 @@ export function CouponForm({
             <div className="flex justify-end gap-3 border-t border-slate-200 pt-6">
                 <Link href="/coupons">
                     <Button variant="outline">
-                        <ArrowLeft className="size-4 mr-2" />
+                        <ArrowLeft className="mr-2 size-4" />
                         Back
                     </Button>
                 </Link>
@@ -230,17 +230,17 @@ export function CouponForm({
                 >
                     {submitting ? (
                         <>
-                            <LoaderCircle className="size-4 animate-spin mr-2" />
+                            <LoaderCircle className="mr-2 size-4 animate-spin" />
                             Saving...
                         </>
                     ) : isEdit ? (
                         <>
-                            <Ticket className="size-4 mr-2" />
+                            <Ticket className="mr-2 size-4" />
                             Update Coupon
                         </>
                     ) : (
                         <>
-                            <Ticket className="size-4 mr-2" />
+                            <Ticket className="mr-2 size-4" />
                             Create Coupon
                         </>
                     )}

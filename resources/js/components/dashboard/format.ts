@@ -26,7 +26,9 @@ export function formatNumber(value: number | null | undefined): string {
 
 export function formatQty(value: number | null | undefined): string {
     const v = value ?? 0;
-    return Number.isInteger(v) ? numberFormatter.format(v) : v.toFixed(2).replace(/\.?0+$/, '');
+    return Number.isInteger(v)
+        ? numberFormatter.format(v)
+        : v.toFixed(2).replace(/\.?0+$/, '');
 }
 
 export function formatPercent(value: number | null | undefined): string {

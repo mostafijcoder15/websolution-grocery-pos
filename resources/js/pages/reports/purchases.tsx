@@ -36,11 +36,44 @@ type Filters = {
 type Props = {
     filters: Filters;
     summary: Record<string, string | number>;
-    trend: { period: string; invoices: number; total: string; paid: string; due: string }[];
-    bySupplier: { supplier_id: number; supplier: string; invoices: number; total: string; paid: string; due: string; balance: string }[];
-    byProduct: { product_id: number; product_name: string; sku: string | null; qty: number; cost: string; tax: string; total: string }[];
-    byCategory: { category: string; invoices: number; qty: number; cost: string }[];
-    byBranch: { branch: string; invoices: number; total: string; paid: string; due: string }[];
+    trend: {
+        period: string;
+        invoices: number;
+        total: string;
+        paid: string;
+        due: string;
+    }[];
+    bySupplier: {
+        supplier_id: number;
+        supplier: string;
+        invoices: number;
+        total: string;
+        paid: string;
+        due: string;
+        balance: string;
+    }[];
+    byProduct: {
+        product_id: number;
+        product_name: string;
+        sku: string | null;
+        qty: number;
+        cost: string;
+        tax: string;
+        total: string;
+    }[];
+    byCategory: {
+        category: string;
+        invoices: number;
+        qty: number;
+        cost: string;
+    }[];
+    byBranch: {
+        branch: string;
+        invoices: number;
+        total: string;
+        paid: string;
+        due: string;
+    }[];
     returns: {
         count: number;
         qty: number;
@@ -92,7 +125,9 @@ export default function PurchasesReport({
     const [to, setTo] = useState(filters.to);
     const [search, setSearch] = useState(filters.search ?? '');
 
-    const query = (patch: Record<string, string | number | undefined> = {}) => ({
+    const query = (
+        patch: Record<string, string | number | undefined> = {},
+    ) => ({
         from,
         to,
         branch_id: filters.branch_id ?? undefined,
@@ -397,13 +432,15 @@ export default function PurchasesReport({
                 <ReportTable
                     title="By Product"
                     head={['Product', 'Qty', 'Unit Cost', 'Tax', 'Total']}
-                    rows={byProduct.slice(0, 15).map((row) => [
-                        `${row.product_name}${row.sku ? ` (${row.sku})` : ''}`,
-                        qty(row.qty),
-                        money(row.cost),
-                        money(row.tax),
-                        money(row.total),
-                    ])}
+                    rows={byProduct
+                        .slice(0, 15)
+                        .map((row) => [
+                            `${row.product_name}${row.sku ? ` (${row.sku})` : ''}`,
+                            qty(row.qty),
+                            money(row.cost),
+                            money(row.tax),
+                            money(row.total),
+                        ])}
                     empty="No product purchases in this period."
                 />
 
@@ -445,7 +482,9 @@ export default function PurchasesReport({
                         <ListHeadCell>Purchase No</ListHeadCell>
                         <ListHeadCell>Date</ListHeadCell>
                         <ListHeadCell>Supplier</ListHeadCell>
-                        <ListHeadCell className="text-right">Total</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Total
+                        </ListHeadCell>
                         <ListHeadCell className="text-right">Paid</ListHeadCell>
                         <ListHeadCell className="text-right">Due</ListHeadCell>
                     </ListHead>
@@ -474,9 +513,7 @@ export default function PurchasesReport({
                                         {date(invoice.purchase_date)}
                                     </ListCell>
                                     <ListCell>{invoice.supplier}</ListCell>
-                                    <ListCell>
-                                        {money(invoice.total)}
-                                    </ListCell>
+                                    <ListCell>{money(invoice.total)}</ListCell>
                                     <ListCell>
                                         {money(invoice.paid_amount)}
                                     </ListCell>
@@ -505,8 +542,7 @@ export default function PurchasesReport({
                             Prev
                         </Page>
                         <span className="text-xs text-slate-500">
-                            Page {invoices.current_page} of{' '}
-                            {invoices.last_page}
+                            Page {invoices.current_page} of {invoices.last_page}
                         </span>
                         <Page
                             href={
@@ -592,7 +628,13 @@ function ReportTable({
     );
 }
 
-function Page({ href, children }: { href: string | null; children: React.ReactNode }) {
+function Page({
+    href,
+    children,
+}: {
+    href: string | null;
+    children: React.ReactNode;
+}) {
     return href ? (
         <Button variant="outline" size="sm" asChild>
             <Link href={href} preserveScroll>

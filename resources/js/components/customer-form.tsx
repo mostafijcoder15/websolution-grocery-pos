@@ -261,7 +261,9 @@ export function CustomerForm({
                                 Customers · All Customers
                             </p>
                             <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                                {isEdit ? `Edit ${customer.name}` : 'New Customer'}
+                                {isEdit
+                                    ? `Edit ${customer.name}`
+                                    : 'New Customer'}
                             </h1>
                             <p className="mt-1 max-w-xl text-sm text-slate-500">
                                 {isEdit
@@ -395,9 +397,7 @@ export function CustomerForm({
                                         }
                                         className="border-input focus-visible:ring-ring h-9 w-full rounded-md border bg-white px-3 text-sm shadow-xs outline-none focus-visible:ring-2"
                                     >
-                                        <option value="">
-                                            Default group
-                                        </option>
+                                        <option value="">Default group</option>
                                         {groupOptions.map((option) => (
                                             <option
                                                 key={option.id}
@@ -463,9 +463,7 @@ export function CustomerForm({
                                 <FormField
                                     id="gender"
                                     label="Gender"
-                                    error={
-                                        errors.gender as string | undefined
-                                    }
+                                    error={errors.gender as string | undefined}
                                 >
                                     <select
                                         id="gender"
@@ -771,25 +769,29 @@ export function CustomerForm({
                                                     aria-label={`Label for address ${index + 1}`}
                                                     className="flex rounded-lg border border-slate-200 bg-white p-0.5"
                                                 >
-                                                    {(['home', 'office', 'other'] as const).map(
-                                                        (option) => (
-                                                            <button
-                                                                key={option}
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    updateRow(
-                                                                        row.key,
-                                                                        {
-                                                                            label: option,
-                                                                        },
-                                                                    )
-                                                                }
-                                                                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${row.label === option ? 'bg-[#1b5bb5] text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
-                                                            >
-                                                                {option}
-                                                            </button>
-                                                        ),
-                                                    )}
+                                                    {(
+                                                        [
+                                                            'home',
+                                                            'office',
+                                                            'other',
+                                                        ] as const
+                                                    ).map((option) => (
+                                                        <button
+                                                            key={option}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                updateRow(
+                                                                    row.key,
+                                                                    {
+                                                                        label: option,
+                                                                    },
+                                                                )
+                                                            }
+                                                            className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${row.label === option ? 'bg-[#1b5bb5] text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
+                                                        >
+                                                            {option}
+                                                        </button>
+                                                    ))}
                                                 </div>
                                                 <input
                                                     type="hidden"

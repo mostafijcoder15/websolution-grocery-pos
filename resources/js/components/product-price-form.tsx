@@ -7,7 +7,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -159,7 +159,9 @@ export function ProductPriceForm({
     };
 
     const handleCancel = (): void => {
-        router.visit(isEdit ? `/product-prices/${price?.id}` : '/product-prices',);
+        router.visit(
+            isEdit ? `/product-prices/${price?.id}` : '/product-prices',
+        );
     };
 
     return (
@@ -599,7 +601,6 @@ export function ProductPriceForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

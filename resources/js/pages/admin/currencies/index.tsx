@@ -49,16 +49,13 @@ import {
     ListTable,
     StatusDot,
 } from '@/components/ui/list-card';
-import type {
-    Currency,
-    CurrencyPage,
-    CurrencySummary,
-} from '@/types/currency';
+import type { Currency, CurrencyPage, CurrencySummary } from '@/types/currency';
 import type { BreadcrumbItem } from '@/types/navigation';
 
-type ConfirmState =
-    | { action: 'base' | 'status' | 'delete'; currency: Currency }
-    | null;
+type ConfirmState = {
+    action: 'base' | 'status' | 'delete';
+    currency: Currency;
+} | null;
 
 export default function Index({
     currencies,
@@ -137,10 +134,14 @@ export default function Index({
             setConfirm(null);
         };
         if (action === 'base') {
-            router.patch(`/admin/currencies/${currency.id}/set-base`, undefined, {
-                preserveScroll: true,
-                onFinish: done,
-            });
+            router.patch(
+                `/admin/currencies/${currency.id}/set-base`,
+                undefined,
+                {
+                    preserveScroll: true,
+                    onFinish: done,
+                },
+            );
         } else if (action === 'status') {
             router.patch(
                 `/admin/currencies/${currency.id}/status`,
@@ -174,8 +175,8 @@ export default function Index({
                         Currencies
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
-                        Manage the global currencies used across the Grocery
-                        POS system.
+                        Manage the global currencies used across the Grocery POS
+                        system.
                     </p>
                 </div>
                 {canCreate && (
@@ -242,7 +243,7 @@ export default function Index({
                     aria-label="Filter status"
                     value={filters.status ?? ''}
                     onChange={(event) => filter('status', event.target.value)}
-                    className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="focus-visible:ring-ring h-9 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus-visible:ring-2"
                 >
                     <option value="">All status</option>
                     <option value="active">Active</option>
@@ -252,7 +253,7 @@ export default function Index({
                     aria-label="Filter base currency"
                     value={filters.base ?? ''}
                     onChange={(event) => filter('base', event.target.value)}
-                    className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="focus-visible:ring-ring h-9 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus-visible:ring-2"
                 >
                     <option value="">All base status</option>
                     <option value="base">Base only</option>
@@ -282,7 +283,10 @@ export default function Index({
                     <ListBody>
                         {currencies.data.length === 0 ? (
                             <tr>
-                                <td colSpan={8} className="px-5 py-14 text-center">
+                                <td
+                                    colSpan={8}
+                                    className="px-5 py-14 text-center"
+                                >
                                     <Banknote className="mx-auto size-8 text-slate-300" />
                                     <p className="mt-3 text-sm font-semibold text-slate-800">
                                         {hasFilters
@@ -346,8 +350,7 @@ export default function Index({
                         <Page
                             href={currencies.links.at(-1)?.url}
                             disabled={
-                                currencies.current_page ===
-                                currencies.last_page
+                                currencies.current_page === currencies.last_page
                             }
                         >
                             <ChevronRight className="size-4" />
@@ -411,7 +414,8 @@ export default function Index({
                                     : 'bg-[#1b5bb5] text-white hover:bg-[#164e96]'
                             }
                         >
-                            {confirm?.action === 'base' && 'Set as Base Currency'}
+                            {confirm?.action === 'base' &&
+                                'Set as Base Currency'}
                             {confirm?.action === 'status' &&
                                 (confirm.currency.is_active
                                     ? 'Deactivate'
@@ -501,7 +505,9 @@ function CurrencyRow({
                         currency.is_active ? 'bg-emerald-500' : 'bg-slate-400'
                     }
                     textClassName={
-                        currency.is_active ? 'text-emerald-700' : 'text-slate-500'
+                        currency.is_active
+                            ? 'text-emerald-700'
+                            : 'text-slate-500'
                     }
                 >
                     {currency.is_active ? 'Active' : 'Inactive'}

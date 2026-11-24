@@ -42,7 +42,13 @@ type Props = {
         bucket_over_90: string;
         total: string;
     };
-    trend: { period: string; invoices: number; spend: string; paid: string; due: string }[];
+    trend: {
+        period: string;
+        invoices: number;
+        spend: string;
+        paid: string;
+        due: string;
+    }[];
     bySupplier: {
         id: number;
         name: string;
@@ -123,7 +129,9 @@ export default function SuppliersReport({
     const [to, setTo] = useState(filters.to);
     const [search, setSearch] = useState(filters.search ?? '');
 
-    const query = (patch: Record<string, string | number | undefined> = {}) => ({
+    const query = (
+        patch: Record<string, string | number | undefined> = {},
+    ) => ({
         from,
         to,
         branch_id: filters.branch_id ?? undefined,
@@ -153,7 +161,8 @@ export default function SuppliersReport({
         return `${base}?${params.toString()}`;
     };
 
-    const exportUrl = () => buildUrl('/reports/suppliers/export', 1).replace('page=1&', '');
+    const exportUrl = () =>
+        buildUrl('/reports/suppliers/export', 1).replace('page=1&', '');
 
     const reset = () => {
         setSearch('');
@@ -173,7 +182,10 @@ export default function SuppliersReport({
         ['Paid', money(summary.paid)],
         ['Outstanding', money(summary.payable)],
         ['Advances', money(summary.advance)],
-        ['Returns', `${number(summary.returns_count)} · ${money(summary.returns)}`],
+        [
+            'Returns',
+            `${number(summary.returns_count)} · ${money(summary.returns)}`,
+        ],
         ['Refunded', money(summary.refunded)],
     ];
 
@@ -309,7 +321,9 @@ export default function SuppliersReport({
 
                     <select
                         value={filters.grain}
-                        onChange={(event) => apply({ grain: event.target.value })}
+                        onChange={(event) =>
+                            apply({ grain: event.target.value })
+                        }
                         className={selectClass}
                     >
                         <option value="day">Daily</option>
@@ -317,7 +331,12 @@ export default function SuppliersReport({
                         <option value="month">Monthly</option>
                     </select>
 
-                    <Button variant="ghost" size="sm" className={selectClass} onClick={reset}>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className={selectClass}
+                        onClick={reset}
+                    >
                         <X className="size-4" /> Reset
                     </Button>
                 </div>
@@ -344,15 +363,32 @@ export default function SuppliersReport({
                         <CardTitle>Payable Ageing</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-0.5">
-                        <Line label="0 – 30 days" value={money(aging.bucket_30)} />
-                        <Line label="31 – 60 days" value={money(aging.bucket_60)} />
-                        <Line label="61 – 90 days" value={money(aging.bucket_90)} />
-                        <Line label="Over 90 days" value={money(aging.bucket_over_90)} />
-                        <Line label="Total Outstanding" value={money(aging.total)} bold accent />
+                        <Line
+                            label="0 – 30 days"
+                            value={money(aging.bucket_30)}
+                        />
+                        <Line
+                            label="31 – 60 days"
+                            value={money(aging.bucket_60)}
+                        />
+                        <Line
+                            label="61 – 90 days"
+                            value={money(aging.bucket_90)}
+                        />
+                        <Line
+                            label="Over 90 days"
+                            value={money(aging.bucket_over_90)}
+                        />
+                        <Line
+                            label="Total Outstanding"
+                            value={money(aging.total)}
+                            bold
+                            accent
+                        />
                         <p className="pt-3 text-xs text-slate-500">
                             Covers every open payable, not just the selected
-                            period, and is measured from the agreed due date
-                            (or the purchase date when no terms were set).
+                            period, and is measured from the agreed due date (or
+                            the purchase date when no terms were set).
                         </p>
                     </CardContent>
                 </Card>
@@ -398,13 +434,15 @@ export default function SuppliersReport({
             <ReportTable
                 title="Top Purchased Products"
                 head={['Product', 'Invoices', 'Qty', 'Cost', 'Tax']}
-                rows={byProduct.slice(0, 20).map((row) => [
-                    `${row.product_name}${row.sku ? ` (${row.sku})` : ''}`,
-                    number(row.invoices),
-                    qty(row.qty),
-                    money(row.cost),
-                    money(row.tax),
-                ])}
+                rows={byProduct
+                    .slice(0, 20)
+                    .map((row) => [
+                        `${row.product_name}${row.sku ? ` (${row.sku})` : ''}`,
+                        number(row.invoices),
+                        qty(row.qty),
+                        money(row.cost),
+                        money(row.tax),
+                    ])}
                 empty="No product purchases in this period."
             />
 
@@ -419,18 +457,29 @@ export default function SuppliersReport({
                 <ListTable>
                     <ListHead>
                         <ListHeadCell>Supplier</ListHeadCell>
-                        <ListHeadCell className="text-right">Invoices</ListHeadCell>
-                        <ListHeadCell className="text-right">Spend</ListHeadCell>
-                        <ListHeadCell className="text-right">Returns</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Invoices
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Spend
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Returns
+                        </ListHeadCell>
                         <ListHeadCell className="text-right">Paid</ListHeadCell>
                         <ListHeadCell className="text-right">Due</ListHeadCell>
-                        <ListHeadCell className="text-right">Balance</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Balance
+                        </ListHeadCell>
                         <ListHeadCell>Last Purchase</ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {bySupplier.length === 0 ? (
                             <tr>
-                                <td colSpan={8} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={8}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No supplier purchases
                                     </p>
@@ -478,14 +527,19 @@ export default function SuppliersReport({
                         <ListHeadCell>Date</ListHeadCell>
                         <ListHeadCell>Supplier</ListHeadCell>
                         <ListHeadCell>Due Date</ListHeadCell>
-                        <ListHeadCell className="text-right">Total</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Total
+                        </ListHeadCell>
                         <ListHeadCell className="text-right">Paid</ListHeadCell>
                         <ListHeadCell className="text-right">Due</ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {register.data.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={7}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No purchases found
                                     </p>
@@ -500,13 +554,19 @@ export default function SuppliersReport({
                                     <ListCell primary>
                                         {row.purchase_no}
                                     </ListCell>
-                                    <ListCell>{date(row.purchase_date)}</ListCell>
+                                    <ListCell>
+                                        {date(row.purchase_date)}
+                                    </ListCell>
                                     <ListCell>{row.supplier}</ListCell>
                                     <ListCell>
-                                        {row.due_date ? date(row.due_date) : '—'}
+                                        {row.due_date
+                                            ? date(row.due_date)
+                                            : '—'}
                                     </ListCell>
                                     <ListCell>{money(row.total)}</ListCell>
-                                    <ListCell>{money(row.paid_amount)}</ListCell>
+                                    <ListCell>
+                                        {money(row.paid_amount)}
+                                    </ListCell>
                                     <ListCell>{money(row.due_amount)}</ListCell>
                                 </ListRow>
                             ))
@@ -523,7 +583,10 @@ export default function SuppliersReport({
                         <Page
                             href={
                                 register.current_page > 1
-                                    ? buildUrl('/reports/suppliers', register.current_page - 1)
+                                    ? buildUrl(
+                                          '/reports/suppliers',
+                                          register.current_page - 1,
+                                      )
                                     : null
                             }
                         >
@@ -535,7 +598,10 @@ export default function SuppliersReport({
                         <Page
                             href={
                                 register.current_page < register.last_page
-                                    ? buildUrl('/reports/suppliers', register.current_page + 1)
+                                    ? buildUrl(
+                                          '/reports/suppliers',
+                                          register.current_page + 1,
+                                      )
                                     : null
                             }
                         >
@@ -559,13 +625,20 @@ export default function SuppliersReport({
                         <ListHeadCell>Supplier</ListHeadCell>
                         <ListHeadCell>Type</ListHeadCell>
                         <ListHeadCell>Note</ListHeadCell>
-                        <ListHeadCell className="text-right">Amount</ListHeadCell>
-                        <ListHeadCell className="text-right">Balance After</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Amount
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Balance After
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {ledger.data.length === 0 ? (
                             <tr>
-                                <td colSpan={6} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={6}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No ledger entries
                                     </p>
@@ -596,14 +669,17 @@ export default function SuppliersReport({
 
                 <ListFooter>
                     <span className="text-xs text-slate-500">
-                        Showing {ledger.data.length} of{' '}
-                        {number(ledger.total)} entries
+                        Showing {ledger.data.length} of {number(ledger.total)}{' '}
+                        entries
                     </span>
                     <span className="flex items-center gap-2">
                         <Page
                             href={
                                 ledger.current_page > 1
-                                    ? buildUrl('/reports/suppliers', ledger.current_page - 1)
+                                    ? buildUrl(
+                                          '/reports/suppliers',
+                                          ledger.current_page - 1,
+                                      )
                                     : null
                             }
                         >
@@ -615,7 +691,10 @@ export default function SuppliersReport({
                         <Page
                             href={
                                 ledger.current_page < ledger.last_page
-                                    ? buildUrl('/reports/suppliers', ledger.current_page + 1)
+                                    ? buildUrl(
+                                          '/reports/suppliers',
+                                          ledger.current_page + 1,
+                                      )
                                     : null
                             }
                         >
@@ -719,7 +798,13 @@ function ReportTable({
     );
 }
 
-function Page({ href, children }: { href: string | null; children: React.ReactNode }) {
+function Page({
+    href,
+    children,
+}: {
+    href: string | null;
+    children: React.ReactNode;
+}) {
     return href ? (
         <Button variant="outline" size="sm" asChild>
             <Link href={href} preserveScroll>

@@ -224,9 +224,9 @@ export default function Show({
 
             {failedQc && hasStock && (
                 <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                    This batch failed QC but still holds {qty(batch.remaining_qty)}{' '}
-                    units. Write it off or adjust it out of stock — quantities
-                    cannot be edited here.
+                    This batch failed QC but still holds{' '}
+                    {qty(batch.remaining_qty)} units. Write it off or adjust it
+                    out of stock — quantities cannot be edited here.
                 </p>
             )}
 
@@ -276,7 +276,9 @@ export default function Show({
                     <CardContent className="grid grid-cols-2 gap-4">
                         <InfoItem
                             label="Product"
-                            value={batch.product?.name ?? `#${batch.product_id}`}
+                            value={
+                                batch.product?.name ?? `#${batch.product_id}`
+                            }
                         />
                         <InfoItem
                             label="Product Code"
@@ -419,8 +421,8 @@ export default function Show({
                     <DialogHeader>
                         <DialogTitle>Update QC</DialogTitle>
                         <DialogDescription>
-                            QC inspection result for batch {batch.batch_no}.
-                            The inspector and timestamp are recorded.
+                            QC inspection result for batch {batch.batch_no}. The
+                            inspector and timestamp are recorded.
                         </DialogDescription>
                     </DialogHeader>
                     <select

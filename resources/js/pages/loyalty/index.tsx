@@ -194,7 +194,10 @@ export default function Index({
                     <ListBody>
                         {programs.data.length === 0 ? (
                             <tr>
-                                <td colSpan={6} className="px-5 py-14 text-center">
+                                <td
+                                    colSpan={6}
+                                    className="px-5 py-14 text-center"
+                                >
                                     <Star className="mx-auto size-8 text-slate-300" />
                                     <p className="mt-3 text-sm font-semibold text-slate-800">
                                         {hasFilters
@@ -322,17 +325,13 @@ function ProgramRow({
                 <span className="font-mono text-sm text-slate-700">
                     {program.points_per_currency}
                 </span>
-                <span className="block text-xs text-slate-500">
-                    pts per ৳1
-                </span>
+                <span className="block text-xs text-slate-500">pts per ৳1</span>
             </ListCell>
             <ListCell>
                 <span className="font-mono text-sm text-slate-700">
                     {program.redemption_rate}
                 </span>
-                <span className="block text-xs text-slate-500">
-                    pts = ৳1
-                </span>
+                <span className="block text-xs text-slate-500">pts = ৳1</span>
             </ListCell>
             <ListCell>
                 <span className="text-sm text-slate-700">

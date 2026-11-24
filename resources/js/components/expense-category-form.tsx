@@ -1,7 +1,7 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { ArrowLeft, LoaderCircle, Tags, TriangleAlert } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -374,7 +374,6 @@ export function ExpenseCategoryForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

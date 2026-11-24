@@ -230,100 +230,84 @@ export default function Index({
                                 </td>
                             </tr>
                         ) : (
-                            locations.data.map(
-                                (location: LocationListRow) => (
-                                    <ListRow key={location.id}>
-                                        <ListCell primary>
-                                            <span className="font-mono font-medium whitespace-nowrap text-slate-900">
-                                                {location.location_code}
-                                            </span>
-                                        </ListCell>
-                                        <ListCell>
-                                            <span className="font-medium text-slate-900">
-                                                {location.warehouse?.name ??
-                                                    '—'}
-                                            </span>
-                                            <span className="block text-xs text-slate-400">
-                                                {location.warehouse?.branch
-                                                    ?.name ?? ''}
-                                            </span>
-                                        </ListCell>
-                                        <ListCell>
-                                            {location.zone || '—'}
-                                        </ListCell>
-                                        <ListCell>
-                                            {location.aisle || '—'}
-                                        </ListCell>
-                                        <ListCell>
-                                            {location.rack || '—'}
-                                        </ListCell>
-                                        <ListCell>
-                                            {location.shelf || '—'}
-                                        </ListCell>
-                                        <ListCell>
-                                            {location.bin || '—'}
-                                        </ListCell>
-                                        <ListCell className="text-right">
-                                            <span className="font-mono">
-                                                {location.capacity
-                                                    ? Number(
-                                                          location.capacity,
-                                                      ).toLocaleString(
-                                                          'en-US',
-                                                          {
-                                                              maximumFractionDigits: 3,
-                                                          },
-                                                      )
-                                                    : '—'}
-                                            </span>
-                                        </ListCell>
-                                        <ListCell>
-                                            <StatusDot
-                                                dotClassName={
-                                                    location.is_active
-                                                        ? 'bg-emerald-500'
-                                                        : 'bg-slate-400'
-                                                }
-                                                textClassName={
-                                                    location.is_active
-                                                        ? 'text-emerald-700'
-                                                        : 'text-slate-500'
-                                                }
-                                            >
-                                                {location.is_active
-                                                    ? 'Active'
-                                                    : 'Inactive'}
-                                            </StatusDot>
-                                        </ListCell>
-                                        <ListCell className="text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label={`Actions for location ${location.location_code}`}
+                            locations.data.map((location: LocationListRow) => (
+                                <ListRow key={location.id}>
+                                    <ListCell primary>
+                                        <span className="font-mono font-medium whitespace-nowrap text-slate-900">
+                                            {location.location_code}
+                                        </span>
+                                    </ListCell>
+                                    <ListCell>
+                                        <span className="font-medium text-slate-900">
+                                            {location.warehouse?.name ?? '—'}
+                                        </span>
+                                        <span className="block text-xs text-slate-400">
+                                            {location.warehouse?.branch?.name ??
+                                                ''}
+                                        </span>
+                                    </ListCell>
+                                    <ListCell>{location.zone || '—'}</ListCell>
+                                    <ListCell>{location.aisle || '—'}</ListCell>
+                                    <ListCell>{location.rack || '—'}</ListCell>
+                                    <ListCell>{location.shelf || '—'}</ListCell>
+                                    <ListCell>{location.bin || '—'}</ListCell>
+                                    <ListCell className="text-right">
+                                        <span className="font-mono">
+                                            {location.capacity
+                                                ? Number(
+                                                      location.capacity,
+                                                  ).toLocaleString('en-US', {
+                                                      maximumFractionDigits: 3,
+                                                  })
+                                                : '—'}
+                                        </span>
+                                    </ListCell>
+                                    <ListCell>
+                                        <StatusDot
+                                            dotClassName={
+                                                location.is_active
+                                                    ? 'bg-emerald-500'
+                                                    : 'bg-slate-400'
+                                            }
+                                            textClassName={
+                                                location.is_active
+                                                    ? 'text-emerald-700'
+                                                    : 'text-slate-500'
+                                            }
+                                        >
+                                            {location.is_active
+                                                ? 'Active'
+                                                : 'Inactive'}
+                                        </StatusDot>
+                                    </ListCell>
+                                    <ListCell className="text-right">
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    aria-label={`Actions for location ${location.location_code}`}
+                                                >
+                                                    <MoreHorizontal className="size-4" />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                                <DropdownMenuLabel>
+                                                    Location actions
+                                                </DropdownMenuLabel>
+                                                <DropdownMenuItem asChild>
+                                                    <Link
+                                                        href={`/warehouses/${location.warehouse_id}`}
                                                     >
-                                                        <MoreHorizontal className="size-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuLabel>
-                                                        Location actions
-                                                    </DropdownMenuLabel>
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={`/warehouses/${location.warehouse_id}`}
-                                                        >
-                                                            <ExternalLink className="size-4" />
-                                                            Open warehouse
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </ListCell>
-                                    </ListRow>
-                                ),
-                            )
+                                                        <ExternalLink className="size-4" />
+                                                        Open warehouse
+                                                    </Link>
+                                                </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </ListCell>
+                                </ListRow>
+                            ))
                         )}
                     </ListBody>
                 </ListTable>

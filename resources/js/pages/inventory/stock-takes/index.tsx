@@ -37,12 +37,28 @@ function statusState(status: string): {
     label: string;
 } {
     if (status === 'approved')
-        return { dot: 'bg-emerald-500', text: 'text-emerald-700', label: 'Approved' };
+        return {
+            dot: 'bg-emerald-500',
+            text: 'text-emerald-700',
+            label: 'Approved',
+        };
     if (status === 'cancelled')
-        return { dot: 'bg-slate-400', text: 'text-slate-600', label: 'Cancelled' };
+        return {
+            dot: 'bg-slate-400',
+            text: 'text-slate-600',
+            label: 'Cancelled',
+        };
     if (status === 'pending_approval')
-        return { dot: 'bg-blue-500', text: 'text-blue-700', label: 'Pending Approval' };
-    return { dot: 'bg-amber-500', text: 'text-amber-700', label: 'In Progress' };
+        return {
+            dot: 'bg-blue-500',
+            text: 'text-blue-700',
+            label: 'Pending Approval',
+        };
+    return {
+        dot: 'bg-amber-500',
+        text: 'text-amber-700',
+        label: 'In Progress',
+    };
 }
 
 function formatDateTime(value: string | null): string {
@@ -182,7 +198,9 @@ export default function Index({
                     <Select
                         ariaLabel="Status filter"
                         value={filters.status ?? ''}
-                        onChange={(value) => apply({ status: value || undefined })}
+                        onChange={(value) =>
+                            apply({ status: value || undefined })
+                        }
                         options={[
                             ['', 'All status'],
                             ['in_progress', 'In Progress'],

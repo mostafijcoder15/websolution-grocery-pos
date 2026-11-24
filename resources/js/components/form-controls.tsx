@@ -45,7 +45,7 @@ export function ToggleSwitch({
                 aria-labelledby={`${id}-label`}
                 onClick={() => onChange(!checked)}
                 className={cn(
-                    'relative h-[22px] w-10 shrink-0 rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                    'focus-visible:ring-ring relative h-[22px] w-10 shrink-0 rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                     checked ? 'bg-[#1e3a5f]' : 'bg-slate-300',
                 )}
             >
@@ -117,7 +117,7 @@ export function SearchableCombobox({
             document.removeEventListener('mousedown', onPointerDown);
             document.removeEventListener('keydown', onKeyDown);
         };
-    }, [open ]);
+    }, [open]);
 
     const filtered = useMemo(() => {
         const needle = query.trim().toLowerCase();
@@ -150,7 +150,7 @@ export function SearchableCombobox({
                 aria-invalid={ariaInvalid}
                 onClick={() => setOpen((isOpen) => !isOpen)}
                 className={cn(
-                    'flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-sm shadow-xs outline-none transition focus-visible:ring-2 focus-visible:ring-ring',
+                    'focus-visible:ring-ring flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-sm shadow-xs transition outline-none focus-visible:ring-2',
                     ariaInvalid ? 'border-red-400' : 'border-input',
                 )}
             >
@@ -177,7 +177,7 @@ export function SearchableCombobox({
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder={searchPlaceholder}
                             aria-label={searchPlaceholder}
-                            className="h-8 w-full rounded-md border border-slate-200 pr-2 pl-8 text-sm outline-none focus:border-ring"
+                            className="focus:border-ring h-8 w-full rounded-md border border-slate-200 pr-2 pl-8 text-sm outline-none"
                         />
                     </div>
                     {clearLabel !== undefined && (

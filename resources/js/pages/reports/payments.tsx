@@ -63,10 +63,31 @@ type SupplierRow = {
 type Props = {
     filters: Filters;
     summary: Record<string, string | number>;
-    bySource: { source: string; origin: string; count: number; amount: string }[];
-    byMethod: { method: string; direction: string; count: number; amount: string }[];
-    byBranch: { branch: string; direction: string; count: number; amount: string }[];
-    trend: { period: string; count: number; received: string; refunded: string; net: string }[];
+    bySource: {
+        source: string;
+        origin: string;
+        count: number;
+        amount: string;
+    }[];
+    byMethod: {
+        method: string;
+        direction: string;
+        count: number;
+        amount: string;
+    }[];
+    byBranch: {
+        branch: string;
+        direction: string;
+        count: number;
+        amount: string;
+    }[];
+    trend: {
+        period: string;
+        count: number;
+        received: string;
+        refunded: string;
+        net: string;
+    }[];
     register: Paginated<RegisterRow>;
     supplierRegister: Paginated<SupplierRow>;
     branches: Option[];
@@ -93,7 +114,9 @@ export default function PaymentsReport({
     const [from, setFrom] = useState(filters.from);
     const [to, setTo] = useState(filters.to);
 
-    const query = (patch: Record<string, string | number | undefined> = {}) => ({
+    const query = (
+        patch: Record<string, string | number | undefined> = {},
+    ) => ({
         from,
         to,
         branch_id: filters.branch_id ?? undefined,
@@ -122,7 +145,8 @@ export default function PaymentsReport({
         return `${base}?${params.toString()}`;
     };
 
-    const exportUrl = () => buildUrl('/reports/payments/export', 1).replace('page=1&', '');
+    const exportUrl = () =>
+        buildUrl('/reports/payments/export', 1).replace('page=1&', '');
 
     const cards: [string, string][] = [
         ['Customer Receipts', money(summary.received)],
@@ -151,7 +175,8 @@ export default function PaymentsReport({
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
                             Customer money from the till register, supplier
-                            disbursements from the payable ledger — never merged.
+                            disbursements from the payable ledger — never
+                            merged.
                         </p>
                     </div>
                 </div>
@@ -224,7 +249,9 @@ export default function PaymentsReport({
                     <select
                         value={filters.direction}
                         onChange={(event) =>
-                            apply({ direction: event.target.value || undefined })
+                            apply({
+                                direction: event.target.value || undefined,
+                            })
                         }
                         className={selectClass}
                     >
@@ -235,7 +262,9 @@ export default function PaymentsReport({
 
                     <select
                         value={filters.grain}
-                        onChange={(event) => apply({ grain: event.target.value })}
+                        onChange={(event) =>
+                            apply({ grain: event.target.value })
+                        }
                         className={selectClass}
                     >
                         <option value="day">Daily</option>
@@ -269,10 +298,10 @@ export default function PaymentsReport({
             <section className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 <Info className="mt-0.5 size-4 shrink-0" />
                 <p>
-                    Stored-value redemptions are shown separately from
-                    receipts: gift card and store credit top-ups are not
-                    recorded as payments, so counting a redemption as cash
-                    received today would overstate today's takings.
+                    Stored-value redemptions are shown separately from receipts:
+                    gift card and store credit top-ups are not recorded as
+                    payments, so counting a redemption as cash received today
+                    would overstate today's takings.
                 </p>
             </section>
 
@@ -381,13 +410,18 @@ export default function PaymentsReport({
                         <ListHeadCell>Method</ListHeadCell>
                         <ListHeadCell>Direction</ListHeadCell>
                         <ListHeadCell>Reference</ListHeadCell>
-                        <ListHeadCell className="text-right">Amount</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Amount
+                        </ListHeadCell>
                         <ListHeadCell>Handled By</ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {register.data.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={7}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No payments found
                                     </p>
@@ -409,9 +443,13 @@ export default function PaymentsReport({
                                         )}
                                     </ListCell>
                                     <ListCell>
-                                        {row.direction === 'in' ? 'Received' : 'Paid out'}
+                                        {row.direction === 'in'
+                                            ? 'Received'
+                                            : 'Paid out'}
                                     </ListCell>
-                                    <ListCell>{row.reference_no ?? '—'}</ListCell>
+                                    <ListCell>
+                                        {row.reference_no ?? '—'}
+                                    </ListCell>
                                     <ListCell>{money(row.amount)}</ListCell>
                                     <ListCell>
                                         {row.received_by ?? '—'}
@@ -431,7 +469,10 @@ export default function PaymentsReport({
                         <Page
                             href={
                                 register.current_page > 1
-                                    ? buildUrl('/reports/payments', register.current_page - 1)
+                                    ? buildUrl(
+                                          '/reports/payments',
+                                          register.current_page - 1,
+                                      )
                                     : null
                             }
                         >
@@ -443,7 +484,10 @@ export default function PaymentsReport({
                         <Page
                             href={
                                 register.current_page < register.last_page
-                                    ? buildUrl('/reports/payments', register.current_page + 1)
+                                    ? buildUrl(
+                                          '/reports/payments',
+                                          register.current_page + 1,
+                                      )
                                     : null
                             }
                         >
@@ -467,25 +511,32 @@ export default function PaymentsReport({
                         <ListHeadCell>Supplier</ListHeadCell>
                         <ListHeadCell>Note</ListHeadCell>
                         <ListHeadCell className="text-right">Paid</ListHeadCell>
-                        <ListHeadCell className="text-right">Balance After</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Balance After
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {supplierRegister.data.length === 0 ? (
                             <tr>
-                                <td colSpan={5} className="px-5 py-8 text-center">
+                                <td
+                                    colSpan={5}
+                                    className="px-5 py-8 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No supplier payments
                                     </p>
                                     <p className="mt-1 text-sm text-slate-500">
-                                        Record a payment against a purchase to see
-                                        it here.
+                                        Record a payment against a purchase to
+                                        see it here.
                                     </p>
                                 </td>
                             </tr>
                         ) : (
                             supplierRegister.data.map((row) => (
                                 <ListRow key={row.id}>
-                                    <ListCell>{dateTime(row.created_at)}</ListCell>
+                                    <ListCell>
+                                        {dateTime(row.created_at)}
+                                    </ListCell>
                                     <ListCell>{row.supplier}</ListCell>
                                     <ListCell>{row.note ?? '—'}</ListCell>
                                     <ListCell>{money(row.amount)}</ListCell>
@@ -507,7 +558,10 @@ export default function PaymentsReport({
                         <Page
                             href={
                                 supplierRegister.current_page > 1
-                                    ? buildUrl('/reports/payments', supplierRegister.current_page - 1)
+                                    ? buildUrl(
+                                          '/reports/payments',
+                                          supplierRegister.current_page - 1,
+                                      )
                                     : null
                             }
                         >
@@ -519,8 +573,12 @@ export default function PaymentsReport({
                         </span>
                         <Page
                             href={
-                                supplierRegister.current_page < supplierRegister.last_page
-                                    ? buildUrl('/reports/payments', supplierRegister.current_page + 1)
+                                supplierRegister.current_page <
+                                supplierRegister.last_page
+                                    ? buildUrl(
+                                          '/reports/payments',
+                                          supplierRegister.current_page + 1,
+                                      )
                                     : null
                             }
                         >
@@ -601,7 +659,13 @@ function ReportTable({
     );
 }
 
-function Page({ href, children }: { href: string | null; children: React.ReactNode }) {
+function Page({
+    href,
+    children,
+}: {
+    href: string | null;
+    children: React.ReactNode;
+}) {
     return href ? (
         <Button variant="outline" size="sm" asChild>
             <Link href={href} preserveScroll>

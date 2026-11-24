@@ -51,8 +51,18 @@ export function SalesOverview({ data }: { data: SalesTrendPoint[] }) {
             <LineAreaChart
                 labels={sliced.map((d) => d.label)}
                 series={[
-                    { key: 'sales', label: 'Sales', color: PRIMARY, values: sliced.map((d) => d.sales) },
-                    { key: 'expenses', label: 'Expenses', color: SECONDARY, values: sliced.map((d) => d.expenses) },
+                    {
+                        key: 'sales',
+                        label: 'Sales',
+                        color: PRIMARY,
+                        values: sliced.map((d) => d.sales),
+                    },
+                    {
+                        key: 'expenses',
+                        label: 'Expenses',
+                        color: SECONDARY,
+                        values: sliced.map((d) => d.expenses),
+                    },
                 ]}
             />
         </ChartCard>

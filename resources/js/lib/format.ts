@@ -55,7 +55,10 @@ export function currencySymbol(currency: string): string {
     return parts.find((part) => part.type === 'currency')?.value ?? currency;
 }
 
-function moneyFormatter(context: FormatContext, maximumFractionDigits: number): Intl.NumberFormat {
+function moneyFormatter(
+    context: FormatContext,
+    maximumFractionDigits: number,
+): Intl.NumberFormat {
     return new Intl.NumberFormat(context.locale, {
         style: 'currency',
         currency: context.currency,
@@ -67,18 +70,27 @@ function moneyFormatter(context: FormatContext, maximumFractionDigits: number): 
 /**
  * Whole-unit money, for KPI tiles and axis labels where cents are noise.
  */
-export function formatMoney(value: number | string | null | undefined, context: FormatContext): string {
+export function formatMoney(
+    value: number | string | null | undefined,
+    context: FormatContext,
+): string {
     return moneyFormatter(context, 0).format(toNumber(value));
 }
 
 /**
  * Money with cents, for ledgers and totals that must reconcile exactly.
  */
-export function formatMoneyExact(value: number | string | null | undefined, context: FormatContext): string {
+export function formatMoneyExact(
+    value: number | string | null | undefined,
+    context: FormatContext,
+): string {
     return moneyFormatter(context, 2).format(toNumber(value));
 }
 
-export function formatNumber(value: number | string | null | undefined, context: FormatContext): string {
+export function formatNumber(
+    value: number | string | null | undefined,
+    context: FormatContext,
+): string {
     return new Intl.NumberFormat(context.locale).format(toNumber(value));
 }
 
@@ -86,21 +98,32 @@ export function formatNumber(value: number | string | null | undefined, context:
  * Quantities are decimal(15,3): show integers plainly and trim the zeros off
  * fractions rather than padding every line item to three decimals.
  */
-export function formatQty(value: number | string | null | undefined, context: FormatContext): string {
+export function formatQty(
+    value: number | string | null | undefined,
+    context: FormatContext,
+): string {
     const numeric = toNumber(value);
 
     if (Number.isInteger(numeric)) {
         return new Intl.NumberFormat(context.locale).format(numeric);
     }
 
-    return new Intl.NumberFormat(context.locale, { maximumFractionDigits: 3 }).format(numeric);
+    return new Intl.NumberFormat(context.locale, {
+        maximumFractionDigits: 3,
+    }).format(numeric);
 }
 
-export function formatPercent(value: number | string | null | undefined, digits = 1): string {
+export function formatPercent(
+    value: number | string | null | undefined,
+    digits = 1,
+): string {
     return `${toNumber(value).toFixed(digits)}%`;
 }
 
-export function formatDate(value: string | null | undefined, context: FormatContext): string {
+export function formatDate(
+    value: string | null | undefined,
+    context: FormatContext,
+): string {
     if (!value) {
         return '—';
     }
@@ -119,7 +142,10 @@ export function formatDate(value: string | null | undefined, context: FormatCont
     }).format(date);
 }
 
-export function formatDateTime(value: string | null | undefined, context: FormatContext): string {
+export function formatDateTime(
+    value: string | null | undefined,
+    context: FormatContext,
+): string {
     if (!value) {
         return '—';
     }
@@ -145,7 +171,10 @@ export type Formatters = {
     moneyExact: (value: number | string | null | undefined) => string;
     number: (value: number | string | null | undefined) => string;
     qty: (value: number | string | null | undefined) => string;
-    percent: (value: number | string | null | undefined, digits?: number) => string;
+    percent: (
+        value: number | string | null | undefined,
+        digits?: number,
+    ) => string;
     date: (value: string | null | undefined) => string;
     dateTime: (value: string | null | undefined) => string;
 };
@@ -159,7 +188,10 @@ export type Formatters = {
 export function useFormatters(): Formatters {
     const company = (usePage().props.auth as Auth | undefined)?.company;
     const currency = company?.currency?.toUpperCase() || FALLBACK_CURRENCY;
-    const context: FormatContext = { currency, locale: localeForCurrency(currency) };
+    const context: FormatContext = {
+        currency,
+        locale: localeForCurrency(currency),
+    };
 
     return {
         context,

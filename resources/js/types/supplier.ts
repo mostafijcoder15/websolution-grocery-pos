@@ -44,7 +44,12 @@ export type SupplierProductLink = {
     id: number;
     supplier_id: number;
     product_id: number;
-    product?: { id: number; name: string; code: string; sku: string | null } | null;
+    product?: {
+        id: number;
+        name: string;
+        code: string;
+        sku: string | null;
+    } | null;
     supplier_product_code: string | null;
     supplier_product_name: string | null;
     pack_size: string | number | null;

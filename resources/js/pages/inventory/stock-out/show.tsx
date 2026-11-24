@@ -282,10 +282,7 @@ export default function Show({
                             label="Warehouse"
                             value={entry.warehouse?.name}
                         />
-                        <InfoItem
-                            label="Branch"
-                            value={entry.branch?.name}
-                        />
+                        <InfoItem label="Branch" value={entry.branch?.name} />
                         <InfoItem
                             label="Reference"
                             value={entry.reference_number}
@@ -342,8 +339,9 @@ export default function Show({
                 <CardHeader>
                     <CardTitle>Items ({items.length})</CardTitle>
                     <CardDescription>
-                        Stock {confirmed || cancelled ? 'deducted' : 'to be deducted'} on
-                        confirm.
+                        Stock{' '}
+                        {confirmed || cancelled ? 'deducted' : 'to be deducted'}{' '}
+                        on confirm.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -425,15 +423,10 @@ export default function Show({
             <Card className="print:hidden">
                 <CardHeader>
                     <CardTitle>Audit</CardTitle>
-                    <CardDescription>
-                        Who did what and when.
-                    </CardDescription>
+                    <CardDescription>Who did what and when.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    <InfoItem
-                        label="Created By"
-                        value={entry.creator?.name}
-                    />
+                    <InfoItem label="Created By" value={entry.creator?.name} />
                     <InfoItem
                         label="Created At"
                         value={formatDateTime(entry.created_at)}
@@ -482,20 +475,24 @@ export default function Show({
                 </StatusDot>
             </div>
 
-            <div className="hidden print:block text-sm text-slate-600">
+            <div className="hidden text-sm text-slate-600 print:block">
                 <p>Prepared by: {entry.creator?.name ?? '—'}</p>
                 <p>Confirmed by: {entry.confirmer?.name ?? '—'}</p>
                 {entry.notes && <p>Notes: {entry.notes}</p>}
             </div>
 
-            <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+            <Dialog
+                open={showConfirmDialog}
+                onOpenChange={setShowConfirmDialog}
+            >
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Confirm this stock out?</DialogTitle>
                         <DialogDescription>
-                            {entryNo(entry)} will deduct {qty(entry.total_quantity)}{' '}
-                            unit(s) from {entry.warehouse?.name ?? 'the warehouse'}.
-                            Once confirmed, inventory will be reduced.
+                            {entryNo(entry)} will deduct{' '}
+                            {qty(entry.total_quantity)} unit(s) from{' '}
+                            {entry.warehouse?.name ?? 'the warehouse'}. Once
+                            confirmed, inventory will be reduced.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
@@ -517,7 +514,8 @@ export default function Show({
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>
-                            Cancel {confirmed ? 'confirmed' : 'draft'} stock out?
+                            Cancel {confirmed ? 'confirmed' : 'draft'} stock
+                            out?
                         </DialogTitle>
                         <DialogDescription>
                             {confirmed
@@ -526,9 +524,7 @@ export default function Show({
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-2">
-                        <Label htmlFor="cancel-reason">
-                            Reason (optional)
-                        </Label>
+                        <Label htmlFor="cancel-reason">Reason (optional)</Label>
                         <Input
                             id="cancel-reason"
                             value={cancelReason}

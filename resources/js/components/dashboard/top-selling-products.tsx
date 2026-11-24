@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { ArrowDownRight, ArrowUpRight, Minus, Package, TrendingUp } from 'lucide-react';
+import {
+    ArrowDownRight,
+    ArrowUpRight,
+    Minus,
+    Package,
+    TrendingUp,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TopProduct } from '@/types';
 import {
@@ -54,11 +60,21 @@ export function TopSellingProducts({ products }: { products: TopProduct[] }) {
                 <ListTable>
                     <ListHead>
                         <ListHeadCell>Product</ListHeadCell>
-                        <ListHeadCell className="hidden md:table-cell">Category</ListHeadCell>
-                        <ListHeadCell className="text-right">Qty Sold</ListHeadCell>
-                        <ListHeadCell className="text-right">Sales</ListHeadCell>
-                        <ListHeadCell className="hidden text-right sm:table-cell">Profit</ListHeadCell>
-                        <ListHeadCell className="text-right">Trend</ListHeadCell>
+                        <ListHeadCell className="hidden md:table-cell">
+                            Category
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Qty Sold
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Sales
+                        </ListHeadCell>
+                        <ListHeadCell className="hidden text-right sm:table-cell">
+                            Profit
+                        </ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Trend
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {products.map((product) => (
@@ -108,9 +124,16 @@ export function TopSellingProducts({ products }: { products: TopProduct[] }) {
             )}
             <ListFooter>
                 <span>
-                    Showing top <span className="font-semibold text-slate-700">{products.length}</span> products
+                    Showing top{' '}
+                    <span className="font-semibold text-slate-700">
+                        {products.length}
+                    </span>{' '}
+                    products
                 </span>
-                <Link href="/products" className="font-semibold text-[#2f4f7a] hover:underline">
+                <Link
+                    href="/products"
+                    className="font-semibold text-[#2f4f7a] hover:underline"
+                >
                     View All Products
                 </Link>
             </ListFooter>

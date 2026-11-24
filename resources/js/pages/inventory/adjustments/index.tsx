@@ -196,12 +196,10 @@ export default function Index({
                     onChange={(value) => apply({ type: value || undefined })}
                     options={[
                         ['', 'All reasons'],
-                        ...reasonTypes.map(
-                            (type): [string, string] => [
-                                type,
-                                reasonTypeLabel(type),
-                            ],
-                        ),
+                        ...reasonTypes.map((type): [string, string] => [
+                            type,
+                            reasonTypeLabel(type),
+                        ]),
                         ['stock_take', 'Stock Take'],
                     ]}
                 />
@@ -389,8 +387,7 @@ export default function Index({
                         </span>
                         <Page
                             href={
-                                adjustments.current_page <
-                                adjustments.last_page
+                                adjustments.current_page < adjustments.last_page
                                     ? pageHref(adjustments.current_page + 1)
                                     : null
                             }

@@ -10,7 +10,11 @@ export type StockTakeItem = {
         sku: string | null;
     } | null;
     batch_id: number | null;
-    batch?: { id: number; batch_no: string; expiry_date?: string | null } | null;
+    batch?: {
+        id: number;
+        batch_no: string;
+        expiry_date?: string | null;
+    } | null;
     system_quantity: string | number;
     physical_quantity: string | number | null;
     difference: string | number | null;

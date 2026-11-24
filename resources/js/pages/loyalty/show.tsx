@@ -258,7 +258,10 @@ export default function Show({
                                                     '—'}
                                                 {transaction.sale && (
                                                     <span className="block font-mono text-xs text-slate-400">
-                                                        {transaction.sale.sale_no}
+                                                        {
+                                                            transaction.sale
+                                                                .sale_no
+                                                        }
                                                     </span>
                                                 )}
                                             </td>
@@ -349,8 +352,8 @@ export default function Show({
                             <div>
                                 <DialogTitle>Adjust Points</DialogTitle>
                                 <DialogDescription>
-                                    Grant points with a positive number, or
-                                    take them off with a negative one.
+                                    Grant points with a positive number, or take
+                                    them off with a negative one.
                                 </DialogDescription>
                             </div>
                         </div>

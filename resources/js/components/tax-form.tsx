@@ -7,7 +7,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -60,7 +60,14 @@ function validateRate(value: string): string | undefined {
     return undefined;
 }
 
-const ERROR_ORDER = ['name', 'code', 'rate', 'type', 'is_compound', 'is_active'];
+const ERROR_ORDER = [
+    'name',
+    'code',
+    'rate',
+    'type',
+    'is_compound',
+    'is_active',
+];
 
 export function TaxForm({ tax }: { tax?: Tax }) {
     const isEdit = tax !== undefined;
@@ -429,7 +436,6 @@ export function TaxForm({ tax }: { tax?: Tax }) {
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

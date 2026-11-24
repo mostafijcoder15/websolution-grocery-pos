@@ -13,12 +13,24 @@ function esc(value: unknown): string {
 
 function addressLines(address: unknown): string[] {
     if (!address) return [];
-    if (typeof address === 'string') return address.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (typeof address === 'string')
+        return address
+            .split('\n')
+            .map((s) => s.trim())
+            .filter(Boolean);
     if (typeof address === 'object') {
         const o = address as Record<string, unknown>;
         const parts = [
-            [o.address_line1 ?? o.line1 ?? o.line_1, o.address_line2 ?? o.line2].filter(Boolean).join(', '),
-            [o.city ?? o.town, o.state ?? o.district, o.postal_code ?? o.postcode].filter(Boolean).join(', '),
+            [o.address_line1 ?? o.line1 ?? o.line_1, o.address_line2 ?? o.line2]
+                .filter(Boolean)
+                .join(', '),
+            [
+                o.city ?? o.town,
+                o.state ?? o.district,
+                o.postal_code ?? o.postcode,
+            ]
+                .filter(Boolean)
+                .join(', '),
             o.country,
         ];
         return parts.map((s) => String(s ?? '').trim()).filter(Boolean);
@@ -32,7 +44,9 @@ function logoUrl(logo: string | null | undefined): string | null {
     return `/media/${logo.replace(/^\//, '')}`;
 }
 
-function methodTotals(sale: PosSaleResult): { label: string; amount: string }[] {
+function methodTotals(
+    sale: PosSaleResult,
+): { label: string; amount: string }[] {
     if (sale.payments && sale.payments.length > 0) {
         return sale.payments.map((p) => ({ label: p.label, amount: p.amount }));
     }
@@ -44,29 +58,49 @@ function methodTotals(sale: PosSaleResult): { label: string; amount: string }[] 
  * Rendered in an iframe for pixel-exact preview and printed from an
  * isolated popup window so no app chrome ever leaks onto the paper.
  */
-export function buildReceiptHtml(sale: PosSaleResult, width: ReceiptWidth): string {
+export function buildReceiptHtml(
+    sale: PosSaleResult,
+    width: ReceiptWidth,
+): string {
     const company = sale.company;
     const branch = sale.branch;
     const storeName = company?.legal_name || company?.name || 'Super Shop';
-    const addr = [...addressLines(branch?.address), ...addressLines(company?.address)].filter(
-        (v, i, a) => v && a.indexOf(v) === i,
-    );
-    const phones = [branch?.phone, company?.phone, company?.phone_2].filter(Boolean).join(' · ');
+    const addr = [
+        ...addressLines(branch?.address),
+        ...addressLines(company?.address),
+    ].filter((v, i, a) => v && a.indexOf(v) === i);
+    const phones = [branch?.phone, company?.phone, company?.phone_2]
+        .filter(Boolean)
+        .join(' · ');
     const vatNo = company?.vat_number || branch?.tax_registration_number;
     const logo = logoUrl(company?.logo);
     const dt = new Date(sale.created_at);
     const dateStr = Number.isNaN(dt.getTime())
         ? String(sale.sale_date ?? '')
-        : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        : dt.toLocaleDateString('en-GB', {
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+          });
     const timeStr = Number.isNaN(dt.getTime())
         ? ''
-        : dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        : dt.toLocaleTimeString('en-GB', {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+          });
     const payLines = methodTotals(sale);
-    const itemCount = sale.items.reduce((s, i) => s + (Number(i.quantity) || 0), 0);
+    const itemCount = sale.items.reduce(
+        (s, i) => s + (Number(i.quantity) || 0),
+        0,
+    );
 
     const rows = sale.items
         .map((it, idx) => {
-            const sub = [it.variant?.name, it.unit ? `per ${it.unit.short_code}` : null]
+            const sub = [
+                it.variant?.name,
+                it.unit ? `per ${it.unit.short_code}` : null,
+            ]
                 .filter(Boolean)
                 .join(' · ');
             const disc = Number(it.discount) || 0;
@@ -81,7 +115,10 @@ export function buildReceiptHtml(sale: PosSaleResult, width: ReceiptWidth): stri
         .join('');
 
     const payRows = payLines
-        .map((p) => `<div class="row"><span>Paid (${esc(p.label)})</span><span>${money(p.amount)}</span></div>`)
+        .map(
+            (p) =>
+                `<div class="row"><span>Paid (${esc(p.label)})</span><span>${money(p.amount)}</span></div>`,
+        )
         .join('');
 
     return `<!DOCTYPE html>
@@ -160,7 +197,10 @@ export function buildReceiptHtml(sale: PosSaleResult, width: ReceiptWidth): stri
 }
 
 /** Print the receipt in an isolated popup window (no app chrome on paper). */
-export function printReceipt(sale: PosSaleResult, width: ReceiptWidth): boolean {
+export function printReceipt(
+    sale: PosSaleResult,
+    width: ReceiptWidth,
+): boolean {
     const html = buildReceiptHtml(sale, width);
     const popup = window.open('', '_blank', 'width=360,height=640');
     if (!popup) return false;

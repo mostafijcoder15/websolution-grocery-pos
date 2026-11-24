@@ -149,9 +149,7 @@ export default function Edit({
                                 />
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="best-before">
-                                    Best Before
-                                </Label>
+                                <Label htmlFor="best-before">Best Before</Label>
                                 <DatePicker
                                     id="best-before"
                                     name="best_before_date"
@@ -174,9 +172,7 @@ export default function Edit({
                         </div>
                         <div className="flex justify-end gap-2">
                             <Button variant="outline" asChild>
-                                <Link
-                                    href={`/inventory/batches/${batch.id}`}
-                                >
+                                <Link href={`/inventory/batches/${batch.id}`}>
                                     Cancel
                                 </Link>
                             </Button>

@@ -324,10 +324,7 @@ export default function Show({
                                     Increase quantity
                                 </dt>
                                 <dd className="font-mono text-emerald-700">
-                                    +
-                                    {qty(
-                                        adjustment.total_increase_quantity,
-                                    )}
+                                    +{qty(adjustment.total_increase_quantity)}
                                 </dd>
                             </div>
                             <div className="flex justify-between">
@@ -335,18 +332,13 @@ export default function Show({
                                     Decrease quantity
                                 </dt>
                                 <dd className="font-mono text-red-700">
-                                    −
-                                    {qty(
-                                        adjustment.total_decrease_quantity,
-                                    )}
+                                    −{qty(adjustment.total_decrease_quantity)}
                                 </dd>
                             </div>
                             <div className="flex justify-between border-t border-slate-200 pt-1 font-semibold">
                                 <dt>Adjustment value</dt>
                                 <dd className="font-mono">
-                                    {money(
-                                        adjustment.total_adjustment_value,
-                                    )}
+                                    {money(adjustment.total_adjustment_value)}
                                 </dd>
                             </div>
                         </dl>
@@ -438,8 +430,7 @@ export default function Show({
                                                     : '—'}
                                             </td>
                                             <td className="py-2 pr-3 text-right font-mono">
-                                                {item.physical_quantity !==
-                                                null
+                                                {item.physical_quantity !== null
                                                     ? qty(
                                                           item.physical_quantity,
                                                       )
@@ -492,9 +483,7 @@ export default function Show({
             <Card className="print:hidden">
                 <CardHeader>
                     <CardTitle>Audit</CardTitle>
-                    <CardDescription>
-                        Who did what and when.
-                    </CardDescription>
+                    <CardDescription>Who did what and when.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     <InfoItem
@@ -552,7 +541,7 @@ export default function Show({
                 </StatusDot>
             </div>
 
-            <div className="hidden print:block text-sm text-slate-600">
+            <div className="hidden text-sm text-slate-600 print:block">
                 <p>Prepared by: {adjustment.creator?.name ?? '—'}</p>
                 <p>
                     Confirmed by:{' '}
@@ -564,7 +553,10 @@ export default function Show({
                 {adjustment.notes && <p>Notes: {adjustment.notes}</p>}
             </div>
 
-            <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+            <Dialog
+                open={showConfirmDialog}
+                onOpenChange={setShowConfirmDialog}
+            >
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Confirm this adjustment?</DialogTitle>
@@ -604,9 +596,7 @@ export default function Show({
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-2">
-                        <Label htmlFor="cancel-reason">
-                            Reason (optional)
-                        </Label>
+                        <Label htmlFor="cancel-reason">Reason (optional)</Label>
                         <Input
                             id="cancel-reason"
                             value={cancelReason}

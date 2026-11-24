@@ -7,7 +7,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -108,10 +108,7 @@ export function CurrencyForm({
         if (symbol.trim().length > 10) {
             result.symbol = 'Symbol must not exceed 10 characters.';
         }
-        if (
-            decimals.trim() === '' ||
-            !/^[0-4]$/.test(decimals.trim())
-        ) {
+        if (decimals.trim() === '' || !/^[0-4]$/.test(decimals.trim())) {
             result.decimal_places =
                 'Decimal places must be a whole number from 0 to 4.';
         }
@@ -258,7 +255,14 @@ export function CurrencyForm({
                                         placeholder="e.g. BDT"
                                         spellCheck={false}
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('code', errors.code as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'code',
+                                                errors.code as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setCode(
                                                 event.target.value
@@ -287,7 +291,14 @@ export function CurrencyForm({
                                         maxLength={100}
                                         placeholder="e.g. Bangladeshi Taka"
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('name', errors.name as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'name',
+                                                errors.name as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setName(event.target.value)
                                         }
@@ -311,7 +322,14 @@ export function CurrencyForm({
                                         maxLength={10}
                                         placeholder="e.g. ৳"
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('symbol', errors.symbol as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'symbol',
+                                                errors.symbol as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setSymbol(event.target.value)
                                         }
@@ -325,7 +343,9 @@ export function CurrencyForm({
                                     required
                                     error={visibleError(
                                         'decimal_places',
-                                        errors.decimal_places as string | undefined,
+                                        errors.decimal_places as
+                                            | string
+                                            | undefined,
                                     )}
                                     hint="Defines how many decimal digits are displayed."
                                 >
@@ -337,14 +357,18 @@ export function CurrencyForm({
                                             setDecimals(event.target.value);
                                             markTouched('decimal_places');
                                         }}
-                                        aria-invalid={!!visibleError('decimal_places', errors.decimal_places as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'decimal_places',
+                                                errors.decimal_places as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         className="border-input focus-visible:ring-ring h-9 w-full rounded-md border bg-white px-3 text-sm shadow-xs outline-none focus-visible:ring-2"
                                     >
                                         {DECIMAL_OPTIONS.map((option) => (
-                                            <option
-                                                key={option}
-                                                value={option}
-                                            >
+                                            <option key={option} value={option}>
                                                 {option}
                                             </option>
                                         ))}
@@ -377,7 +401,12 @@ export function CurrencyForm({
                                         errors.is_base as string | undefined,
                                     ) && (
                                         <p className="mt-1 text-xs leading-4 text-red-600">
-                                            {visibleError('is_base', errors.is_base as string | undefined)}
+                                            {visibleError(
+                                                'is_base',
+                                                errors.is_base as
+                                                    | string
+                                                    | undefined,
+                                            )}
                                         </p>
                                     )}
                                 </div>
@@ -402,7 +431,12 @@ export function CurrencyForm({
                                         errors.is_active as string | undefined,
                                     ) && (
                                         <p className="mt-1 text-xs leading-4 text-red-600">
-                                            {visibleError('is_active', errors.is_active as string | undefined)}
+                                            {visibleError(
+                                                'is_active',
+                                                errors.is_active as
+                                                    | string
+                                                    | undefined,
+                                            )}
                                         </p>
                                     )}
                                 </div>

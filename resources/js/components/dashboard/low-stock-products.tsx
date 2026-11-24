@@ -64,7 +64,9 @@ export function LowStockProducts({ items }: { items: LowStockItem[] }) {
                                         </p>
                                         <p className="truncate text-xs text-slate-400">
                                             {product.sku ?? '—'}
-                                            {product.category ? ` · ${product.category}` : ''}
+                                            {product.category
+                                                ? ` · ${product.category}`
+                                                : ''}
                                         </p>
                                     </div>
                                 </div>
@@ -74,7 +76,8 @@ export function LowStockProducts({ items }: { items: LowStockItem[] }) {
                                             {formatQty(product.stock)}
                                         </p>
                                         <p className="text-xs text-slate-400">
-                                            Min: {formatQty(product.reorder_level)}
+                                            Min:{' '}
+                                            {formatQty(product.reorder_level)}
                                         </p>
                                     </div>
                                     <StatusDot

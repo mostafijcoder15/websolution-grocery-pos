@@ -66,7 +66,8 @@ export function DiscountForm({
         valid_from: discount?.valid_from ?? '',
         valid_until: discount?.valid_until ?? '',
         max_usage_count:
-            discount?.max_usage_count === null || discount?.max_usage_count === undefined
+            discount?.max_usage_count === null ||
+            discount?.max_usage_count === undefined
                 ? ''
                 : String(discount.max_usage_count),
         is_active: discount?.is_active ?? true,
@@ -98,7 +99,10 @@ export function DiscountForm({
             nextErrors.company_id = 'Please select a company.';
         }
 
-        if (!form.discount_value || Number.isNaN(parseFloat(form.discount_value))) {
+        if (
+            !form.discount_value ||
+            Number.isNaN(parseFloat(form.discount_value))
+        ) {
             nextErrors.discount_value = 'Discount value is required.';
         } else {
             const value = parseFloat(form.discount_value);
@@ -117,7 +121,11 @@ export function DiscountForm({
         if (!form.valid_until) {
             nextErrors.valid_until = 'Valid until is required.';
         }
-        if (form.valid_from && form.valid_until && form.valid_until < form.valid_from) {
+        if (
+            form.valid_from &&
+            form.valid_until &&
+            form.valid_until < form.valid_from
+        ) {
             nextErrors.valid_until =
                 'Valid until must be on or after the valid from date.';
         }
@@ -188,7 +196,7 @@ export function DiscountForm({
                                 id="company_id"
                                 value={companyName ?? ''}
                                 readOnly
-                                className="bg-slate-100 cursor-not-allowed"
+                                className="cursor-not-allowed bg-slate-100"
                                 onChange={() => {}}
                             />
                         ) : (
@@ -263,9 +271,8 @@ export function DiscountForm({
                             onChange={(event) =>
                                 setForm({
                                     ...form,
-                                    discount_type:
-                                        event.target
-                                            .value as DiscountType,
+                                    discount_type: event.target
+                                        .value as DiscountType,
                                 })
                             }
                             className={FIELD_CLASS}
@@ -317,9 +324,8 @@ export function DiscountForm({
                             onChange={(event) =>
                                 setForm({
                                     ...form,
-                                    applicable_on:
-                                        event.target
-                                            .value as DiscountApplicableOnOption['value'],
+                                    applicable_on: event.target
+                                        .value as DiscountApplicableOnOption['value'],
                                 })
                             }
                             className={FIELD_CLASS}
@@ -447,10 +453,10 @@ export function DiscountForm({
                 </div>
             </FormSection>
 
-            <div className="flex justify-end gap-3 pt-6 border-t border-slate-200">
+            <div className="flex justify-end gap-3 border-t border-slate-200 pt-6">
                 <Link href="/discounts">
                     <Button variant="outline">
-                        <ArrowLeft className="size-4 mr-2" />
+                        <ArrowLeft className="mr-2 size-4" />
                         Back
                     </Button>
                 </Link>
@@ -461,17 +467,17 @@ export function DiscountForm({
                 >
                     {submitting ? (
                         <>
-                            <LoaderCircle className="size-4 animate-spin mr-2" />
+                            <LoaderCircle className="mr-2 size-4 animate-spin" />
                             Saving...
                         </>
                     ) : isEdit ? (
                         <>
-                            <Percent className="size-4 mr-2" />
+                            <Percent className="mr-2 size-4" />
                             Update Discount
                         </>
                     ) : (
                         <>
-                            <Building2 className="size-4 mr-2" />
+                            <Building2 className="mr-2 size-4" />
                             Create Discount
                         </>
                     )}

@@ -1,5 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, ReceiptText, Search, X } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    ReceiptText,
+    Search,
+    X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -141,7 +147,12 @@ export default function Index({
                         <Link href="/customers/due">Due List</Link>
                     </Button>
                     {canPay && (
-                        <Button size="sm" className="h-9" variant="outline" asChild>
+                        <Button
+                            size="sm"
+                            className="h-9"
+                            variant="outline"
+                            asChild
+                        >
                             <Link href="/customers/ledger">Ledger</Link>
                         </Button>
                     )}
@@ -205,12 +216,10 @@ export default function Index({
                     onChange={(value) => apply({ branch: value || undefined })}
                     options={[
                         ['', 'All branches'],
-                        ...branchOptions.map(
-                            (option): [string, string] => [
-                                String(option.id),
-                                option.name,
-                            ],
-                        ),
+                        ...branchOptions.map((option): [string, string] => [
+                            String(option.id),
+                            option.name,
+                        ]),
                     ]}
                 />
             </section>
@@ -220,14 +229,21 @@ export default function Index({
                     <ListHead>
                         <ListHeadCell>Customer</ListHeadCell>
                         <ListHeadCell>Method</ListHeadCell>
-                        <ListHeadCell className="text-right">Amount</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Amount
+                        </ListHeadCell>
                         <ListHeadCell>Paid At</ListHeadCell>
-                        <ListHeadCell className="text-right">Actions</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            Actions
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {payments.data.length === 0 ? (
                             <tr>
-                                <td colSpan={5} className="px-5 py-14 text-center">
+                                <td
+                                    colSpan={5}
+                                    className="px-5 py-14 text-center"
+                                >
                                     <p className="text-sm font-semibold text-slate-800">
                                         No payments found
                                     </p>
@@ -242,10 +258,13 @@ export default function Index({
                                 <ListRow key={payment.id}>
                                     <ListCell primary>
                                         <span className="font-medium text-slate-900">
-                                            {payment.customer_name ?? `Customer #${payment.party_id}`}
+                                            {payment.customer_name ??
+                                                `Customer #${payment.party_id}`}
                                         </span>
                                         <span className="block text-xs text-slate-400">
-                                            {payment.customer_phone ?? payment.note ?? ''}
+                                            {payment.customer_phone ??
+                                                payment.note ??
+                                                ''}
                                         </span>
                                     </ListCell>
                                     <ListCell>

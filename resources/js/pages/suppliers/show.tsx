@@ -256,15 +256,29 @@ export default function Show({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
-                            <InfoItem label="Supplier Name" value={supplier.name} />
+                            <InfoItem
+                                label="Supplier Name"
+                                value={supplier.name}
+                            />
                             <InfoItem
                                 label="Status"
-                                value={supplier.is_active ? 'Active' : 'Inactive'}
+                                value={
+                                    supplier.is_active ? 'Active' : 'Inactive'
+                                }
                             />
-                            <InfoItem label="Company" value={supplier.company?.name} />
-                            <InfoItem label="Branch" value={supplier.branch?.name ?? '—'} />
+                            <InfoItem
+                                label="Company"
+                                value={supplier.company?.name}
+                            />
+                            <InfoItem
+                                label="Branch"
+                                value={supplier.branch?.name ?? '—'}
+                            />
                             <InfoItem label="Tax ID" value={supplier.tax_id} />
-                            <InfoItem label="Website" value={supplier.website} />
+                            <InfoItem
+                                label="Website"
+                                value={supplier.website}
+                            />
                         </CardContent>
                     </Card>
 
@@ -279,7 +293,10 @@ export default function Show({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
-                            <InfoItem label="Contact Person" value={supplier.contact_name} />
+                            <InfoItem
+                                label="Contact Person"
+                                value={supplier.contact_name}
+                            />
                             <InfoItem label="Phone" value={supplier.phone} />
                             <InfoItem label="Email" value={supplier.email} />
                             <InfoItem
@@ -293,11 +310,26 @@ export default function Show({
                             supplier.address?.postal_code ||
                             supplier.address?.country) && (
                             <CardContent className="grid gap-5 border-t border-slate-100 pt-5 sm:grid-cols-2">
-                                <InfoItem label="Street" value={supplier.address?.line} />
-                                <InfoItem label="City" value={supplier.address?.city} />
-                                <InfoItem label="State / Division" value={supplier.address?.state} />
-                                <InfoItem label="Postal Code" value={supplier.address?.postal_code} />
-                                <InfoItem label="Country" value={supplier.address?.country} />
+                                <InfoItem
+                                    label="Street"
+                                    value={supplier.address?.line}
+                                />
+                                <InfoItem
+                                    label="City"
+                                    value={supplier.address?.city}
+                                />
+                                <InfoItem
+                                    label="State / Division"
+                                    value={supplier.address?.state}
+                                />
+                                <InfoItem
+                                    label="Postal Code"
+                                    value={supplier.address?.postal_code}
+                                />
+                                <InfoItem
+                                    label="Country"
+                                    value={supplier.address?.country}
+                                />
                             </CardContent>
                         )}
                     </Card>
@@ -313,20 +345,45 @@ export default function Show({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
-                            <InfoItem label="Current Balance" value={money(supplier.current_balance)} />
-                            <InfoItem label="Opening Balance" value={money(supplier.opening_balance)} />
-                            <InfoItem label="Credit Limit" value={supplier.credit_limit !== null ? money(supplier.credit_limit) : null} />
+                            <InfoItem
+                                label="Current Balance"
+                                value={money(supplier.current_balance)}
+                            />
+                            <InfoItem
+                                label="Opening Balance"
+                                value={money(supplier.opening_balance)}
+                            />
+                            <InfoItem
+                                label="Credit Limit"
+                                value={
+                                    supplier.credit_limit !== null
+                                        ? money(supplier.credit_limit)
+                                        : null
+                                }
+                            />
                             <InfoItem
                                 label="Payment Terms"
-                                value={supplier.payment_terms_days !== null ? `${supplier.payment_terms_days} days` : null}
+                                value={
+                                    supplier.payment_terms_days !== null
+                                        ? `${supplier.payment_terms_days} days`
+                                        : null
+                                }
                             />
                             <InfoItem
                                 label="Lead Time"
-                                value={supplier.lead_time_days !== null ? `${supplier.lead_time_days} days` : null}
+                                value={
+                                    supplier.lead_time_days !== null
+                                        ? `${supplier.lead_time_days} days`
+                                        : null
+                                }
                             />
                             <InfoItem
                                 label="Minimum Order"
-                                value={supplier.minimum_order_amount !== null ? money(supplier.minimum_order_amount) : null}
+                                value={
+                                    supplier.minimum_order_amount !== null
+                                        ? money(supplier.minimum_order_amount)
+                                        : null
+                                }
                             />
                         </CardContent>
                     </Card>
@@ -339,13 +396,31 @@ export default function Show({
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
-                            <InfoItem label="Bank Name" value={supplier.bank_name} />
+                            <InfoItem
+                                label="Bank Name"
+                                value={supplier.bank_name}
+                            />
                             <InfoItem
                                 label="Preferred Method"
-                                value={supplier.payment_method_preference ? supplier.payment_method_preference.charAt(0).toUpperCase() + supplier.payment_method_preference.slice(1) : null}
+                                value={
+                                    supplier.payment_method_preference
+                                        ? supplier.payment_method_preference
+                                              .charAt(0)
+                                              .toUpperCase() +
+                                          supplier.payment_method_preference.slice(
+                                              1,
+                                          )
+                                        : null
+                                }
                             />
-                            <InfoItem label="Account Number" value={supplier.bank_account_number} />
-                            <InfoItem label="Routing Number" value={supplier.bank_routing_number} />
+                            <InfoItem
+                                label="Account Number"
+                                value={supplier.bank_account_number}
+                            />
+                            <InfoItem
+                                label="Routing Number"
+                                value={supplier.bank_routing_number}
+                            />
                             <InfoItem label="Notes" value={supplier.notes} />
                         </CardContent>
                     </Card>
@@ -381,23 +456,48 @@ export default function Show({
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                                <th className="py-2 pr-3 font-medium">Date</th>
-                                                <th className="py-2 pr-3 font-medium">Type</th>
-                                                <th className="py-2 pr-3 font-medium">Note</th>
-                                                <th className="py-2 pr-3 text-right font-medium">Amount</th>
-                                                <th className="py-2 text-right font-medium">Balance</th>
+                                                <th className="py-2 pr-3 font-medium">
+                                                    Date
+                                                </th>
+                                                <th className="py-2 pr-3 font-medium">
+                                                    Type
+                                                </th>
+                                                <th className="py-2 pr-3 font-medium">
+                                                    Note
+                                                </th>
+                                                <th className="py-2 pr-3 text-right font-medium">
+                                                    Amount
+                                                </th>
+                                                <th className="py-2 text-right font-medium">
+                                                    Balance
+                                                </th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {ledger.map((entry) => (
-                                                <tr key={entry.id} className="border-b border-slate-50 last:border-0">
+                                                <tr
+                                                    key={entry.id}
+                                                    className="border-b border-slate-50 last:border-0"
+                                                >
                                                     <td className="py-2 pr-3 whitespace-nowrap text-slate-500">
-                                                        {formatDateTime(entry.created_at) ?? '—'}
+                                                        {formatDateTime(
+                                                            entry.created_at,
+                                                        ) ?? '—'}
                                                     </td>
-                                                    <td className="py-2 pr-3 capitalize">{entry.type}</td>
-                                                    <td className="py-2 pr-3 text-slate-600">{entry.note ?? '—'}</td>
-                                                    <td className="py-2 pr-3 text-right font-mono">{money(entry.amount)}</td>
-                                                    <td className="py-2 text-right font-mono">{money(entry.balance_after)}</td>
+                                                    <td className="py-2 pr-3 capitalize">
+                                                        {entry.type}
+                                                    </td>
+                                                    <td className="py-2 pr-3 text-slate-600">
+                                                        {entry.note ?? '—'}
+                                                    </td>
+                                                    <td className="py-2 pr-3 text-right font-mono">
+                                                        {money(entry.amount)}
+                                                    </td>
+                                                    <td className="py-2 text-right font-mono">
+                                                        {money(
+                                                            entry.balance_after,
+                                                        )}
+                                                    </td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -416,18 +516,28 @@ export default function Show({
                         <CardContent className="grid gap-4">
                             <InfoItem
                                 label="Status"
-                                value={supplier.is_active ? 'Active' : 'Inactive'}
+                                value={
+                                    supplier.is_active ? 'Active' : 'Inactive'
+                                }
                             />
                             <InfoItem
                                 label="Linked Products"
-                                value={String(supplier.products_count ?? links.length)}
+                                value={String(
+                                    supplier.products_count ?? links.length,
+                                )}
                             />
                             <InfoItem
                                 label="Purchases"
                                 value={String(supplier.purchases_count ?? 0)}
                             />
-                            <InfoItem label="Created At" value={formatDateTime(supplier.created_at)} />
-                            <InfoItem label="Updated At" value={formatDateTime(supplier.updated_at)} />
+                            <InfoItem
+                                label="Created At"
+                                value={formatDateTime(supplier.created_at)}
+                            />
+                            <InfoItem
+                                label="Updated At"
+                                value={formatDateTime(supplier.updated_at)}
+                            />
                         </CardContent>
                     </Card>
                 </aside>
@@ -596,7 +706,11 @@ function ProductsCard({
 
     const openEdit = (link: SupplierProductLink): void => {
         setEditing(link);
-        setEditCost(link.unit_cost !== null && link.unit_cost !== undefined ? String(link.unit_cost) : '');
+        setEditCost(
+            link.unit_cost !== null && link.unit_cost !== undefined
+                ? String(link.unit_cost)
+                : '',
+        );
         setEditCode(link.supplier_product_code ?? '');
         setEditPackUnit(link.pack_unit_id ? String(link.pack_unit_id) : '');
         setEditPreferred(link.is_preferred);
@@ -669,25 +783,36 @@ function ProductsCard({
                 {canAssignProducts && (
                     <div className="grid gap-3 rounded-lg border border-dashed border-slate-200 bg-slate-50/60 p-3 sm:grid-cols-[minmax(0,1fr)_140px_auto] sm:items-end">
                         <div>
-                            <label htmlFor="link-product" className="mb-1 block text-xs font-medium text-slate-600">
+                            <label
+                                htmlFor="link-product"
+                                className="mb-1 block text-xs font-medium text-slate-600"
+                            >
                                 Product
                             </label>
                             <select
                                 id="link-product"
                                 value={productId}
-                                onChange={(event) => setProductId(event.target.value)}
+                                onChange={(event) =>
+                                    setProductId(event.target.value)
+                                }
                                 className="border-input h-9 w-full rounded-md border bg-white px-3 text-sm outline-none"
                             >
                                 <option value="">Select product</option>
                                 {productOptions.map((option) => (
-                                    <option key={option.id} value={String(option.id)}>
+                                    <option
+                                        key={option.id}
+                                        value={String(option.id)}
+                                    >
                                         {option.name} ({option.code})
                                     </option>
                                 ))}
                             </select>
                         </div>
                         <div>
-                            <label htmlFor="link-cost" className="mb-1 block text-xs font-medium text-slate-600">
+                            <label
+                                htmlFor="link-cost"
+                                className="mb-1 block text-xs font-medium text-slate-600"
+                            >
                                 Unit Cost
                             </label>
                             <Input
@@ -698,7 +823,9 @@ function ProductsCard({
                                 value={unitCost}
                                 inputMode="decimal"
                                 placeholder="0.00"
-                                onChange={(event) => setUnitCost(event.target.value)}
+                                onChange={(event) =>
+                                    setUnitCost(event.target.value)
+                                }
                                 className="h-9"
                             />
                         </div>
@@ -707,12 +834,19 @@ function ProductsCard({
                                 <input
                                     type="checkbox"
                                     checked={preferred}
-                                    onChange={(event) => setPreferred(event.target.checked)}
+                                    onChange={(event) =>
+                                        setPreferred(event.target.checked)
+                                    }
                                     className="size-4 accent-[#1e3a5f]"
                                 />
                                 Preferred
                             </label>
-                            <Button size="sm" disabled={busy} onClick={attach} className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]">
+                            <Button
+                                size="sm"
+                                disabled={busy}
+                                onClick={attach}
+                                className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
+                            >
                                 Link
                             </Button>
                         </div>
@@ -730,44 +864,106 @@ function ProductsCard({
                         <table className="w-full text-sm">
                             <thead>
                                 <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                    <th className="py-2 pr-3 font-medium">Product</th>
-                                        <th className="py-2 pr-3 font-medium">Supplier Code</th>
-                                        <th className="py-2 pr-3 text-right font-medium">Unit Cost</th>
-                                        <th className="py-2 pr-3 font-medium">Pack</th>
-                                    <th className="py-2 pr-3 font-medium">Preferred</th>
-                                    {canAssignProducts && <th className="py-2 text-right font-medium">Actions</th>}
+                                    <th className="py-2 pr-3 font-medium">
+                                        Product
+                                    </th>
+                                    <th className="py-2 pr-3 font-medium">
+                                        Supplier Code
+                                    </th>
+                                    <th className="py-2 pr-3 text-right font-medium">
+                                        Unit Cost
+                                    </th>
+                                    <th className="py-2 pr-3 font-medium">
+                                        Pack
+                                    </th>
+                                    <th className="py-2 pr-3 font-medium">
+                                        Preferred
+                                    </th>
+                                    {canAssignProducts && (
+                                        <th className="py-2 text-right font-medium">
+                                            Actions
+                                        </th>
+                                    )}
                                 </tr>
                             </thead>
                             <tbody>
                                 {links.map((link) => (
-                                    <tr key={link.id} className="border-b border-slate-50 last:border-0">
+                                    <tr
+                                        key={link.id}
+                                        className="border-b border-slate-50 last:border-0"
+                                    >
                                         <td className="py-2 pr-3">
-                                            <span className="font-medium text-slate-900">{link.product?.name ?? `#${link.product_id}`}</span>
+                                            <span className="font-medium text-slate-900">
+                                                {link.product?.name ??
+                                                    `#${link.product_id}`}
+                                            </span>
                                             {link.product?.code && (
-                                                <code className="block text-xs text-slate-400">{link.product.code}</code>
+                                                <code className="block text-xs text-slate-400">
+                                                    {link.product.code}
+                                                </code>
                                             )}
                                         </td>
-                                        <td className="py-2 pr-3 text-slate-600">{link.supplier_product_code ?? '—'}</td>
-                                        <td className="py-2 pr-3 text-right font-mono">{money(link.unit_cost)}</td>
-                                        <td className="py-2 pr-3 text-slate-600">{link.pack_unit?.short_code ?? link.pack_unit?.name ?? '—'}</td>
+                                        <td className="py-2 pr-3 text-slate-600">
+                                            {link.supplier_product_code ?? '—'}
+                                        </td>
+                                        <td className="py-2 pr-3 text-right font-mono">
+                                            {money(link.unit_cost)}
+                                        </td>
+                                        <td className="py-2 pr-3 text-slate-600">
+                                            {link.pack_unit?.short_code ??
+                                                link.pack_unit?.name ??
+                                                '—'}
+                                        </td>
                                         <td className="py-2 pr-3">
                                             <button
                                                 type="button"
                                                 disabled={!canAssignProducts}
-                                                onClick={() => makePreferred(link)}
-                                                aria-label={link.is_preferred ? 'Preferred supplier product' : 'Mark as preferred'}
-                                                className={link.is_preferred ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}
+                                                onClick={() =>
+                                                    makePreferred(link)
+                                                }
+                                                aria-label={
+                                                    link.is_preferred
+                                                        ? 'Preferred supplier product'
+                                                        : 'Mark as preferred'
+                                                }
+                                                className={
+                                                    link.is_preferred
+                                                        ? 'text-amber-500'
+                                                        : 'text-slate-300 hover:text-amber-400'
+                                                }
                                             >
-                                                <Star className="size-4" fill={link.is_preferred ? 'currentColor' : 'none'} />
+                                                <Star
+                                                    className="size-4"
+                                                    fill={
+                                                        link.is_preferred
+                                                            ? 'currentColor'
+                                                            : 'none'
+                                                    }
+                                                />
                                             </button>
                                         </td>
                                         {canAssignProducts && (
                                             <td className="py-2 text-right">
                                                 <div className="flex justify-end gap-1">
-                                                    <Button variant="ghost" size="icon" onClick={() => openEdit(link)} aria-label="Edit link">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() =>
+                                                            openEdit(link)
+                                                        }
+                                                        aria-label="Edit link"
+                                                    >
                                                         <Pencil className="size-4" />
                                                     </Button>
-                                                    <Button variant="ghost" size="icon" onClick={() => unlink(link)} aria-label="Unlink product" className="text-red-600 hover:text-red-700">
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        onClick={() =>
+                                                            unlink(link)
+                                                        }
+                                                        aria-label="Unlink product"
+                                                        className="text-red-600 hover:text-red-700"
+                                                    >
                                                         <Trash2 className="size-4" />
                                                     </Button>
                                                 </div>
@@ -781,29 +977,41 @@ function ProductsCard({
                 )}
             </CardContent>
 
-            <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+            <Dialog
+                open={editing !== null}
+                onOpenChange={(open) => !open && setEditing(null)}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Edit Supplier Product</DialogTitle>
                         <DialogDescription>
-                            Update cost and supplier code for {editing?.product?.name}.
+                            Update cost and supplier code for{' '}
+                            {editing?.product?.name}.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-3">
                         <div>
-                            <label htmlFor="edit-code" className="mb-1 block text-xs font-medium text-slate-600">
+                            <label
+                                htmlFor="edit-code"
+                                className="mb-1 block text-xs font-medium text-slate-600"
+                            >
                                 Supplier Product Code
                             </label>
                             <Input
                                 id="edit-code"
                                 value={editCode}
                                 maxLength={255}
-                                onChange={(event) => setEditCode(event.target.value)}
+                                onChange={(event) =>
+                                    setEditCode(event.target.value)
+                                }
                                 className="h-9"
                             />
                         </div>
                         <div>
-                            <label htmlFor="edit-cost" className="mb-1 block text-xs font-medium text-slate-600">
+                            <label
+                                htmlFor="edit-cost"
+                                className="mb-1 block text-xs font-medium text-slate-600"
+                            >
                                 Unit Cost
                             </label>
                             <Input
@@ -813,25 +1021,37 @@ function ProductsCard({
                                 step="0.0001"
                                 value={editCost}
                                 inputMode="decimal"
-                                onChange={(event) => setEditCost(event.target.value)}
+                                onChange={(event) =>
+                                    setEditCost(event.target.value)
+                                }
                                 className="h-9"
                             />
                         </div>
                         <div>
-                            <label htmlFor="edit-pack-unit" className="mb-1 block text-xs font-medium text-slate-600">
+                            <label
+                                htmlFor="edit-pack-unit"
+                                className="mb-1 block text-xs font-medium text-slate-600"
+                            >
                                 Pack Unit
                             </label>
                             <select
                                 id="edit-pack-unit"
                                 value={editPackUnit}
-                                onChange={(event) => setEditPackUnit(event.target.value)}
+                                onChange={(event) =>
+                                    setEditPackUnit(event.target.value)
+                                }
                                 className="border-input h-9 w-full rounded-md border bg-white px-3 text-sm outline-none"
                             >
                                 <option value="">Not set</option>
                                 {unitOptions.map((option) => (
-                                    <option key={option.id} value={String(option.id)}>
+                                    <option
+                                        key={option.id}
+                                        value={String(option.id)}
+                                    >
                                         {option.name}
-                                        {option.short_code ? ` (${option.short_code})` : ''}
+                                        {option.short_code
+                                            ? ` (${option.short_code})`
+                                            : ''}
                                     </option>
                                 ))}
                             </select>
@@ -840,17 +1060,26 @@ function ProductsCard({
                             <input
                                 type="checkbox"
                                 checked={editPreferred}
-                                onChange={(event) => setEditPreferred(event.target.checked)}
+                                onChange={(event) =>
+                                    setEditPreferred(event.target.checked)
+                                }
                                 className="size-4 accent-[#1e3a5f]"
                             />
                             Preferred source for this product
                         </label>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setEditing(null)}>
+                        <Button
+                            variant="outline"
+                            onClick={() => setEditing(null)}
+                        >
                             Cancel
                         </Button>
-                        <Button disabled={busy} onClick={saveEdit} className="bg-[#1b5bb5] text-white hover:bg-[#164e96]">
+                        <Button
+                            disabled={busy}
+                            onClick={saveEdit}
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
+                        >
                             Save Changes
                         </Button>
                     </DialogFooter>

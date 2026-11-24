@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { CircleDollarSign } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { ProfitBreakdown, ProfitOverview as ProfitOverviewData } from '@/types';
+import type {
+    ProfitBreakdown,
+    ProfitOverview as ProfitOverviewData,
+} from '@/types';
 import { ListCardHeader } from '@/components/ui/list-card';
 import { formatCurrency } from './format';
 
@@ -35,12 +38,15 @@ function CalcRow({
             <span
                 className={cn(
                     'text-[13px] tabular-nums',
-                    bold ? 'text-sm font-bold text-slate-900' : 'font-semibold text-slate-700',
+                    bold
+                        ? 'text-sm font-bold text-slate-900'
+                        : 'font-semibold text-slate-700',
                     negative && 'text-rose-600',
                     accent && 'text-emerald-700',
                 )}
             >
-                {negative && value > 0 ? '−' : ''}{formatCurrency(value)}
+                {negative && value > 0 ? '−' : ''}
+                {formatCurrency(value)}
             </span>
         </div>
     );
@@ -85,15 +91,42 @@ export function ProfitOverview({ data }: { data: ProfitOverviewData }) {
             />
             <div className="flex-1 px-5 py-3">
                 <CalcRow label="Revenue" value={breakdown.revenue} />
-                <CalcRow label="Sales returns" value={breakdown.returns} operator="−" negative />
-                <CalcRow label="Net revenue" value={breakdown.net_revenue} bold />
+                <CalcRow
+                    label="Sales returns"
+                    value={breakdown.returns}
+                    operator="−"
+                    negative
+                />
+                <CalcRow
+                    label="Net revenue"
+                    value={breakdown.net_revenue}
+                    bold
+                />
                 <div className="my-1 border-t border-dashed border-slate-200" />
-                <CalcRow label="Cost of goods sold" value={breakdown.cogs} operator="−" negative />
-                <CalcRow label="Gross profit" value={breakdown.gross_profit} operator="=" bold accent />
+                <CalcRow
+                    label="Cost of goods sold"
+                    value={breakdown.cogs}
+                    operator="−"
+                    negative
+                />
+                <CalcRow
+                    label="Gross profit"
+                    value={breakdown.gross_profit}
+                    operator="="
+                    bold
+                    accent
+                />
                 <div className="my-1 border-t border-dashed border-slate-200" />
-                <CalcRow label="Operating expenses" value={breakdown.expenses} operator="−" negative />
+                <CalcRow
+                    label="Operating expenses"
+                    value={breakdown.expenses}
+                    operator="−"
+                    negative
+                />
                 <div className="mt-1 flex items-center justify-between rounded-lg bg-[#1e3a5f] px-3 py-2.5">
-                    <span className="text-[13px] font-semibold text-white">Net profit</span>
+                    <span className="text-[13px] font-semibold text-white">
+                        Net profit
+                    </span>
                     <span className="text-base font-bold text-white tabular-nums">
                         {formatCurrency(breakdown.net_profit)}
                     </span>

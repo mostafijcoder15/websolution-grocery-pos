@@ -170,14 +170,14 @@ export default function Index({
     }, [search]);
     const hasActiveFilters = Boolean(
         filters.search ??
-            filters.type ??
-            filters.reference ??
-            filters.product ??
-            filters.warehouse ??
-            filters.branch ??
-            filters.user ??
-            filters.from ??
-            filters.to,
+        filters.type ??
+        filters.reference ??
+        filters.product ??
+        filters.warehouse ??
+        filters.branch ??
+        filters.user ??
+        filters.from ??
+        filters.to,
     );
     const resetFilters = (): void => {
         setSearch('');
@@ -187,9 +187,24 @@ export default function Index({
             { preserveState: true, preserveScroll: true, replace: true },
         );
     };
-    const exportHref = `/inventory/movements/export?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value !== null && value !== undefined && value !== '')) }).toString()}`;
-    const pageHref = (page: number) =>
-        `/inventory/movements?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value)), page: String(page) }).toString()}`;
+    const exportHref = `/inventory/movements/export?${new URLSearchParams(
+        Object.entries({ ...filters, search })
+            .filter(
+                ([, value]) =>
+                    value !== null && value !== undefined && value !== '',
+            )
+            .map(([key, value]) => [key, String(value)]),
+    ).toString()}`;
+    const pageHref = (page: number): string => {
+        const params = new URLSearchParams();
+        Object.entries({ ...filters, search }).forEach(([key, value]) => {
+            if (value !== null && value !== undefined && value !== '') {
+                params.set(key, String(value));
+            }
+        });
+        params.set('page', String(page));
+        return `/inventory/movements?${params.toString()}`;
+    };
     return (
         <main className="flex flex-1 flex-col gap-5 p-4 sm:p-6">
             <header className="flex flex-wrap items-end justify-between gap-4">
@@ -326,12 +341,10 @@ export default function Index({
                         }
                         options={[
                             ['', 'All branches'],
-                            ...branchOptions.map(
-                                (branch): [string, string] => [
-                                    String(branch.id),
-                                    branch.name,
-                                ],
-                            ),
+                            ...branchOptions.map((branch): [string, string] => [
+                                String(branch.id),
+                                branch.name,
+                            ]),
                         ]}
                     />
                     <Select
@@ -342,20 +355,16 @@ export default function Index({
                         }
                         options={[
                             ['', 'All users'],
-                            ...userOptions.map(
-                                (staff): [string, string] => [
-                                    String(staff.id),
-                                    staff.name,
-                                ],
-                            ),
+                            ...userOptions.map((staff): [string, string] => [
+                                String(staff.id),
+                                staff.name,
+                            ]),
                         ]}
                     />
                     <Select
                         ariaLabel="Rows per page"
                         value={String(filters.per_page ?? 15)}
-                        onChange={(value) =>
-                            apply({ per_page: Number(value) })
-                        }
+                        onChange={(value) => apply({ per_page: Number(value) })}
                         options={[
                             ['15', '15 / page'],
                             ['25', '25 / page'],
@@ -401,7 +410,11 @@ export default function Index({
                         </Button>
                     )}
                     {hasActiveFilters && (
-                        <Button variant="ghost" size="sm" onClick={resetFilters}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={resetFilters}
+                        >
                             <RotateCcw className="size-4" /> Reset filters
                         </Button>
                     )}
@@ -416,9 +429,7 @@ export default function Index({
                         <ListHeadCell>Warehouse</ListHeadCell>
                         <ListHeadCell>Source</ListHeadCell>
                         <ListHeadCell>Direction</ListHeadCell>
-                        <ListHeadCell className="text-right">
-                            Qty
-                        </ListHeadCell>
+                        <ListHeadCell className="text-right">Qty</ListHeadCell>
                         <ListHeadCell className="text-right">
                             Unit Cost
                         </ListHeadCell>
@@ -462,117 +473,110 @@ export default function Index({
                                 </td>
                             </tr>
                         ) : (
-                            movements.data.map(
-                                (movement: StockMovementRow) => {
-                                    const inbound =
-                                        movement.movement_type === 'IN';
-                                    return (
-                                        <ListRow key={movement.id}>
-                                            <ListCell className="whitespace-nowrap">
-                                                {formatDateTime(
-                                                    movement.created_at,
-                                                )}
-                                            </ListCell>
-                                            <ListCell primary>
-                                                <span className="font-medium text-slate-900">
-                                                    {movement.product?.name ??
-                                                        `#${movement.product_id}`}
-                                                </span>
-                                                {movement.product?.code && (
-                                                    <code className="block text-xs text-slate-400">
-                                                        {movement.product.code}
-                                                    </code>
-                                                )}
-                                            </ListCell>
-                                            <ListCell>
-                                                <span className="font-mono text-xs">
-                                                    {movement.batch
-                                                        ?.batch_no ?? '—'}
-                                                </span>
-                                            </ListCell>
-                                            <ListCell>
-                                                {movement.warehouse?.name ??
+                            movements.data.map((movement: StockMovementRow) => {
+                                const inbound = movement.movement_type === 'IN';
+                                return (
+                                    <ListRow key={movement.id}>
+                                        <ListCell className="whitespace-nowrap">
+                                            {formatDateTime(
+                                                movement.created_at,
+                                            )}
+                                        </ListCell>
+                                        <ListCell primary>
+                                            <span className="font-medium text-slate-900">
+                                                {movement.product?.name ??
+                                                    `#${movement.product_id}`}
+                                            </span>
+                                            {movement.product?.code && (
+                                                <code className="block text-xs text-slate-400">
+                                                    {movement.product.code}
+                                                </code>
+                                            )}
+                                        </ListCell>
+                                        <ListCell>
+                                            <span className="font-mono text-xs">
+                                                {movement.batch?.batch_no ??
                                                     '—'}
-                                                <span className="block text-xs text-slate-400">
-                                                    {movement.warehouse?.branch
-                                                        ?.name ?? ''}
-                                                </span>
-                                            </ListCell>
-                                            <ListCell>
-                                                <span className="font-medium text-slate-700">
-                                                    {referenceTypes[
-                                                        movement.reference_type ??
-                                                            ''
-                                                    ] ??
-                                                        (movement.reference_type ??
-                                                            '—')}
-                                                </span>
-                                                <span className="block font-mono text-xs text-slate-400">
-                                                    {movement.reference_no ??
-                                                        ''}
-                                                </span>
-                                            </ListCell>
-                                            <ListCell>
-                                                <StatusDot
-                                                    dotClassName={
-                                                        inbound
-                                                            ? 'bg-emerald-500'
-                                                            : 'bg-red-500'
-                                                    }
-                                                    textClassName={
-                                                        inbound
-                                                            ? 'text-emerald-700'
-                                                            : 'text-red-700'
-                                                    }
+                                            </span>
+                                        </ListCell>
+                                        <ListCell>
+                                            {movement.warehouse?.name ?? '—'}
+                                            <span className="block text-xs text-slate-400">
+                                                {movement.warehouse?.branch
+                                                    ?.name ?? ''}
+                                            </span>
+                                        </ListCell>
+                                        <ListCell>
+                                            <span className="font-medium text-slate-700">
+                                                {referenceTypes[
+                                                    movement.reference_type ??
+                                                        ''
+                                                ] ??
+                                                    movement.reference_type ??
+                                                    '—'}
+                                            </span>
+                                            <span className="block font-mono text-xs text-slate-400">
+                                                {movement.reference_no ?? ''}
+                                            </span>
+                                        </ListCell>
+                                        <ListCell>
+                                            <StatusDot
+                                                dotClassName={
+                                                    inbound
+                                                        ? 'bg-emerald-500'
+                                                        : 'bg-red-500'
+                                                }
+                                                textClassName={
+                                                    inbound
+                                                        ? 'text-emerald-700'
+                                                        : 'text-red-700'
+                                                }
+                                            >
+                                                {movement.movement_type}
+                                            </StatusDot>
+                                        </ListCell>
+                                        <ListCell className="text-right">
+                                            <span className="font-mono font-medium">
+                                                {inbound ? '+' : '−'}
+                                                {qty(movement.quantity)}
+                                            </span>
+                                        </ListCell>
+                                        <ListCell className="text-right">
+                                            <span className="font-mono">
+                                                {money(movement.unit_cost)}
+                                            </span>
+                                        </ListCell>
+                                        <ListCell className="text-right">
+                                            <span className="font-mono">
+                                                {money(totalCost(movement))}
+                                            </span>
+                                        </ListCell>
+                                        <ListCell className="text-right">
+                                            <span className="font-mono">
+                                                {qty(movement.balance_after)}
+                                            </span>
+                                        </ListCell>
+                                        <ListCell>
+                                            {movement.creator?.name ?? '—'}
+                                        </ListCell>
+                                        <ListCell className="text-right">
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8"
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={`/inventory/movements/${movement.id}`}
                                                 >
-                                                    {movement.movement_type}
-                                                </StatusDot>
-                                            </ListCell>
-                                            <ListCell className="text-right">
-                                                <span className="font-mono font-medium">
-                                                    {inbound ? '+' : '−'}
-                                                    {qty(movement.quantity)}
-                                                </span>
-                                            </ListCell>
-                                            <ListCell className="text-right">
-                                                <span className="font-mono">
-                                                    {money(movement.unit_cost)}
-                                                </span>
-                                            </ListCell>
-                                            <ListCell className="text-right">
-                                                <span className="font-mono">
-                                                    {money(totalCost(movement))}
-                                                </span>
-                                            </ListCell>
-                                            <ListCell className="text-right">
-                                                <span className="font-mono">
-                                                    {qty(
-                                                        movement.balance_after,
-                                                    )}
-                                                </span>
-                                            </ListCell>
-                                            <ListCell>
-                                                {movement.creator?.name ?? '—'}
-                                            </ListCell>
-                                            <ListCell className="text-right">
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="h-8"
-                                                    asChild
-                                                >
-                                                    <Link
-                                                        href={`/inventory/movements/${movement.id}`}
-                                                    >
-                                                        <ExternalLink className="size-3.5" />{' '}
-                                                        View
-                                                    </Link>
-                                                </Button>
-                                            </ListCell>
-                                        </ListRow>
-                                    );
-                                },
-                            )
+                                                    <ExternalLink className="size-3.5" />{' '}
+                                                    View
+                                                </Link>
+                                            </Button>
+                                        </ListCell>
+                                    </ListRow>
+                                );
+                            })
                         )}
                     </ListBody>
                 </ListTable>

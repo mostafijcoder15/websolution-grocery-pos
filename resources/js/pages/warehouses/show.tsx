@@ -184,8 +184,8 @@ export default function Show({
                             )}
                         </div>
                         <p className="mt-1 text-sm text-slate-500">
-                            View warehouse configuration, assignment,
-                            management and inventory operation information.
+                            View warehouse configuration, assignment, management
+                            and inventory operation information.
                         </p>
                     </div>
                 </div>
@@ -242,9 +242,7 @@ export default function Show({
                 <SummaryCard
                     icon={<Boxes className="size-4" />}
                     label="Warehouse Type"
-                    value={
-                        TYPE_LABELS[warehouse.type] ?? warehouse.type ?? '—'
-                    }
+                    value={TYPE_LABELS[warehouse.type] ?? warehouse.type ?? '—'}
                 />
                 <SummaryCard
                     icon={<Store className="size-4" />}
@@ -314,10 +312,7 @@ export default function Show({
                                         : null
                                 }
                             />
-                            <InfoItem
-                                label="Phone"
-                                value={warehouse.phone}
-                            />
+                            <InfoItem label="Phone" value={warehouse.phone} />
                         </CardContent>
                     </Card>
 

@@ -1169,15 +1169,18 @@ export default function Create({
                         {editing ? (
                             <p className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs leading-snug text-sky-800">
                                 <Info className="mt-0.5 size-4 shrink-0" />
-                                This draft stays held for manager approval
-                                after saving. No refund is paid out until it
-                                is approved.
+                                This draft stays held for manager approval after
+                                saving. No refund is paid out until it is
+                                approved.
                             </p>
                         ) : (
                             needsApproval && (
                                 <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-snug text-amber-800">
                                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                                    Above the approval threshold ({money(approvalThreshold)}) — this return will be held as a draft for manager approval instead of being recorded immediately.
+                                    Above the approval threshold (
+                                    {money(approvalThreshold)}) — this return
+                                    will be held as a draft for manager approval
+                                    instead of being recorded immediately.
                                 </p>
                             )
                         )}

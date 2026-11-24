@@ -246,12 +246,12 @@ export default function Index({
     }, [search]);
     const hasActiveFilters = Boolean(
         filters.search ||
-            filters.status ||
-            filters.warehouse ||
-            filters.branch ||
-            filters.category ||
-            filters.brand ||
-            filters.resolution,
+        filters.status ||
+        filters.warehouse ||
+        filters.branch ||
+        filters.category ||
+        filters.brand ||
+        filters.resolution,
     );
     const resetFilters = (): void => {
         setSearch('');
@@ -261,7 +261,14 @@ export default function Index({
             { preserveState: true, preserveScroll: true, replace: true },
         );
     };
-    const exportHref = `/inventory/dead-stock/export?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value !== null && value !== undefined && value !== '')) }).toString()}`;
+    const exportHref = `/inventory/dead-stock/export?${new URLSearchParams(
+        Object.entries({ ...filters, search })
+            .filter(
+                ([, value]) =>
+                    value !== null && value !== undefined && value !== '',
+            )
+            .map(([key, value]) => [key, String(value)]),
+    ).toString()}`;
     const applyPreset = (obsolete: number): void => {
         setObsoleteDays(String(obsolete));
         setSlowDays(String(Math.max(7, Math.round(obsolete / 3))));
@@ -386,7 +393,9 @@ export default function Index({
                     <Select
                         ariaLabel="Status filter"
                         value={filters.status ?? ''}
-                        onChange={(value) => apply({ status: value || undefined })}
+                        onChange={(value) =>
+                            apply({ status: value || undefined })
+                        }
                         options={[
                             ['', 'All statuses'],
                             ['slow_moving', 'Slow moving'],
@@ -410,7 +419,9 @@ export default function Index({
                     <Select
                         ariaLabel="Sorting"
                         value={filters.sort ?? ''}
-                        onChange={(value) => apply({ sort: value || undefined })}
+                        onChange={(value) =>
+                            apply({ sort: value || undefined })
+                        }
                         options={[
                             ['', 'Most inactive'],
                             ['inactive_asc', 'Least inactive'],
@@ -422,9 +433,7 @@ export default function Index({
                     <Select
                         ariaLabel="Rows per page"
                         value={String(filters.per_page ?? 15)}
-                        onChange={(value) =>
-                            apply({ per_page: Number(value) })
-                        }
+                        onChange={(value) => apply({ per_page: Number(value) })}
                         options={[
                             ['15', '15 / page'],
                             ['25', '25 / page'],
@@ -458,12 +467,10 @@ export default function Index({
                         }
                         options={[
                             ['', 'All branches'],
-                            ...branchOptions.map(
-                                (branch): [string, string] => [
-                                    String(branch.id),
-                                    branch.name,
-                                ],
-                            ),
+                            ...branchOptions.map((branch): [string, string] => [
+                                String(branch.id),
+                                branch.name,
+                            ]),
                         ]}
                     />
                     <Select
@@ -490,16 +497,18 @@ export default function Index({
                         }
                         options={[
                             ['', 'All brands'],
-                            ...brandOptions.map(
-                                (brand): [string, string] => [
-                                    String(brand.id),
-                                    brand.name,
-                                ],
-                            ),
+                            ...brandOptions.map((brand): [string, string] => [
+                                String(brand.id),
+                                brand.name,
+                            ]),
                         ]}
                     />
                     {hasActiveFilters && (
-                        <Button variant="ghost" size="sm" onClick={resetFilters}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={resetFilters}
+                        >
                             <RotateCcw className="size-4" /> Reset filters
                         </Button>
                     )}
@@ -570,9 +579,7 @@ export default function Index({
                                             )}
                                             <span className="block text-xs text-slate-400">
                                                 reported{' '}
-                                                {formatDate(
-                                                    report.report_date,
-                                                )}
+                                                {formatDate(report.report_date)}
                                             </span>
                                         </ListCell>
                                         <ListCell>
@@ -652,7 +659,9 @@ export default function Index({
                                                         size="sm"
                                                         className="h-8"
                                                         onClick={() => {
-                                                            setResolving(report);
+                                                            setResolving(
+                                                                report,
+                                                            );
                                                             setActionTaken('');
                                                         }}
                                                     >
@@ -818,7 +827,6 @@ export default function Index({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-
         </main>
     );
 }

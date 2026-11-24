@@ -26,7 +26,9 @@ export function UserInfo({
                 </AvatarFallback>
             </Avatar>
             <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate font-semibold text-slate-800">{user.name}</span>
+                <span className="truncate font-semibold text-slate-800">
+                    {user.name}
+                </span>
                 {showRole && roleLabel && (
                     <span className="truncate text-xs text-slate-400">
                         {roleLabel}

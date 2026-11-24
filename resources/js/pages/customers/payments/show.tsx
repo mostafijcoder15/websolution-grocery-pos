@@ -109,8 +109,14 @@ export default function Show({
                         <Printer className="size-4" /> Print
                     </Button>
                     {canPay && !reversed && (
-                        <Button size="sm" className="h-9 bg-emerald-600 text-white hover:bg-emerald-700" asChild>
-                            <Link href={`/customers/${customer.id}/payments/create`}>
+                        <Button
+                            size="sm"
+                            className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                            asChild
+                        >
+                            <Link
+                                href={`/customers/${customer.id}/payments/create`}
+                            >
                                 <Wallet className="size-4" /> Collect Again
                             </Link>
                         </Button>
@@ -138,19 +144,21 @@ export default function Show({
                     <CardHeader>
                         <CardTitle>Payment</CardTitle>
                         <CardDescription>
-                            {formatDateTime(payment.paid_at ?? payment.created_at)}
+                            {formatDateTime(
+                                payment.paid_at ?? payment.created_at,
+                            )}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="grid gap-4">
-                        <InfoItem label="Amount" value={money(payment.amount)} />
+                        <InfoItem
+                            label="Amount"
+                            value={money(payment.amount)}
+                        />
                         <InfoItem
                             label="Method"
                             value={payment.payment_method ?? null}
                         />
-                        <InfoItem
-                            label="Branch"
-                            value={payment.branch?.name}
-                        />
+                        <InfoItem label="Branch" value={payment.branch?.name} />
                         <InfoItem
                             label="Received By"
                             value={payment.paid_by?.name}
@@ -185,10 +193,7 @@ export default function Show({
                             label="Current Due"
                             value={money(customer.current_balance)}
                         />
-                        <InfoItem
-                            label="Group"
-                            value={customer.group?.name}
-                        />
+                        <InfoItem label="Group" value={customer.group?.name} />
                     </CardContent>
                 </Card>
             </div>
@@ -197,29 +202,38 @@ export default function Show({
                 <CardHeader>
                     <CardTitle>Sale Allocation</CardTitle>
                     <CardDescription>
-                        Oldest due sales are settled first. Unallocated remainder
-                        adjusts the opening balance.
+                        Oldest due sales are settled first. Unallocated
+                        remainder adjusts the opening balance.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     {allocations.length === 0 ? (
                         <p className="text-sm text-slate-500">
-                            No open sales — applied against the customer balance.
+                            No open sales — applied against the customer
+                            balance.
                         </p>
                     ) : (
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                        <th className="py-2 pr-3 font-medium">Invoice</th>
-                                        <th className="py-2 pr-3 text-right font-medium">Allocated</th>
-                                        <th className="py-2 pr-3 text-right font-medium">Sale Due Now</th>
+                                        <th className="py-2 pr-3 font-medium">
+                                            Invoice
+                                        </th>
+                                        <th className="py-2 pr-3 text-right font-medium">
+                                            Allocated
+                                        </th>
+                                        <th className="py-2 pr-3 text-right font-medium">
+                                            Sale Due Now
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {allocations.map((allocation) => {
                                         const sale = sales.find(
-                                            (entry) => entry.id === allocation.allocatable_id,
+                                            (entry) =>
+                                                entry.id ===
+                                                allocation.allocatable_id,
                                         );
                                         return (
                                             <tr
@@ -227,13 +241,16 @@ export default function Show({
                                                 className="border-b border-slate-50 last:border-0"
                                             >
                                                 <td className="py-2 pr-3 font-mono font-medium">
-                                                    {sale?.sale_no ?? `#${allocation.allocatable_id}`}
+                                                    {sale?.sale_no ??
+                                                        `#${allocation.allocatable_id}`}
                                                 </td>
                                                 <td className="py-2 pr-3 text-right font-mono text-emerald-700">
                                                     {money(allocation.amount)}
                                                 </td>
                                                 <td className="py-2 pr-3 text-right font-mono">
-                                                    {sale ? money(sale.due_amount) : '—'}
+                                                    {sale
+                                                        ? money(sale.due_amount)
+                                                        : '—'}
                                                 </td>
                                             </tr>
                                         );
@@ -269,7 +286,9 @@ export default function Show({
                                         </p>
                                     </div>
                                     <div className="text-right">
-                                        <p className="font-mono">{money(entry.amount)}</p>
+                                        <p className="font-mono">
+                                            {money(entry.amount)}
+                                        </p>
                                         <p className="font-mono text-xs text-slate-500">
                                             {money(entry.balance_before)} →{' '}
                                             {money(entry.balance_after)}
@@ -282,15 +301,18 @@ export default function Show({
                 </Card>
             )}
 
-            <Dialog open={showReverseDialog} onOpenChange={setShowReverseDialog}>
+            <Dialog
+                open={showReverseDialog}
+                onOpenChange={setShowReverseDialog}
+            >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>Reverse this payment?</DialogTitle>
                         <DialogDescription>
                             {money(payment.amount)} will be added back to the
                             customer due, sale allocations restored, and a
-                            reversing ledger entry posted. The receipt stays
-                            for audit.
+                            reversing ledger entry posted. The receipt stays for
+                            audit.
                         </DialogDescription>
                     </DialogHeader>
                     <Form

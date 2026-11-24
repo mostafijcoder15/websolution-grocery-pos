@@ -114,7 +114,11 @@ export type Product = {
     brand?: { id: number; name: string } | null;
     manufacturer?: { id: number; name: string } | null;
     unit?: { id: number; name: string; short_code: string | null } | null;
-    purchase_unit?: { id: number; name: string; short_code: string | null } | null;
+    purchase_unit?: {
+        id: number;
+        name: string;
+        short_code: string | null;
+    } | null;
     tax?: {
         id: number;
         name: string;

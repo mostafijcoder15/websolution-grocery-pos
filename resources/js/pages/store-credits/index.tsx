@@ -44,7 +44,9 @@ type Paginated<T> = {
 };
 
 function money(value: string | number | null | undefined): string {
-    return Number(value ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    return Number(value ?? 0).toLocaleString('en-US', {
+        maximumFractionDigits: 2,
+    });
 }
 
 function Select({
@@ -92,7 +94,16 @@ export default function Index({
     const [search, setSearch] = useState(filters.search ?? '');
 
     const apply = (patch: Record<string, string | undefined>) =>
-        router.get('/store-credits', { ...filters, search: search || undefined, ...patch, page: undefined }, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(
+            '/store-credits',
+            {
+                ...filters,
+                search: search || undefined,
+                ...patch,
+                page: undefined,
+            },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
 
     useEffect(() => {
         const timer = window.setTimeout(() => {
@@ -110,18 +121,24 @@ export default function Index({
                     <p className="text-xs font-semibold tracking-[0.16em] text-slate-400 uppercase">
                         Customer Engagement
                     </p>
-                    <h1 className="mt-1 text-2xl font-bold text-slate-900">Store Credits</h1>
+                    <h1 className="mt-1 text-2xl font-bold text-slate-900">
+                        Store Credits
+                    </h1>
                     <p className="mt-1 text-sm text-slate-500">
                         Customer wallet credits — separate from gift cards.
                     </p>
                 </div>
                 <div className="flex gap-2">
                     <Button variant="outline" size="sm" className="h-9" asChild>
-                        <Link href="/store-credits/report"><BarChart3 className="size-4" /> Report</Link>
+                        <Link href="/store-credits/report">
+                            <BarChart3 className="size-4" /> Report
+                        </Link>
                     </Button>
                     {canCreate && (
                         <Button size="sm" className="h-9" asChild>
-                            <Link href="/store-credits/create"><Plus className="size-4" /> Add Credit</Link>
+                            <Link href="/store-credits/create">
+                                <Plus className="size-4" /> Add Credit
+                            </Link>
                         </Button>
                     )}
                 </div>
@@ -133,9 +150,16 @@ export default function Index({
                     ['Outstanding Credit', money(summary.outstanding)],
                     ['Active Vouchers', String(summary.active)],
                 ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                        <span className="block text-xs text-slate-500">{label}</span>
-                        <span className="block text-lg font-bold text-slate-900">{value}</span>
+                    <div
+                        key={label}
+                        className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs"
+                    >
+                        <span className="block text-xs text-slate-500">
+                            {label}
+                        </span>
+                        <span className="block text-lg font-bold text-slate-900">
+                            {value}
+                        </span>
                     </div>
                 ))}
             </section>
@@ -150,7 +174,12 @@ export default function Index({
                         className="h-9 pl-9"
                     />
                     {search && (
-                        <button type="button" onClick={() => setSearch('')} className="absolute top-2 right-3 text-slate-400" aria-label="Clear search">
+                        <button
+                            type="button"
+                            onClick={() => setSearch('')}
+                            className="absolute top-2 right-3 text-slate-400"
+                            aria-label="Clear search"
+                        >
                             <X className="size-4" />
                         </button>
                     )}
@@ -159,13 +188,22 @@ export default function Index({
                     ariaLabel="Status filter"
                     value={filters.status ?? ''}
                     onChange={(value) => apply({ status: value || undefined })}
-                    options={[['', 'All status'], ...statuses.map((s): [string, string] => [s, s])]}
+                    options={[
+                        ['', 'All status'],
+                        ...statuses.map((s): [string, string] => [s, s]),
+                    ]}
                 />
                 <Select
                     ariaLabel="Branch filter"
                     value={filters.branch ?? ''}
                     onChange={(value) => apply({ branch: value || undefined })}
-                    options={[['', 'All branches'], ...branchOptions.map((o): [string, string] => [String(o.id), o.name])]}
+                    options={[
+                        ['', 'All branches'],
+                        ...branchOptions.map((o): [string, string] => [
+                            String(o.id),
+                            o.name,
+                        ]),
+                    ]}
                 />
             </section>
 
@@ -183,19 +221,31 @@ export default function Index({
                         {credits.data.map((row) => (
                             <ListRow key={row.id}>
                                 <ListCell>
-                                    <Link href={`/store-credits/${row.id}`} className="font-mono font-semibold text-[#1e3a5f] hover:underline">
+                                    <Link
+                                        href={`/store-credits/${row.id}`}
+                                        className="font-mono font-semibold text-[#1e3a5f] hover:underline"
+                                    >
                                         {row.code}
                                     </Link>
                                 </ListCell>
                                 <ListCell>
                                     {row.customer ? (
-                                        <Link href={`/store-credits/wallet/${row.customer.id}`} className="hover:underline">
+                                        <Link
+                                            href={`/store-credits/wallet/${row.customer.id}`}
+                                            className="hover:underline"
+                                        >
                                             {row.customer.name}
                                         </Link>
-                                    ) : '—'}
+                                    ) : (
+                                        '—'
+                                    )}
                                 </ListCell>
                                 <ListCell>{money(row.initial_amount)}</ListCell>
-                                <ListCell><span className="font-semibold">{money(row.current_amount)}</span></ListCell>
+                                <ListCell>
+                                    <span className="font-semibold">
+                                        {money(row.current_amount)}
+                                    </span>
+                                </ListCell>
                                 <ListCell>
                                     <StatusDot
                                         dotClassName={
@@ -222,16 +272,50 @@ export default function Index({
                     </ListBody>
                 </ListTable>
                 {credits.data.length === 0 && (
-                    <EmptyState icon={CreditCard} title="No store credits found" description="Issue store credit to a customer to get started." />
+                    <EmptyState
+                        icon={CreditCard}
+                        title="No store credits found"
+                        description="Issue store credit to a customer to get started."
+                    />
                 )}
                 <ListFooter>
-                    <span className="text-xs text-slate-500">Total {credits.total.toLocaleString()}</span>
+                    <span className="text-xs text-slate-500">
+                        Total {credits.total.toLocaleString()}
+                    </span>
                     <span className="flex gap-2">
-                        <Button variant="outline" size="icon" disabled={!credits.prev_page_url} asChild={!!credits.prev_page_url}>
-                            {credits.prev_page_url ? <Link href={credits.prev_page_url} preserveScroll><ChevronLeft className="size-4" /></Link> : <ChevronLeft className="size-4" />}
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            disabled={!credits.prev_page_url}
+                            asChild={!!credits.prev_page_url}
+                        >
+                            {credits.prev_page_url ? (
+                                <Link
+                                    href={credits.prev_page_url}
+                                    preserveScroll
+                                >
+                                    <ChevronLeft className="size-4" />
+                                </Link>
+                            ) : (
+                                <ChevronLeft className="size-4" />
+                            )}
                         </Button>
-                        <Button variant="outline" size="icon" disabled={!credits.next_page_url} asChild={!!credits.next_page_url}>
-                            {credits.next_page_url ? <Link href={credits.next_page_url} preserveScroll><ChevronRight className="size-4" /></Link> : <ChevronRight className="size-4" />}
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            disabled={!credits.next_page_url}
+                            asChild={!!credits.next_page_url}
+                        >
+                            {credits.next_page_url ? (
+                                <Link
+                                    href={credits.next_page_url}
+                                    preserveScroll
+                                >
+                                    <ChevronRight className="size-4" />
+                                </Link>
+                            ) : (
+                                <ChevronRight className="size-4" />
+                            )}
                         </Button>
                     </span>
                 </ListFooter>

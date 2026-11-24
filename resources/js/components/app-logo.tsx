@@ -1,7 +1,11 @@
 import AppLogoIcon from '@/components/app-logo-icon';
 import { cn } from '@/lib/utils';
 
-export default function AppLogo({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
+export default function AppLogo({
+    tone = 'light',
+}: {
+    tone?: 'light' | 'dark';
+}) {
     const isLight = tone === 'light';
 
     return (

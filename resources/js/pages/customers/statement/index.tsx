@@ -146,10 +146,7 @@ export default function Index({
                             defaultValue={filters.from ?? ''}
                             className="h-9"
                             onChange={(event) =>
-                                applyDates(
-                                    event.target.value,
-                                    filters.to ?? '',
-                                )
+                                applyDates(event.target.value, filters.to ?? '')
                             }
                         />
                     </div>
@@ -249,7 +246,8 @@ export default function Index({
                                             {entries.current_page > 1 ? (
                                                 <Link
                                                     href={pageHref(
-                                                        entries.current_page - 1,
+                                                        entries.current_page -
+                                                            1,
                                                     )}
                                                     preserveScroll
                                                 >
@@ -275,7 +273,8 @@ export default function Index({
                                             entries.last_page ? (
                                                 <Link
                                                     href={pageHref(
-                                                        entries.current_page + 1,
+                                                        entries.current_page +
+                                                            1,
                                                     )}
                                                     preserveScroll
                                                 >
@@ -321,8 +320,8 @@ export default function Index({
                                                 {sale.sale_no}
                                             </p>
                                             <p className="text-xs text-slate-500">
-                                                Total {money(sale.total)} ·
-                                                paid {money(sale.paid_amount)}
+                                                Total {money(sale.total)} · paid{' '}
+                                                {money(sale.paid_amount)}
                                             </p>
                                         </div>
                                         <p className="font-mono font-medium text-red-600">

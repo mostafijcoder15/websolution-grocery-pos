@@ -220,7 +220,11 @@ export default function Show({
                             label="Product"
                             value={report.product?.name}
                         />
-                        <InfoItem label="SKU" value={report.product?.sku} mono />
+                        <InfoItem
+                            label="SKU"
+                            value={report.product?.sku}
+                            mono
+                        />
                         <InfoItem
                             label="Code"
                             value={report.product?.code}
@@ -309,17 +313,16 @@ export default function Show({
                             label="Warehouse"
                             value={report.warehouse?.name}
                         />
-                        <InfoItem
-                            label="Branch"
-                            value={report.branch?.name}
-                        />
+                        <InfoItem label="Branch" value={report.branch?.name} />
                         <InfoItem
                             label="On Hand"
                             value={live ? qty(live.quantity) : undefined}
                         />
                         <InfoItem
                             label="Reserved"
-                            value={live ? qty(live.reserved_quantity) : undefined}
+                            value={
+                                live ? qty(live.reserved_quantity) : undefined
+                            }
                         />
                         <InfoItem
                             label="Available"
@@ -348,10 +351,7 @@ export default function Show({
                             label="Expiry"
                             value={formatDate(report.batch?.expiry_date)}
                         />
-                        <InfoItem
-                            label="Expiry Status"
-                            value={expiry?.label}
-                        />
+                        <InfoItem label="Expiry Status" value={expiry?.label} />
                         <InfoItem label="Detail" value={expiry?.text} />
                         <InfoItem
                             label="Supplier"

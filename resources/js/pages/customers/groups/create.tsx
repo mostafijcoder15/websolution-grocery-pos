@@ -11,7 +11,10 @@ export default function Create({
 }) {
     return (
         <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col p-4 sm:p-6">
-            <CustomerGroupForm companies={companies} companyName={companyName} />
+            <CustomerGroupForm
+                companies={companies}
+                companyName={companyName}
+            />
         </main>
     );
 }

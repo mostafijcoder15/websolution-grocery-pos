@@ -936,13 +936,14 @@ function PosTill({
 
                 {/* Location + price mode */}
                 <span className="hidden items-center gap-2 md:flex">
-
                     <span className="relative">
                         <Building2 className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-sky-300/90" />
                         <select
                             value={branchId}
-                            onChange={(e) => setBranchId(Number(e.target.value))}
-                            className="h-10 max-w-32 cursor-pointer appearance-none truncate lg:max-w-40 rounded-lg border border-white/15 bg-white/[0.06] pr-8 pl-9 text-xs font-semibold text-white/90 transition-colors outline-none hover:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-sky-400/50 [&>option]:text-slate-900"
+                            onChange={(e) =>
+                                setBranchId(Number(e.target.value))
+                            }
+                            className="h-10 max-w-32 cursor-pointer appearance-none truncate rounded-lg border border-white/15 bg-white/[0.06] pr-8 pl-9 text-xs font-semibold text-white/90 transition-colors outline-none hover:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-sky-400/50 lg:max-w-40 [&>option]:text-slate-900"
                             aria-label="Branch"
                         >
                             {branchOptions.map((b) => (
@@ -957,8 +958,10 @@ function PosTill({
                         <Warehouse className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-sky-300/90" />
                         <select
                             value={warehouseId}
-                            onChange={(e) => setWarehouseId(Number(e.target.value))}
-                            className="h-10 max-w-32 cursor-pointer appearance-none truncate lg:max-w-40 rounded-lg border border-white/15 bg-white/[0.06] pr-8 pl-9 text-xs font-semibold text-white/90 transition-colors outline-none hover:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-sky-400/50 [&>option]:text-slate-900"
+                            onChange={(e) =>
+                                setWarehouseId(Number(e.target.value))
+                            }
+                            className="h-10 max-w-32 cursor-pointer appearance-none truncate rounded-lg border border-white/15 bg-white/[0.06] pr-8 pl-9 text-xs font-semibold text-white/90 transition-colors outline-none hover:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-sky-400/50 lg:max-w-40 [&>option]:text-slate-900"
                             aria-label="Warehouse"
                         >
                             {warehouseOptions.map((w) => (
@@ -1558,16 +1561,20 @@ function PosTill({
                                 Coupon {quote.coupon_code} applied
                             </p>
                         )}
-                        {(groupPercent > 0 || (quote?.applied_discounts.length ?? 0) > 0) && (
+                        {(groupPercent > 0 ||
+                            (quote?.applied_discounts.length ?? 0) > 0) && (
                             <p className="mt-1 text-center text-[11px] font-semibold text-emerald-700">
                                 {groupPercent > 0 &&
                                     `Group −${groupPercent}% auto-applied`}
-                                {(quote?.applied_discounts ?? []).map((applied) => (
-                                    <span key={applied.id}>
-                                        {' · '}
-                                        {applied.name} −৳{money(applied.amount)}
-                                    </span>
-                                ))}
+                                {(quote?.applied_discounts ?? []).map(
+                                    (applied) => (
+                                        <span key={applied.id}>
+                                            {' · '}
+                                            {applied.name} −৳
+                                            {money(applied.amount)}
+                                        </span>
+                                    ),
+                                )}
                                 {' · Tax ৳'}
                                 {money(taxTotal)}
                             </p>
@@ -1611,7 +1618,10 @@ function PosTill({
                                 className="h-12 rounded-xl border border-[#060d17] bg-gradient-to-b from-[#24466a] via-[#1a3350] to-[#101f31] px-3 text-[13px] font-black tracking-wider text-white uppercase shadow-[0_2px_0_#060d17,0_6px_12px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.18)] hover:from-[#2a5078] hover:via-[#1e3a5b] hover:to-[#122539] active:translate-y-0.5 active:shadow-[0_1px_0_#060d17,inset_0_1px_0_rgba(255,255,255,0.18)]"
                                 title="Complete with exact cash"
                             >
-                                <Banknote className="size-4" strokeWidth={2.25} />
+                                <Banknote
+                                    className="size-4"
+                                    strokeWidth={2.25}
+                                />
                                 {submitting ? 'Processing…' : 'Cash'}
                             </Button>
                             <Button

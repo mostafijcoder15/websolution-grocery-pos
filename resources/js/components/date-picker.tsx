@@ -77,11 +77,11 @@ export function DatePicker({
     const onBlurRef = useRef(onBlur);
     onBlurRef.current = onBlur;
 
-// Read once per mount; flatpickr applies it when it builds the visible input.
-// `pr-9` is applied last on purpose: it clears the calendar icon, which is
-// always rendered, so no caller-supplied padding (e.g. a shared field class
-// that brings its own `px-3`) is allowed to win over it.
-const altInputClass = cn(visibleInputClass, inputClassName, 'pr-9');
+    // Read once per mount; flatpickr applies it when it builds the visible input.
+    // `pr-9` is applied last on purpose: it clears the calendar icon, which is
+    // always rendered, so no caller-supplied padding (e.g. a shared field class
+    // that brings its own `px-3`) is allowed to win over it.
+    const altInputClass = cn(visibleInputClass, inputClassName, 'pr-9');
 
     const isTime = mode === 'time';
 

@@ -95,7 +95,9 @@ export function CompanyLogo({
                 className,
             )}
         >
-            {initials || <Building2 className={size === 'lg' ? 'size-6' : 'size-5'} />}
+            {initials || (
+                <Building2 className={size === 'lg' ? 'size-6' : 'size-5'} />
+            )}
         </div>
     );
 }

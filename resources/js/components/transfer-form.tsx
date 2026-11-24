@@ -92,7 +92,10 @@ function num(value: string): number {
 
 async function fetchJson(url: string): Promise<never> {
     const response = await fetch(url, {
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        headers: {
+            Accept: 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
     });
     if (!response.ok) throw new Error('lookup failed');
     return (await response.json()) as never;
@@ -130,7 +133,10 @@ function ProductSearch({
 
     useEffect(() => {
         const onPointerDown = (event: MouseEvent): void => {
-            if (boxRef.current && !boxRef.current.contains(event.target as Node)) {
+            if (
+                boxRef.current &&
+                !boxRef.current.contains(event.target as Node)
+            ) {
                 setOpen(false);
             }
         };
@@ -150,7 +156,9 @@ function ProductSearch({
         timer.current = window.setTimeout(() => {
             const params = new URLSearchParams({ q: needle.trim() });
             if (warehouseId) params.set('warehouse_id', warehouseId);
-            fetchJson(`/inventory/transfers/products/search?${params.toString()}`)
+            fetchJson(
+                `/inventory/transfers/products/search?${params.toString()}`,
+            )
                 .then((json) => {
                     setResults(
                         (json as { data: TransferSearchResult[] }).data ?? [],
@@ -255,9 +263,13 @@ export default function TransferForm({
     warehouseOptions: TransferWarehouse[];
     productOptions: TransferableProduct[];
 }) {
-    const [fromWarehouseId, setFromWarehouseId] = useState(initialWarehouse.from);
+    const [fromWarehouseId, setFromWarehouseId] = useState(
+        initialWarehouse.from,
+    );
     const [toWarehouseId, setToWarehouseId] = useState(initialWarehouse.to);
-    const [transferDate, setTransferDate] = useState(initialTransfer.transfer_date);
+    const [transferDate, setTransferDate] = useState(
+        initialTransfer.transfer_date,
+    );
     const [expectedDate, setExpectedDate] = useState(
         initialTransfer.expected_receive_date,
     );
@@ -282,7 +294,11 @@ export default function TransferForm({
     const removeRow = (key: number) =>
         setRows((prev) => prev.filter((row) => row.key !== key));
 
-    const loadBatches = (key: number, productId: string, warehouse: string): void => {
+    const loadBatches = (
+        key: number,
+        productId: string,
+        warehouse: string,
+    ): void => {
         if (!productId || !warehouse) return;
         updateRow(key, { batches_loading: true });
         fetchJson(
@@ -374,7 +390,8 @@ export default function TransferForm({
         rows.forEach((row) => {
             if (row.product_id && next) {
                 loadBatches(row.key, row.product_id, next);
-                if (!row.track_batch) refreshStock(row.key, row.product_id, next, '');
+                if (!row.track_batch)
+                    refreshStock(row.key, row.product_id, next, '');
             }
         });
     };
@@ -393,12 +410,14 @@ export default function TransferForm({
         const payload = {
             from_warehouse_id:
                 fromWarehouseId === '' ? null : Number(fromWarehouseId),
-            to_warehouse_id: toWarehouseId === '' ? null : Number(toWarehouseId),
+            to_warehouse_id:
+                toWarehouseId === '' ? null : Number(toWarehouseId),
             transfer_date: transferDate,
             expected_receive_date: expectedDate === '' ? null : expectedDate,
             note: note === '' ? null : note,
             items: rows.map((row) => ({
-                product_id: row.product_id === '' ? null : Number(row.product_id),
+                product_id:
+                    row.product_id === '' ? null : Number(row.product_id),
                 batch_id: row.batch_id === '' ? null : Number(row.batch_id),
                 quantity: row.quantity,
                 note: row.note === '' ? null : row.note,
@@ -417,8 +436,9 @@ export default function TransferForm({
                 }
                 setFormErrors(mapped);
                 toast.error(
-                    (Object.values(validationErrors)[0] as string | undefined) ??
-                        'Transfer could not be saved.',
+                    (Object.values(validationErrors)[0] as
+                        | string
+                        | undefined) ?? 'Transfer could not be saved.',
                 );
             },
             onFinish: () => setBusy(false),
@@ -426,7 +446,11 @@ export default function TransferForm({
         if (mode === 'create') {
             router.post('/inventory/transfers', payload, options);
         } else {
-            router.patch(`/inventory/transfers/${transferId}`, payload, options);
+            router.patch(
+                `/inventory/transfers/${transferId}`,
+                payload,
+                options,
+            );
         }
     };
 
@@ -582,7 +606,9 @@ export default function TransferForm({
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
-                                <th className="w-10 px-3 py-2.5 font-semibold">#</th>
+                                <th className="w-10 px-3 py-2.5 font-semibold">
+                                    #
+                                </th>
                                 <th className="min-w-52 px-3 py-2.5 font-semibold">
                                     Product
                                 </th>
@@ -644,9 +670,7 @@ export default function TransferForm({
                                                         onChange={(event) => {
                                                             const found =
                                                                 productOptions.find(
-                                                                    (
-                                                                        option,
-                                                                    ) =>
+                                                                    (option) =>
                                                                         String(
                                                                             option.id,
                                                                         ) ===
@@ -665,10 +689,8 @@ export default function TransferForm({
                                                                         unit: null,
                                                                         unit_id:
                                                                             null,
-                                                                        track_batch:
-                                                                            false,
-                                                                        has_expiry:
-                                                                            false,
+                                                                        track_batch: false,
+                                                                        has_expiry: false,
                                                                         barcodes:
                                                                             [],
                                                                         available:
@@ -694,7 +716,9 @@ export default function TransferForm({
                                                                         option.id,
                                                                     )}
                                                                 >
-                                                                    {option.name}{' '}
+                                                                    {
+                                                                        option.name
+                                                                    }{' '}
                                                                     (
                                                                     {
                                                                         option.code
@@ -753,8 +777,8 @@ export default function TransferForm({
                                                         : row.product_id
                                                           ? row.batch_options
                                                                 .length > 0
-                                                            ? 'Select batch'
-                                                            : 'No batch (product total)'
+                                                              ? 'Select batch'
+                                                              : 'No batch (product total)'
                                                           : 'Select a product first'}
                                                 </option>
                                                 {row.batch_options.map(
@@ -929,7 +953,9 @@ export function TransferFormHeader({
                     <p className="text-[11px] font-semibold tracking-[0.16em] text-slate-400 uppercase">
                         Inventory · Transfers
                     </p>
-                    <h1 className="text-xl font-bold text-slate-900">{title}</h1>
+                    <h1 className="text-xl font-bold text-slate-900">
+                        {title}
+                    </h1>
                     <p className="text-sm text-slate-500">{subtitle}</p>
                 </div>
             </div>

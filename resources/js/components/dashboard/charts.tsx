@@ -40,7 +40,9 @@ export function ChartCard({
                         {title}
                     </h3>
                     {description && (
-                        <p className="truncate text-[13px] text-slate-500">{description}</p>
+                        <p className="truncate text-[13px] text-slate-500">
+                            {description}
+                        </p>
                     )}
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
@@ -71,7 +73,9 @@ export function ChartCard({
 export function ChartEmpty({ message }: { message: string }) {
     return (
         <div className="flex h-48 flex-col items-center justify-center gap-1 text-center">
-            <p className="text-sm font-semibold text-slate-500">No data available</p>
+            <p className="text-sm font-semibold text-slate-500">
+                No data available
+            </p>
             <p className="text-[13px] text-slate-400">{message}</p>
         </div>
     );
@@ -144,20 +148,40 @@ export function LineAreaChart({
         const rawMax = all.length > 0 ? Math.max(...all, 0) : 0;
         const max = rawMax <= 0 ? 1 : rawMax * 1.15;
         const n = Math.max(labels.length, 1);
-        const x = (i: number) => (n === 1 ? innerWidth / 2 : padding.left + (i / (n - 1)) * innerWidth);
-        const y = (v: number) => padding.top + innerHeight - (v / max) * innerHeight;
-        const pts = series.map((s) => s.values.map((v, i) => ({ x: x(i), y: y(v), v })));
+        const x = (i: number) =>
+            n === 1
+                ? innerWidth / 2
+                : padding.left + (i / (n - 1)) * innerWidth;
+        const y = (v: number) =>
+            padding.top + innerHeight - (v / max) * innerHeight;
+        const pts = series.map((s) =>
+            s.values.map((v, i) => ({ x: x(i), y: y(v), v })),
+        );
         const tickValues = [0, max * 0.5, max].map((v) => Math.round(v));
         return { points: pts, maxValue: max, ticks: tickValues };
-    }, [series, labels.length, innerWidth, innerHeight, padding.left, padding.top]);
+    }, [
+        series,
+        labels.length,
+        innerWidth,
+        innerHeight,
+        padding.left,
+        padding.top,
+    ]);
 
     const hasData = series.some((s) => s.values.some((v) => v > 0));
     if (!hasData) {
-        return <ChartEmpty message="No sales data available for this period." />;
+        return (
+            <ChartEmpty message="No sales data available for this period." />
+        );
     }
 
     const linePath = (pts: { x: number; y: number }[]) =>
-        pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        pts
+            .map(
+                (p, i) =>
+                    `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`,
+            )
+            .join(' ');
 
     const areaPath = (pts: { x: number; y: number }[]) => {
         if (pts.length === 0) {
@@ -193,7 +217,10 @@ export function LineAreaChart({
                 role="img"
             >
                 {ticks.map((tick) => {
-                    const y = padding.top + innerHeight - (tick / (Math.max(...ticks, 1) || 1)) * innerHeight;
+                    const y =
+                        padding.top +
+                        innerHeight -
+                        (tick / (Math.max(...ticks, 1) || 1)) * innerHeight;
                     return (
                         <g key={tick}>
                             <line
@@ -204,14 +231,27 @@ export function LineAreaChart({
                                 stroke="#e2e8f0"
                                 strokeDasharray="3 3"
                             />
-                            <text x={padding.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#94a3b8">
-                                {tick >= 1000 ? `${Math.round(tick / 1000)}k` : tick}
+                            <text
+                                x={padding.left - 8}
+                                y={y + 4}
+                                textAnchor="end"
+                                fontSize="10"
+                                fill="#94a3b8"
+                            >
+                                {tick >= 1000
+                                    ? `${Math.round(tick / 1000)}k`
+                                    : tick}
                             </text>
                         </g>
                     );
                 })}
                 {series.map((s, si) => (
-                    <path key={`area-${s.key}`} d={areaPath(points[si])} fill={s.color} opacity={0.08} />
+                    <path
+                        key={`area-${s.key}`}
+                        d={areaPath(points[si])}
+                        fill={s.color}
+                        opacity={0.08}
+                    />
                 ))}
                 {series.map((s, si) => (
                     <path
@@ -225,7 +265,15 @@ export function LineAreaChart({
                     />
                 ))}
                 {hovered?.map((p, si) => (
-                    <circle key={si} cx={p.x} cy={p.y} r={4} fill="#fff" stroke={series[si].color} strokeWidth={2.5} />
+                    <circle
+                        key={si}
+                        cx={p.x}
+                        cy={p.y}
+                        r={4}
+                        fill="#fff"
+                        stroke={series[si].color}
+                        strokeWidth={2.5}
+                    />
                 ))}
                 {labels.map((label, i) =>
                     i % Math.ceil(labels.length / 8) === 0 ? (
@@ -248,9 +296,18 @@ export function LineAreaChart({
                         {tooltipTitle ? tooltipTitle(hover) : labels[hover]}
                     </p>
                     {series.map((s, si) => (
-                        <p key={s.key} className="flex items-center gap-1.5 text-xs text-slate-600">
-                            <span className="size-2 rounded-sm" style={{ backgroundColor: s.color }} />
-                            {s.label}: <span className="font-bold">{formatCompact(hovered[si].v)}</span>
+                        <p
+                            key={s.key}
+                            className="flex items-center gap-1.5 text-xs text-slate-600"
+                        >
+                            <span
+                                className="size-2 rounded-sm"
+                                style={{ backgroundColor: s.color }}
+                            />
+                            {s.label}:{' '}
+                            <span className="font-bold">
+                                {formatCompact(hovered[si].v)}
+                            </span>
                         </p>
                     ))}
                 </div>
@@ -283,7 +340,10 @@ export function GroupedBarChart({
         const all = series.flatMap((s) => s.values);
         const rawMax = all.length > 0 ? Math.max(...all, 0) : 0;
         const max = rawMax <= 0 ? 1 : rawMax * 1.15;
-        return { maxValue: max, ticks: [0, max * 0.5, max].map((v) => Math.round(v)) };
+        return {
+            maxValue: max,
+            ticks: [0, max * 0.5, max].map((v) => Math.round(v)),
+        };
     }, [series]);
 
     const hasData = series.some((s) => s.values.some((v) => v > 0));
@@ -293,13 +353,23 @@ export function GroupedBarChart({
 
     const n = labels.length;
     const groupWidth = innerWidth / Math.max(n, 1);
-    const barWidth = Math.min(22, (groupWidth - 12) / Math.max(series.length, 1));
+    const barWidth = Math.min(
+        22,
+        (groupWidth - 12) / Math.max(series.length, 1),
+    );
 
     return (
         <div className="relative w-full">
-            <svg viewBox={`0 0 ${width} ${height}`} className="block w-full" role="img">
+            <svg
+                viewBox={`0 0 ${width} ${height}`}
+                className="block w-full"
+                role="img"
+            >
                 {ticks.map((tick) => {
-                    const y = padding.top + innerHeight - (tick / (Math.max(...ticks, 1) || 1)) * innerHeight;
+                    const y =
+                        padding.top +
+                        innerHeight -
+                        (tick / (Math.max(...ticks, 1) || 1)) * innerHeight;
                     return (
                         <g key={tick}>
                             <line
@@ -310,8 +380,16 @@ export function GroupedBarChart({
                                 stroke="#e2e8f0"
                                 strokeDasharray="3 3"
                             />
-                            <text x={padding.left - 8} y={y + 4} textAnchor="end" fontSize="10" fill="#94a3b8">
-                                {tick >= 1000 ? `${Math.round(tick / 1000)}k` : tick}
+                            <text
+                                x={padding.left - 8}
+                                y={y + 4}
+                                textAnchor="end"
+                                fontSize="10"
+                                fill="#94a3b8"
+                            >
+                                {tick >= 1000
+                                    ? `${Math.round(tick / 1000)}k`
+                                    : tick}
                             </text>
                         </g>
                     );
@@ -336,7 +414,10 @@ export function GroupedBarChart({
                                 const v = s.values[i] ?? 0;
                                 const h = (v / maxValue) * innerHeight;
                                 const totalBars = series.length * barWidth;
-                                const x = groupX + (groupWidth - totalBars) / 2 + si * barWidth;
+                                const x =
+                                    groupX +
+                                    (groupWidth - totalBars) / 2 +
+                                    si * barWidth;
                                 return (
                                     <rect
                                         key={s.key}
@@ -346,7 +427,11 @@ export function GroupedBarChart({
                                         height={Math.max(h, v > 0 ? 2 : 0)}
                                         rx={2.5}
                                         fill={s.color}
-                                        opacity={hover === null || hover === i ? 1 : 0.45}
+                                        opacity={
+                                            hover === null || hover === i
+                                                ? 1
+                                                : 0.45
+                                        }
                                     />
                                 );
                             })}
@@ -365,11 +450,22 @@ export function GroupedBarChart({
             </svg>
             {hover !== null && (
                 <div className="pointer-events-none absolute top-0 left-1/2 z-10 -translate-x-1/2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg">
-                    <p className="text-xs font-bold text-slate-900">{labels[hover]}</p>
+                    <p className="text-xs font-bold text-slate-900">
+                        {labels[hover]}
+                    </p>
                     {series.map((s) => (
-                        <p key={s.key} className="flex items-center gap-1.5 text-xs text-slate-600">
-                            <span className="size-2 rounded-sm" style={{ backgroundColor: s.color }} />
-                            {s.label}: <span className="font-bold">{formatCompact(s.values[hover] ?? 0)}</span>
+                        <p
+                            key={s.key}
+                            className="flex items-center gap-1.5 text-xs text-slate-600"
+                        >
+                            <span
+                                className="size-2 rounded-sm"
+                                style={{ backgroundColor: s.color }}
+                            />
+                            {s.label}:{' '}
+                            <span className="font-bold">
+                                {formatCompact(s.values[hover] ?? 0)}
+                            </span>
                         </p>
                     ))}
                 </div>
@@ -398,11 +494,30 @@ export function MiniSparkline({
         return <div style={{ width, height }} />;
     }
     const stepX = width / (values.length - 1);
-    const pts = values.map((v, i) => `${(i * stepX).toFixed(1)},${(height - 3 - (v / max) * (height - 6)).toFixed(1)}`);
+    const pts = values.map(
+        (v, i) =>
+            `${(i * stepX).toFixed(1)},${(height - 3 - (v / max) * (height - 6)).toFixed(1)}`,
+    );
     return (
         <svg width={width} height={height} className="block" aria-hidden>
-            <polyline points={pts.join(' ')} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx={width} cy={height - 3 - (values[values.length - 1] / max) * (height - 6)} r={2.5} fill={color} />
+            <polyline
+                points={pts.join(' ')}
+                fill="none"
+                stroke={color}
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+            <circle
+                cx={width}
+                cy={
+                    height -
+                    3 -
+                    (values[values.length - 1] / max) * (height - 6)
+                }
+                r={2.5}
+                fill={color}
+            />
         </svg>
     );
 }

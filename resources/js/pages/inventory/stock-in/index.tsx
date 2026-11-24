@@ -130,8 +130,8 @@ export default function Index({
                         Stock In
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
-                        Direct receipts without purchase — opening stock,
-                        gifts, production and found goods.
+                        Direct receipts without purchase — opening stock, gifts,
+                        production and found goods.
                     </p>
                 </div>
                 {canCreate && (
@@ -194,12 +194,10 @@ export default function Index({
                     }
                     options={[
                         ['', 'All suppliers'],
-                        ...supplierOptions.map(
-                            (supplier): [string, string] => [
-                                String(supplier.id),
-                                supplier.name,
-                            ],
-                        ),
+                        ...supplierOptions.map((supplier): [string, string] => [
+                            String(supplier.id),
+                            supplier.name,
+                        ]),
                     ]}
                 />
                 <Select

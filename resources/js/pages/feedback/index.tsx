@@ -89,7 +89,10 @@ function Stars({ rating }: { rating: number | null }) {
     }
 
     return (
-        <span className="inline-flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
+        <span
+            className="inline-flex items-center gap-0.5"
+            aria-label={`${rating} out of 5 stars`}
+        >
             {[1, 2, 3, 4, 5].map((star) => (
                 <Star
                     key={star}
@@ -159,7 +162,14 @@ export default function Index({
     const apply = (patch: Record<string, string | undefined>) =>
         router.get(
             '/feedback',
-            { ...filters, search: search || undefined, from: from || undefined, to: to || undefined, ...patch, page: undefined },
+            {
+                ...filters,
+                search: search || undefined,
+                from: from || undefined,
+                to: to || undefined,
+                ...patch,
+                page: undefined,
+            },
             { preserveState: true, preserveScroll: true, replace: true },
         );
 
@@ -212,28 +222,46 @@ export default function Index({
                     ['Negative (1–2★)', String(summary.negative)],
                     ['Average Rating', `${money(summary.averageRating)} / 5`],
                 ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-                        <span className="block text-xs text-slate-500">{label}</span>
-                        <span className="block text-lg font-bold text-slate-900">{value}</span>
+                    <div
+                        key={label}
+                        className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs"
+                    >
+                        <span className="block text-xs text-slate-500">
+                            {label}
+                        </span>
+                        <span className="block text-lg font-bold text-slate-900">
+                            {value}
+                        </span>
                     </div>
                 ))}
             </section>
 
             <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-                <p className="text-sm font-semibold text-slate-900">Rating distribution</p>
+                <p className="text-sm font-semibold text-slate-900">
+                    Rating distribution
+                </p>
                 <div className="mt-3 grid gap-2">
                     {[5, 4, 3, 2, 1].map((star) => {
                         const count = Number(distribution[String(star)] ?? 0);
                         return (
-                            <div key={star} className="flex items-center gap-2 text-xs text-slate-600">
-                                <span className="w-8 shrink-0 font-semibold">{star} ★</span>
+                            <div
+                                key={star}
+                                className="flex items-center gap-2 text-xs text-slate-600"
+                            >
+                                <span className="w-8 shrink-0 font-semibold">
+                                    {star} ★
+                                </span>
                                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
                                     <div
                                         className="h-full rounded-full bg-amber-400"
-                                        style={{ width: `${(count / maxBucket) * 100}%` }}
+                                        style={{
+                                            width: `${(count / maxBucket) * 100}%`,
+                                        }}
                                     />
                                 </div>
-                                <span className="w-10 shrink-0 text-right">{count}</span>
+                                <span className="w-10 shrink-0 text-right">
+                                    {count}
+                                </span>
                             </div>
                         );
                     })}
@@ -264,28 +292,65 @@ export default function Index({
                     ariaLabel="Status filter"
                     value={filters.status ?? ''}
                     onChange={(value) => apply({ status: value || undefined })}
-                    options={[['', 'All status'], ...statuses.map((s): [string, string] => [s, s])]}
+                    options={[
+                        ['', 'All status'],
+                        ...statuses.map((s): [string, string] => [s, s]),
+                    ]}
                 />
                 <Select
                     ariaLabel="Rating filter"
                     value={filters.rating ?? ''}
                     onChange={(value) => apply({ rating: value || undefined })}
-                    options={[['', 'All ratings'], ['5', '5 stars'], ['4', '4 stars'], ['3', '3 stars'], ['2', '2 stars'], ['1', '1 star']]}
+                    options={[
+                        ['', 'All ratings'],
+                        ['5', '5 stars'],
+                        ['4', '4 stars'],
+                        ['3', '3 stars'],
+                        ['2', '2 stars'],
+                        ['1', '1 star'],
+                    ]}
                 />
                 <Select
                     ariaLabel="Type filter"
                     value={filters.type ?? ''}
                     onChange={(value) => apply({ type: value || undefined })}
-                    options={[['', 'All types'], ...types.map((t): [string, string] => [t, t])]}
+                    options={[
+                        ['', 'All types'],
+                        ...types.map((t): [string, string] => [t, t]),
+                    ]}
                 />
                 <Select
                     ariaLabel="Branch filter"
                     value={filters.branch ?? ''}
                     onChange={(value) => apply({ branch: value || undefined })}
-                    options={[['', 'All branches'], ...branchOptions.map((o): [string, string] => [String(o.id), o.name])]}
+                    options={[
+                        ['', 'All branches'],
+                        ...branchOptions.map((o): [string, string] => [
+                            String(o.id),
+                            o.name,
+                        ]),
+                    ]}
                 />
-                <DatePicker id="from" value={from} onChange={(value) => { setFrom(value); }} onBlur={() => apply({})} placeholder="From date" className="w-40" />
-                <DatePicker id="to" value={to} onChange={(value) => { setTo(value); }} onBlur={() => apply({})} placeholder="To date" className="w-40" />
+                <DatePicker
+                    id="from"
+                    value={from}
+                    onChange={(value) => {
+                        setFrom(value);
+                    }}
+                    onBlur={() => apply({})}
+                    placeholder="From date"
+                    className="w-40"
+                />
+                <DatePicker
+                    id="to"
+                    value={to}
+                    onChange={(value) => {
+                        setTo(value);
+                    }}
+                    onBlur={() => apply({})}
+                    placeholder="To date"
+                    className="w-40"
+                />
             </section>
 
             <ListCard>
@@ -301,36 +366,91 @@ export default function Index({
                         {feedback.data.map((row) => (
                             <ListRow key={row.id}>
                                 <ListCell>
-                                    <Link href={`/feedback/${row.id}`} className="font-semibold text-[#1e3a5f] hover:underline">
-                                        {row.subject || row.feedback_type || 'Feedback'}
+                                    <Link
+                                        href={`/feedback/${row.id}`}
+                                        className="font-semibold text-[#1e3a5f] hover:underline"
+                                    >
+                                        {row.subject ||
+                                            row.feedback_type ||
+                                            'Feedback'}
                                     </Link>
                                     <p className="mt-0.5 line-clamp-1 max-w-md text-xs text-slate-500">
                                         {row.message || row.comment || '—'}
                                     </p>
                                     <p className="text-[11px] text-slate-400">
-                                        {row.sale ? `Invoice ${row.sale.sale_no} · ` : ''}
-                                        {new Date(row.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                        {row.sale
+                                            ? `Invoice ${row.sale.sale_no} · `
+                                            : ''}
+                                        {new Date(
+                                            row.created_at,
+                                        ).toLocaleDateString('en-GB', {
+                                            day: 'numeric',
+                                            month: 'short',
+                                            year: 'numeric',
+                                        })}
                                     </p>
                                 </ListCell>
-                                <ListCell><Stars rating={row.rating} /></ListCell>
-                                <ListCell>{row.customer ? `${row.customer.name} (${row.customer.phone ?? '—'})` : 'Walk-in'}</ListCell>
+                                <ListCell>
+                                    <Stars rating={row.rating} />
+                                </ListCell>
+                                <ListCell>
+                                    {row.customer
+                                        ? `${row.customer.name} (${row.customer.phone ?? '—'})`
+                                        : 'Walk-in'}
+                                </ListCell>
                                 <ListCell>{row.branch?.name ?? '—'}</ListCell>
-                                <ListCell><Status value={row.status} /></ListCell>
+                                <ListCell>
+                                    <Status value={row.status} />
+                                </ListCell>
                             </ListRow>
                         ))}
                     </ListBody>
                 </ListTable>
                 {feedback.data.length === 0 && (
-                    <EmptyState icon={MessageSquare} title="No feedback found" description="Try adjusting the filters or record new customer feedback." />
+                    <EmptyState
+                        icon={MessageSquare}
+                        title="No feedback found"
+                        description="Try adjusting the filters or record new customer feedback."
+                    />
                 )}
                 <ListFooter>
-                    <span className="text-xs text-slate-500">Total {feedback.total.toLocaleString()}</span>
+                    <span className="text-xs text-slate-500">
+                        Total {feedback.total.toLocaleString()}
+                    </span>
                     <span className="flex gap-2">
-                        <Button variant="outline" size="icon" disabled={!feedback.prev_page_url} asChild={!!feedback.prev_page_url}>
-                            {feedback.prev_page_url ? <Link href={feedback.prev_page_url} preserveScroll><ChevronLeft className="size-4" /></Link> : <ChevronLeft className="size-4" />}
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            disabled={!feedback.prev_page_url}
+                            asChild={!!feedback.prev_page_url}
+                        >
+                            {feedback.prev_page_url ? (
+                                <Link
+                                    href={feedback.prev_page_url}
+                                    preserveScroll
+                                >
+                                    <ChevronLeft className="size-4" />
+                                </Link>
+                            ) : (
+                                <ChevronLeft className="size-4" />
+                            )}
                         </Button>
-                        <Button variant="outline" size="icon" disabled={!feedback.next_page_url} asChild={!!feedback.next_page_url}>
-                            {feedback.next_page_url ? <Link href={feedback.next_page_url} preserveScroll><ChevronRight className="size-4" /></Link> : <ChevronRight className="size-4" />}
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            disabled={!feedback.next_page_url}
+                            asChild={!!feedback.next_page_url}
+                        >
+                            {feedback.next_page_url ? (
+                                <Link
+                                    href={feedback.next_page_url}
+                                    preserveScroll
+                                >
+                                    <ChevronRight className="size-4" />
+                                </Link>
+                            ) : (
+                                <ChevronRight className="size-4" />
+                            )}
                         </Button>
                     </span>
                 </ListFooter>

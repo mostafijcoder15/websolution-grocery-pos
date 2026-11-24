@@ -522,15 +522,13 @@ export default function Show({
                                                 {String(
                                                     entry.received_date,
                                                 ).slice(0, 10)}{' '}
-                                                ·{' '}
-                                                {entry.warehouse?.name ?? '—'}
+                                                · {entry.warehouse?.name ?? '—'}
                                             </Link>
                                             <span className="text-xs text-slate-500">
                                                 {entry.status === 'completed'
                                                     ? 'Completed'
                                                     : 'In Progress'}{' '}
-                                                · {entry.items_count ?? 0}{' '}
-                                                lines
+                                                · {entry.items_count ?? 0} lines
                                                 {(entry.receivedBy?.name ??
                                                     entry.received_by?.name) &&
                                                     ` · ${entry.receivedBy?.name ?? entry.received_by?.name}`}

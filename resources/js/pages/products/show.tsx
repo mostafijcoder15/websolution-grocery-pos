@@ -244,9 +244,7 @@ export default function Show({
     const openBarcodeDialog = (barcode?: ProductBarcode): void => {
         setBarcodeCode(barcode?.code ?? '');
         setBarcodeType(barcode?.type ?? 'primary');
-        setBarcodeUnitId(
-            barcode?.unit_id ? String(barcode.unit_id) : '',
-        );
+        setBarcodeUnitId(barcode?.unit_id ? String(barcode.unit_id) : '');
         setBarcodePrimary(barcode?.is_primary ?? barcodes.length === 0);
         setBarcodeActive(barcode?.is_active ?? true);
         setBarcodeDialog({ barcode });
@@ -404,8 +402,15 @@ export default function Show({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
-                            <InfoItem label="Product Name" value={product.name} />
-                            <InfoItem label="Product Code" value={product.code} mono />
+                            <InfoItem
+                                label="Product Name"
+                                value={product.name}
+                            />
+                            <InfoItem
+                                label="Product Code"
+                                value={product.code}
+                                mono
+                            />
                             <InfoItem label="SKU" value={product.sku} mono />
                             <InfoItem label="Slug" value={product.slug} mono />
                             <InfoItem
@@ -702,11 +707,9 @@ export default function Show({
                                 label="Nutrition"
                                 value={
                                     product.nutrition_info &&
-                                    Object.keys(product.nutrition_info)
-                                        .length > 0
-                                        ? Object.entries(
-                                              product.nutrition_info,
-                                          )
+                                    Object.keys(product.nutrition_info).length >
+                                        0
+                                        ? Object.entries(product.nutrition_info)
                                               .map(
                                                   ([key, value]) =>
                                                       `${key}: ${value}`,
@@ -975,8 +978,7 @@ export default function Show({
                                                                             `/products/${product.id}/barcodes/${barcode.id}/primary`,
                                                                             {},
                                                                             {
-                                                                                preserveScroll:
-                                                                                    true,
+                                                                                preserveScroll: true,
                                                                                 onError:
                                                                                     reportError,
                                                                             },

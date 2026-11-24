@@ -212,12 +212,10 @@ export default function Index({
                     onChange={(value) => apply({ group: value || undefined })}
                     options={[
                         ['', 'All groups'],
-                        ...groupOptions.map(
-                            (option): [string, string] => [
-                                String(option.id),
-                                option.name,
-                            ],
-                        ),
+                        ...groupOptions.map((option): [string, string] => [
+                            String(option.id),
+                            option.name,
+                        ]),
                     ]}
                 />
                 <Select
@@ -226,12 +224,10 @@ export default function Index({
                     onChange={(value) => apply({ branch: value || undefined })}
                     options={[
                         ['', 'All branches'],
-                        ...branchOptions.map(
-                            (option): [string, string] => [
-                                String(option.id),
-                                option.name,
-                            ],
-                        ),
+                        ...branchOptions.map((option): [string, string] => [
+                            String(option.id),
+                            option.name,
+                        ]),
                     ]}
                 />
             </section>
@@ -273,7 +269,9 @@ export default function Index({
                                             {customer.name}
                                         </span>
                                         <span className="block text-xs text-slate-400">
-                                            {customer.phone ?? customer.email ?? ''}
+                                            {customer.phone ??
+                                                customer.email ??
+                                                ''}
                                         </span>
                                     </ListCell>
                                     <ListCell>

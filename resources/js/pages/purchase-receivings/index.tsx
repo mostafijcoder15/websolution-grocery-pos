@@ -35,7 +35,11 @@ function statusState(status: string): {
     label: string;
 } {
     return status === 'completed'
-        ? { dot: 'bg-emerald-500', text: 'text-emerald-700', label: 'Completed' }
+        ? {
+              dot: 'bg-emerald-500',
+              text: 'text-emerald-700',
+              label: 'Completed',
+          }
         : { dot: 'bg-amber-500', text: 'text-amber-700', label: 'In Progress' };
 }
 
@@ -156,12 +160,10 @@ export default function Index({
                     onChange={(value) => apply({ branch: value || undefined })}
                     options={[
                         ['', 'All branches'],
-                        ...branchOptions.map(
-                            (branch): [string, string] => [
-                                String(branch.id),
-                                branch.name,
-                            ],
-                        ),
+                        ...branchOptions.map((branch): [string, string] => [
+                            String(branch.id),
+                            branch.name,
+                        ]),
                     ]}
                 />
             </section>
@@ -190,57 +192,61 @@ export default function Index({
                                 </td>
                             </tr>
                         ) : (
-                            receivings.data.map((receiving: PurchaseReceiving) => {
-                                const state = statusState(receiving.status);
-                                return (
-                                    <ListRow key={receiving.id}>
-                                        <ListCell>
-                                            <span className="font-mono font-medium text-slate-900">
-                                                {receiving.purchase?.purchase_no ??
-                                                    `#${receiving.purchase_id}`}
-                                            </span>
-                                            <span className="block text-xs text-slate-400">
-                                                {receiving.branch?.name ?? ''}
-                                            </span>
-                                        </ListCell>
-                                        <ListCell>
-                                            {receiving.warehouse?.name ?? '—'}
-                                        </ListCell>
-                                        <ListCell>
-                                            {String(receiving.received_date).slice(
-                                                0,
-                                                10,
-                                            )}
-                                        </ListCell>
-                                        <ListCell>
-                                            {receiving.items_count ?? 0}
-                                        </ListCell>
-                                        <ListCell>
-                                            <StatusDot
-                                                dotClassName={state.dot}
-                                                textClassName={state.text}
-                                            >
-                                                {state.label}
-                                            </StatusDot>
-                                        </ListCell>
-                                        <ListCell className="text-right">
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                className="h-8"
-                                                asChild
-                                            >
-                                                <Link
-                                                    href={`/purchase-receivings/${receiving.id}`}
+                            receivings.data.map(
+                                (receiving: PurchaseReceiving) => {
+                                    const state = statusState(receiving.status);
+                                    return (
+                                        <ListRow key={receiving.id}>
+                                            <ListCell>
+                                                <span className="font-mono font-medium text-slate-900">
+                                                    {receiving.purchase
+                                                        ?.purchase_no ??
+                                                        `#${receiving.purchase_id}`}
+                                                </span>
+                                                <span className="block text-xs text-slate-400">
+                                                    {receiving.branch?.name ??
+                                                        ''}
+                                                </span>
+                                            </ListCell>
+                                            <ListCell>
+                                                {receiving.warehouse?.name ??
+                                                    '—'}
+                                            </ListCell>
+                                            <ListCell>
+                                                {String(
+                                                    receiving.received_date,
+                                                ).slice(0, 10)}
+                                            </ListCell>
+                                            <ListCell>
+                                                {receiving.items_count ?? 0}
+                                            </ListCell>
+                                            <ListCell>
+                                                <StatusDot
+                                                    dotClassName={state.dot}
+                                                    textClassName={state.text}
                                                 >
-                                                    <ExternalLink className="size-3.5" />{' '}
-                                                    View
-                                                </Link>
-                                            </Button>
-                                        </ListCell>
-                                    </ListRow>
-                                );
-                            })
+                                                    {state.label}
+                                                </StatusDot>
+                                            </ListCell>
+                                            <ListCell className="text-right">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8"
+                                                    asChild
+                                                >
+                                                    <Link
+                                                        href={`/purchase-receivings/${receiving.id}`}
+                                                    >
+                                                        <ExternalLink className="size-3.5" />{' '}
+                                                        View
+                                                    </Link>
+                                                </Button>
+                                            </ListCell>
+                                        </ListRow>
+                                    );
+                                },
+                            )
                         )}
                     </ListBody>
                 </ListTable>

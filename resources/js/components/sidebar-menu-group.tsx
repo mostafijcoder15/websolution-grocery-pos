@@ -1,7 +1,11 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 import {
     SidebarGroup,
     SidebarGroupLabel,
@@ -27,12 +31,20 @@ function useCloseMobileSidebar() {
     };
 }
 
-function ItemBadge({ label, active = false }: { label: string; active?: boolean }) {
+function ItemBadge({
+    label,
+    active = false,
+}: {
+    label: string;
+    active?: boolean;
+}) {
     return (
         <span
             className={cn(
                 'ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide group-data-[collapsible=icon]:hidden',
-                active ? 'bg-white/25 text-white!' : 'bg-white/15 text-white/80',
+                active
+                    ? 'bg-white/25 text-white!'
+                    : 'bg-white/15 text-white/80',
             )}
         >
             {label}
@@ -51,7 +63,11 @@ function SidebarLeafItem({ item }: { item: SidebarNavItem }) {
             <SidebarMenuButton
                 asChild
                 isActive={isActive}
-                tooltip={{ children: item.title, side: 'right', align: 'center' }}
+                tooltip={{
+                    children: item.title,
+                    side: 'right',
+                    align: 'center',
+                }}
                 className={cn(
                     'h-11 rounded-xl px-3 text-[15px] font-medium transition-all duration-150',
                     // Center icon when collapsed (icons-only mode)
@@ -71,7 +87,9 @@ function SidebarLeafItem({ item }: { item: SidebarNavItem }) {
                     <span className="truncate group-data-[collapsible=icon]:hidden">
                         {item.title}
                     </span>
-                    {item.badge && <ItemBadge label={item.badge} active={isActive} />}
+                    {item.badge && (
+                        <ItemBadge label={item.badge} active={isActive} />
+                    )}
                 </Link>
             </SidebarMenuButton>
         </SidebarMenuItem>
@@ -117,7 +135,11 @@ function SidebarParentItem({ item }: { item: SidebarNavItem }) {
                 <CollapsibleTrigger asChild>
                     <SidebarMenuButton
                         isActive={hasActiveChild}
-                        tooltip={{ children: item.title, side: 'right', align: 'center' }}
+                        tooltip={{
+                            children: item.title,
+                            side: 'right',
+                            align: 'center',
+                        }}
                         onClick={handleCollapsedClick}
                         className={cn(
                             'h-11 rounded-xl px-3 text-[15px] font-medium transition-all duration-150',
@@ -130,18 +152,23 @@ function SidebarParentItem({ item }: { item: SidebarNavItem }) {
                         <Icon
                             className={cn(
                                 'size-5 shrink-0 transition-colors',
-                                hasActiveChild ? 'text-white!' : 'text-white/75',
+                                hasActiveChild
+                                    ? 'text-white!'
+                                    : 'text-white/75',
                             )}
                         />
                         <span className="flex-1 truncate text-left group-data-[collapsible=icon]:hidden">
                             {item.title}
                         </span>
                         {item.badge ? (
-                            <ItemBadge label={item.badge} active={hasActiveChild} />
+                            <ItemBadge
+                                label={item.badge}
+                                active={hasActiveChild}
+                            />
                         ) : (
                             <ChevronRight
                                 className={cn(
-                                    'ml-auto size-4 shrink-0 text-white/60 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden',
+                                    'ml-auto size-4 shrink-0 text-white/60 transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90',
                                     hasActiveChild && 'text-white/70!',
                                 )}
                             />

@@ -10,7 +10,7 @@ import {
     Truck,
 } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -1046,7 +1046,6 @@ export function SupplierForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

@@ -7,7 +7,7 @@ import {
     TriangleAlert,
 } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -487,7 +487,6 @@ export function UnitForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

@@ -1,7 +1,7 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { ArrowLeft, LoaderCircle, TriangleAlert, Undo2 } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -62,10 +62,11 @@ export function PurchaseReturnForm({
     const [rows, setRows] = useState<ReturnRow[]>(
         items.map((item) => {
             const received = Number(item.received_quantity ?? 0);
-            const returned = (item.return_items ?? item.returnItems ?? []).reduce(
-                (sum, entry) => sum + Number(entry.quantity ?? 0),
-                0,
-            );
+            const returned = (
+                item.return_items ??
+                item.returnItems ??
+                []
+            ).reduce((sum, entry) => sum + Number(entry.quantity ?? 0), 0);
             return {
                 purchase_item_id: item.id,
                 product_id: item.product_id,
@@ -457,24 +458,27 @@ export function PurchaseReturnForm({
                                                                         batch.product_id ===
                                                                         row.product_id,
                                                                 )
-                                                                .map((batch) => (
-                                                                    <option
-                                                                        key={
-                                                                            batch.id
-                                                                        }
-                                                                        value={
-                                                                            batch.id
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            batch.batch_no
-                                                                        }{' '}
-                                                                        · avail{' '}
-                                                                        {
-                                                                            batch.remaining_qty
-                                                                        }
-                                                                    </option>
-                                                                ))}
+                                                                .map(
+                                                                    (batch) => (
+                                                                        <option
+                                                                            key={
+                                                                                batch.id
+                                                                            }
+                                                                            value={
+                                                                                batch.id
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                batch.batch_no
+                                                                            }{' '}
+                                                                            ·
+                                                                            avail{' '}
+                                                                            {
+                                                                                batch.remaining_qty
+                                                                            }
+                                                                        </option>
+                                                                    ),
+                                                                )}
                                                         </select>
                                                         <input
                                                             type="hidden"
@@ -596,7 +600,6 @@ export function PurchaseReturnForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

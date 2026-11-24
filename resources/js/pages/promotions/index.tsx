@@ -148,7 +148,8 @@ export default function Index({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [search]);
 
-    const hasFilters = Boolean(search) || Boolean(filters.status) || Boolean(filters.type);
+    const hasFilters =
+        Boolean(search) || Boolean(filters.status) || Boolean(filters.type);
 
     const confirmDelete = (): void => {
         if (!deleteTarget) {
@@ -272,7 +273,9 @@ export default function Index({
                 <select
                     aria-label="Filter status"
                     value={String(filters.status ?? '')}
-                    onChange={(event) => apply({ status: event.target.value || undefined })}
+                    onChange={(event) =>
+                        apply({ status: event.target.value || undefined })
+                    }
                     className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]"
                 >
                     <option value="">All status</option>
@@ -282,7 +285,9 @@ export default function Index({
                 <select
                     aria-label="Filter type"
                     value={String(filters.type ?? '')}
-                    onChange={(event) => apply({ type: event.target.value || undefined })}
+                    onChange={(event) =>
+                        apply({ type: event.target.value || undefined })
+                    }
                     className="h-9 rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]"
                 >
                     <option value="">All types</option>
@@ -421,7 +426,8 @@ export default function Index({
                                     : pageHref(promotions.current_page + 1)
                             }
                             disabled={
-                                promotions.current_page === promotions.last_page ||
+                                promotions.current_page ===
+                                    promotions.last_page ||
                                 promotions.last_page === 0
                             }
                             label="Next page"
@@ -516,7 +522,13 @@ function PromotionRow({
             <ListCell primary>
                 <span className="flex items-center gap-2.5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-[#1e3a5f]/10 text-[11px] font-bold text-[#1e3a5f]">
-                        {promotion.name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase()}
+                        {promotion.name
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((word) => word[0])
+                            .join('')
+                            .toUpperCase()}
                     </span>
                     <Link
                         href={`/promotions/${promotion.id}`}
@@ -536,10 +548,10 @@ function PromotionRow({
                     {promotion.type === 'percentage'
                         ? `${promotion.value}%`
                         : promotion.type === 'fixed'
-                            ? formatCurrency(promotion.value)
-                            : promotion.type === 'bxgy'
-                                ? `Buy ${promotion.buy_quantity ?? 0} Get ${promotion.get_quantity ?? 0}`
-                                : formatCurrency(promotion.value)}
+                          ? formatCurrency(promotion.value)
+                          : promotion.type === 'bxgy'
+                            ? `Buy ${promotion.buy_quantity ?? 0} Get ${promotion.get_quantity ?? 0}`
+                            : formatCurrency(promotion.value)}
                 </span>
             </ListCell>
             <ListCell className="whitespace-nowrap">
@@ -553,9 +565,15 @@ function PromotionRow({
             <ListCell>
                 <StatusDot
                     dotClassName={isRunning ? 'bg-emerald-500' : 'bg-slate-400'}
-                    textClassName={isRunning ? 'text-emerald-700' : 'text-slate-500'}
+                    textClassName={
+                        isRunning ? 'text-emerald-700' : 'text-slate-500'
+                    }
                 >
-                    {isRunning ? 'Running' : promotion.is_active ? 'Scheduled' : 'Inactive'}
+                    {isRunning
+                        ? 'Running'
+                        : promotion.is_active
+                          ? 'Scheduled'
+                          : 'Inactive'}
                 </StatusDot>
             </ListCell>
             <ListCell className="text-right">
@@ -598,7 +616,9 @@ function PromotionRow({
                                     }
                                 >
                                     <Power className="size-4" />
-                                    {promotion.is_active ? 'Deactivate' : 'Activate'}
+                                    {promotion.is_active
+                                        ? 'Deactivate'
+                                        : 'Activate'}
                                 </DropdownMenuItem>
                             </>
                         )}

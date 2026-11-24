@@ -1,8 +1,5 @@
 import { CouponForm } from '@/components/coupon-form';
-import type {
-    CouponCompany,
-    CouponDiscountOption,
-} from '@/types/coupon';
+import type { CouponCompany, CouponDiscountOption } from '@/types/coupon';
 import type { BreadcrumbItem } from '@/types/navigation';
 
 export default function Create({

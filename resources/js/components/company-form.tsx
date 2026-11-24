@@ -28,10 +28,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import type {
-    Company,
-    CompanyCurrencyOption,
-} from '@/types/company';
+import type { Company, CompanyCurrencyOption } from '@/types/company';
 
 const DATE_FORMATS = [
     'YYYY-MM-DD',
@@ -171,9 +168,7 @@ export function CompanyForm({
     timezones: string[];
 }) {
     const isEdit = company !== undefined;
-    const action = isEdit
-        ? `/admin/company/${company.id}`
-        : '/admin/company';
+    const action = isEdit ? `/admin/company/${company.id}` : '/admin/company';
     const address = company?.address ?? {};
 
     const defaultCurrency =
@@ -182,7 +177,9 @@ export function CompanyForm({
         'BDT';
     const defaultTimezone =
         company?.timezone ??
-        (timezones.includes('Asia/Dhaka') ? 'Asia/Dhaka' : (timezones[0] ?? ''));
+        (timezones.includes('Asia/Dhaka')
+            ? 'Asia/Dhaka'
+            : (timezones[0] ?? ''));
 
     const [name, setName] = useState(company?.name ?? '');
     const [slug, setSlug] = useState(company?.slug ?? '');
@@ -339,7 +336,9 @@ export function CompanyForm({
     const validateLogo = (form: HTMLFormElement): string | undefined => {
         const logo = new FormData(form).get('logo');
         if (logo instanceof File && logo.size > 0) {
-            if (!['image/jpeg', 'image/png', 'image/webp'].includes(logo.type)) {
+            if (
+                !['image/jpeg', 'image/png', 'image/webp'].includes(logo.type)
+            ) {
                 return 'Logo must be JPG, PNG or WEBP.';
             }
             if (logo.size > 2 * 1024 * 1024) {
@@ -374,7 +373,12 @@ export function CompanyForm({
     };
 
     const suggestSlug = (): void => {
-        if (!isEdit && !slugTouched && slug.trim() === '' && name.trim() !== '') {
+        if (
+            !isEdit &&
+            !slugTouched &&
+            slug.trim() === '' &&
+            name.trim() !== ''
+        ) {
             setSlug(slugify(name));
         }
         markTouched('name');
@@ -471,7 +475,14 @@ export function CompanyForm({
                                         maxLength={255}
                                         placeholder="e.g. ABC Grocery Limited"
                                         autoComplete="organization"
-                                        aria-invalid={!!visibleError('name', errors.name as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'name',
+                                                errors.name as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setName(event.target.value)
                                         }
@@ -500,7 +511,14 @@ export function CompanyForm({
                                         placeholder="e.g. abc-grocery"
                                         spellCheck={false}
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('slug', errors.slug as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'slug',
+                                                errors.slug as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) => {
                                             setSlug(
                                                 event.target.value
@@ -531,7 +549,14 @@ export function CompanyForm({
                                     maxLength={255}
                                     placeholder="e.g. ABC Grocery Limited"
                                     autoComplete="organization"
-                                    aria-invalid={!!visibleError('legal_name', errors.legal_name as string | undefined)}
+                                    aria-invalid={
+                                        !!visibleError(
+                                            'legal_name',
+                                            errors.legal_name as
+                                                | string
+                                                | undefined,
+                                        )
+                                    }
                                     onChange={(event) =>
                                         setLegalName(event.target.value)
                                     }
@@ -552,7 +577,10 @@ export function CompanyForm({
                                     htmlFor="logo"
                                     className={cn(
                                         'group flex min-h-24 cursor-pointer items-center gap-3 rounded-lg border border-dashed bg-[#f8fafc] px-4 transition-colors hover:border-[#1e3a5f] hover:bg-[#f1f5f9]',
-                                        visibleError('logo', errors.logo as string | undefined)
+                                        visibleError(
+                                            'logo',
+                                            errors.logo as string | undefined,
+                                        )
                                             ? 'border-red-400 bg-red-50/40'
                                             : 'border-[#b9c9da]',
                                     )}
@@ -586,9 +614,7 @@ export function CompanyForm({
                                         accept="image/jpeg,image/png,image/webp"
                                         className="sr-only"
                                         onChange={(event) =>
-                                            previewLogo(
-                                                event.target.files?.[0],
-                                            )
+                                            previewLogo(event.target.files?.[0])
                                         }
                                     />
                                 </label>
@@ -614,7 +640,12 @@ export function CompanyForm({
                                     errors.is_active as string | undefined,
                                 ) && (
                                     <p className="mt-1 text-xs leading-4 text-red-600">
-                                        {visibleError('is_active', errors.is_active as string | undefined)}
+                                        {visibleError(
+                                            'is_active',
+                                            errors.is_active as
+                                                | string
+                                                | undefined,
+                                        )}
                                     </p>
                                 )}
                             </div>
@@ -642,7 +673,14 @@ export function CompanyForm({
                                         maxLength={255}
                                         placeholder="company@example.com"
                                         autoComplete="email"
-                                        aria-invalid={!!visibleError('email', errors.email as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'email',
+                                                errors.email as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setEmail(event.target.value)
                                         }
@@ -670,7 +708,14 @@ export function CompanyForm({
                                         maxLength={50}
                                         placeholder="+8801XXXXXXXXX"
                                         autoComplete="tel"
-                                        aria-invalid={!!visibleError('phone', errors.phone as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'phone',
+                                                errors.phone as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setPhone(event.target.value)
                                         }
@@ -697,7 +742,14 @@ export function CompanyForm({
                                         maxLength={50}
                                         placeholder="Optional"
                                         autoComplete="tel"
-                                        aria-invalid={!!visibleError('phone_2', errors.phone_2 as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'phone_2',
+                                                errors.phone_2 as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setPhone2(event.target.value)
                                         }
@@ -725,7 +777,14 @@ export function CompanyForm({
                                         placeholder="https://example.com"
                                         autoComplete="url"
                                         spellCheck={false}
-                                        aria-invalid={!!visibleError('website', errors.website as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'website',
+                                                errors.website as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setWebsite(event.target.value)
                                         }
@@ -744,7 +803,10 @@ export function CompanyForm({
                             description="Registered business location, stored as structured address data."
                             icon={<MapPin className="size-4" />}
                         >
-                            <FormField id="address_line_1" label="Address Line 1">
+                            <FormField
+                                id="address_line_1"
+                                label="Address Line 1"
+                            >
                                 <Input
                                     id="address_line_1"
                                     name="address_line_1"
@@ -757,7 +819,10 @@ export function CompanyForm({
                                     className="h-9"
                                 />
                             </FormField>
-                            <FormField id="address_line_2" label="Address Line 2">
+                            <FormField
+                                id="address_line_2"
+                                label="Address Line 2"
+                            >
                                 <Input
                                     id="address_line_2"
                                     name="address_line_2"
@@ -848,7 +913,14 @@ export function CompanyForm({
                                         placeholder="e.g. TIN-123456789"
                                         spellCheck={false}
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('tax_id', errors.tax_id as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'tax_id',
+                                                errors.tax_id as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setTaxId(event.target.value)
                                         }
@@ -872,7 +944,14 @@ export function CompanyForm({
                                         placeholder="e.g. BIN-123456789"
                                         spellCheck={false}
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('vat_number', errors.vat_number as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'vat_number',
+                                                errors.vat_number as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setVatNumber(event.target.value)
                                         }
@@ -885,7 +964,9 @@ export function CompanyForm({
                                     label="Business Registration Number"
                                     error={visibleError(
                                         'registration_number',
-                                        errors.registration_number as string | undefined,
+                                        errors.registration_number as
+                                            | string
+                                            | undefined,
                                     )}
                                 >
                                     <Input
@@ -896,7 +977,14 @@ export function CompanyForm({
                                         placeholder="e.g. RJSC-123456"
                                         spellCheck={false}
                                         autoComplete="off"
-                                        aria-invalid={!!visibleError('registration_number', errors.registration_number as string | undefined)}
+                                        aria-invalid={
+                                            !!visibleError(
+                                                'registration_number',
+                                                errors.registration_number as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                         onChange={(event) =>
                                             setRegNumber(event.target.value)
                                         }
@@ -928,7 +1016,14 @@ export function CompanyForm({
                                         placeholder="Select currency"
                                         searchPlaceholder="Search currencies..."
                                         emptyText="No currencies found."
-                                        ariaInvalid={!!visibleError('currency', errors.currency as string | undefined)}
+                                        ariaInvalid={
+                                            !!visibleError(
+                                                'currency',
+                                                errors.currency as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                     />
                                 </FormField>
                             </div>
@@ -961,7 +1056,14 @@ export function CompanyForm({
                                         placeholder="Select timezone"
                                         searchPlaceholder="Search timezones..."
                                         emptyText="No timezones found."
-                                        ariaInvalid={!!visibleError('timezone', errors.timezone as string | undefined)}
+                                        ariaInvalid={
+                                            !!visibleError(
+                                                'timezone',
+                                                errors.timezone as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
                                     />
                                 </FormField>
                                 <FormField
@@ -1069,10 +1171,8 @@ export function CompanyForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>
     );
 }
-

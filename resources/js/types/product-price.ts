@@ -20,7 +20,14 @@ export type BranchPriceOption = { id: number; name: string };
 export type ProductPrice = {
     id: number;
     product_id: number;
-    product?: { id: number; name: string; code: string; sku: string | null; price?: string | number | null; wholesale_price?: string | number | null } | null;
+    product?: {
+        id: number;
+        name: string;
+        code: string;
+        sku: string | null;
+        price?: string | number | null;
+        wholesale_price?: string | number | null;
+    } | null;
     price_type: ProductPriceType;
     branch_id: number | null;
     branch?: { id: number; name: string } | null;

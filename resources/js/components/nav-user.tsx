@@ -38,7 +38,7 @@ export function NavUser() {
                                 side: 'right',
                                 align: 'center',
                             }}
-                            className="group h-12 rounded-xl px-2 text-white hover:bg-white/10 data-[state=open]:bg-white/10 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!"
+                            className="group h-12 rounded-xl px-2 text-white group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0! hover:bg-white/10 data-[state=open]:bg-white/10"
                             data-test="sidebar-menu-button"
                         >
                             <UserInfo user={auth.user} showRole={true} />

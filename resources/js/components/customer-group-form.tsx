@@ -16,10 +16,7 @@ import {
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type {
-    CustomerGroup,
-    GroupCompany,
-} from '@/types/customer-group';
+import type { CustomerGroup, GroupCompany } from '@/types/customer-group';
 
 function validateName(value: string): string | undefined {
     const name = value.trim().replace(/\s+/g, ' ');
@@ -61,11 +58,14 @@ export function CustomerGroupForm({
     companyName: string | null;
 }) {
     const isEdit = group !== undefined;
-    const action = isEdit ? `/customers/groups/${group.id}` : '/customers/groups';
+    const action = isEdit
+        ? `/customers/groups/${group.id}`
+        : '/customers/groups';
 
     const [name, setName] = useState(group?.name ?? '');
     const [discount, setDiscount] = useState(
-        group?.discount_percent !== null && group?.discount_percent !== undefined
+        group?.discount_percent !== null &&
+            group?.discount_percent !== undefined
             ? String(group.discount_percent)
             : '',
     );

@@ -42,7 +42,11 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { StatusDot } from '@/components/ui/list-card';
 import { cn } from '@/lib/utils';
-import type { Discount, DiscountOption, DiscountTarget } from '@/types/discount';
+import type {
+    Discount,
+    DiscountOption,
+    DiscountTarget,
+} from '@/types/discount';
 import type { BreadcrumbItem } from '@/types/navigation';
 
 function formatDate(value: string | null): string | null {
@@ -338,24 +342,36 @@ export default function Show({
                     </CardHeader>
                     <CardContent>
                         <dl className="grid gap-3 sm:grid-cols-2">
-                            <Detail label="Type" value={typeLabel(discount.discount_type)} />
+                            <Detail
+                                label="Type"
+                                value={typeLabel(discount.discount_type)}
+                            />
                             <Detail
                                 label="Value"
                                 value={
                                     discount.discount_type === 'percentage'
                                         ? `${discount.discount_value}%`
-                                        : formatCurrency(discount.discount_value)
+                                        : formatCurrency(
+                                              discount.discount_value,
+                                          )
                                 }
                             />
                             <Detail
                                 label="Minimum purchase"
-                                value={formatCurrency(discount.min_purchase_amount)}
+                                value={formatCurrency(
+                                    discount.min_purchase_amount,
+                                )}
                             />
                             <Detail
                                 label="Maximum discount"
-                                value={formatCurrency(discount.max_discount_amount)}
+                                value={formatCurrency(
+                                    discount.max_discount_amount,
+                                )}
                             />
-                            <Detail label="Applies to" value={scopeLabel(discount.applicable_on)} />
+                            <Detail
+                                label="Applies to"
+                                value={scopeLabel(discount.applicable_on)}
+                            />
                             <Detail
                                 label="Usage limit"
                                 value={
@@ -459,8 +475,9 @@ export default function Show({
                         ) : (
                             <div className="grid max-h-72 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
                                 {visibleTargets.map((option) => {
-                                    const checked =
-                                        selectedTargetIds.includes(option.id);
+                                    const checked = selectedTargetIds.includes(
+                                        option.id,
+                                    );
                                     return (
                                         <label
                                             key={option.id}

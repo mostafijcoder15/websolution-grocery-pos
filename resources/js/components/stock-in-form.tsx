@@ -335,8 +335,8 @@ export function StockInForm({
                                                     key={option.id}
                                                     value={String(option.id)}
                                                 >
-                                                    {option.name} (
-                                                    {option.code})
+                                                    {option.name} ({option.code}
+                                                    )
                                                 </option>
                                             ))}
                                         </select>
@@ -356,7 +356,8 @@ export function StockInForm({
                                             value={row.batch_no}
                                             onChange={(event) =>
                                                 updateRow(row.key, {
-                                                    batch_no: event.target.value,
+                                                    batch_no:
+                                                        event.target.value,
                                                 })
                                             }
                                             placeholder="B-0001"
@@ -379,7 +380,8 @@ export function StockInForm({
                                             value={row.quantity}
                                             onChange={(event) =>
                                                 updateRow(row.key, {
-                                                    quantity: event.target.value,
+                                                    quantity:
+                                                        event.target.value,
                                                 })
                                             }
                                             placeholder="0.000"
@@ -456,7 +458,8 @@ export function StockInForm({
                                             value={row.tax_rate}
                                             onChange={(event) =>
                                                 updateRow(row.key, {
-                                                    tax_rate: event.target.value,
+                                                    tax_rate:
+                                                        event.target.value,
                                                 })
                                             }
                                             placeholder="0"
@@ -555,10 +558,7 @@ export function StockInForm({
                             <Plus className="size-4" /> Add Item
                         </Button>
                         <p className="text-sm text-slate-500">
-                            {
-                                rows.filter((row) => row.product_id !== '')
-                                    .length
-                            }{' '}
+                            {rows.filter((row) => row.product_id !== '').length}{' '}
                             of {rows.length} row{rows.length === 1 ? '' : 's'}{' '}
                             filled
                             <span className="mx-2 text-slate-300">|</span>

@@ -59,8 +59,8 @@ export default function Create({
                     New Stock In
                 </h1>
                 <p className="mt-1 text-sm text-slate-500">
-                    Draft first, post to apply batches and stock. Posting
-                    cannot be undone — cancel with reversal instead.
+                    Draft first, post to apply batches and stock. Posting cannot
+                    be undone — cancel with reversal instead.
                 </p>
             </div>
             <StockInForm

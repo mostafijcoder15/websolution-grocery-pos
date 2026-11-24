@@ -32,8 +32,18 @@ export function SalesPurchaseChart({ data }: { data: SalesPurchasePoint[] }) {
             <GroupedBarChart
                 labels={data.map((d) => d.month)}
                 series={[
-                    { key: 'sales', label: 'Sales', color: SALES_COLOR, values: data.map((d) => d.sales) },
-                    { key: 'purchases', label: 'Purchases', color: PURCHASE_COLOR, values: data.map((d) => d.purchases) },
+                    {
+                        key: 'sales',
+                        label: 'Sales',
+                        color: SALES_COLOR,
+                        values: data.map((d) => d.sales),
+                    },
+                    {
+                        key: 'purchases',
+                        label: 'Purchases',
+                        color: PURCHASE_COLOR,
+                        values: data.map((d) => d.purchases),
+                    },
                 ]}
             />
         </ChartCard>

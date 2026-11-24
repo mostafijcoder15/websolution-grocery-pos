@@ -1,7 +1,7 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { ArrowLeft, IdCard, LoaderCircle, TriangleAlert } from 'lucide-react';
 import {
-        useMemo,
+    useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -519,7 +519,6 @@ export function EmployeeForm({
                             </Button>
                         </div>
                     </div>
-
                 </>
             )}
         </Form>

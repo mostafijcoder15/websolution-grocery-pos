@@ -3,7 +3,13 @@ import { ArrowLeft, LoaderCircle } from 'lucide-react';
 import { useState } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 
 export default function Create({
@@ -37,59 +43,148 @@ export default function Create({
                 <CardHeader>
                     <CardTitle>New gift card</CardTitle>
                     <CardDescription>
-                        A card number and secure PIN are generated automatically. The PIN is shown once after issuing.
+                        A card number and secure PIN are generated
+                        automatically. The PIN is shown once after issuing.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Form action="/gift-cards" method="post" className="grid gap-4">
+                    <Form
+                        action="/gift-cards"
+                        method="post"
+                        className="grid gap-4"
+                    >
                         {({ processing, errors }) => {
-                            const fieldErrors = errors as Record<string, string>;
+                            const fieldErrors = errors as Record<
+                                string,
+                                string
+                            >;
                             return (
                                 <>
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <label className="grid gap-1 text-sm">
-                                            <span className="font-medium">Customer (optional)</span>
-                                            <select name="customer_id" className="border-input h-9 rounded-md border bg-white px-3 outline-none">
-                                                <option value="">Unassigned</option>
-                                                {customerOptions.map((option) => (
-                                                    <option key={option.id} value={option.id}>{option.name}</option>
-                                                ))}
+                                            <span className="font-medium">
+                                                Customer (optional)
+                                            </span>
+                                            <select
+                                                name="customer_id"
+                                                className="border-input h-9 rounded-md border bg-white px-3 outline-none"
+                                            >
+                                                <option value="">
+                                                    Unassigned
+                                                </option>
+                                                {customerOptions.map(
+                                                    (option) => (
+                                                        <option
+                                                            key={option.id}
+                                                            value={option.id}
+                                                        >
+                                                            {option.name}
+                                                        </option>
+                                                    ),
+                                                )}
                                             </select>
-                                            {fieldErrors.customer_id && <span className="text-xs text-red-600">{fieldErrors.customer_id}</span>}
+                                            {fieldErrors.customer_id && (
+                                                <span className="text-xs text-red-600">
+                                                    {fieldErrors.customer_id}
+                                                </span>
+                                            )}
                                         </label>
                                         <label className="grid gap-1 text-sm">
-                                            <span className="font-medium">Branch</span>
-                                            <select name="branch_id" className="border-input h-9 rounded-md border bg-white px-3 outline-none">
-                                                <option value="">Default branch</option>
+                                            <span className="font-medium">
+                                                Branch
+                                            </span>
+                                            <select
+                                                name="branch_id"
+                                                className="border-input h-9 rounded-md border bg-white px-3 outline-none"
+                                            >
+                                                <option value="">
+                                                    Default branch
+                                                </option>
                                                 {branchOptions.map((option) => (
-                                                    <option key={option.id} value={option.id}>{option.name}</option>
+                                                    <option
+                                                        key={option.id}
+                                                        value={option.id}
+                                                    >
+                                                        {option.name}
+                                                    </option>
                                                 ))}
                                             </select>
                                         </label>
                                     </div>
                                     <div className="grid gap-4 sm:grid-cols-2">
                                         <label className="grid gap-1 text-sm">
-                                            <span className="font-medium">Amount</span>
-                                            <Input name="amount" inputMode="decimal" required placeholder="0.00" />
-                                            {fieldErrors.amount && <span className="text-xs text-red-600">{fieldErrors.amount}</span>}
+                                            <span className="font-medium">
+                                                Amount
+                                            </span>
+                                            <Input
+                                                name="amount"
+                                                inputMode="decimal"
+                                                required
+                                                placeholder="0.00"
+                                            />
+                                            {fieldErrors.amount && (
+                                                <span className="text-xs text-red-600">
+                                                    {fieldErrors.amount}
+                                                </span>
+                                            )}
                                         </label>
                                         <div className="grid gap-1 text-sm">
-                                            <span className="font-medium">Expiry date (optional)</span>
-                                            <DatePicker id="expiry_date" name="expiry_date" value={expiry} onChange={setExpiry} min={new Date().toISOString().slice(0, 10)} placeholder="No expiry" />
-                                            {fieldErrors.expiry_date && <span className="text-xs text-red-600">{fieldErrors.expiry_date}</span>}
+                                            <span className="font-medium">
+                                                Expiry date (optional)
+                                            </span>
+                                            <DatePicker
+                                                id="expiry_date"
+                                                name="expiry_date"
+                                                value={expiry}
+                                                onChange={setExpiry}
+                                                min={new Date()
+                                                    .toISOString()
+                                                    .slice(0, 10)}
+                                                placeholder="No expiry"
+                                            />
+                                            {fieldErrors.expiry_date && (
+                                                <span className="text-xs text-red-600">
+                                                    {fieldErrors.expiry_date}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
                                     <label className="grid gap-1 text-sm">
-                                        <span className="font-medium">Custom card number (optional)</span>
-                                        <Input name="card_number" maxLength={100} placeholder="Auto-generated if left blank" />
-                                        {fieldErrors.card_number && <span className="text-xs text-red-600">{fieldErrors.card_number}</span>}
+                                        <span className="font-medium">
+                                            Custom card number (optional)
+                                        </span>
+                                        <Input
+                                            name="card_number"
+                                            maxLength={100}
+                                            placeholder="Auto-generated if left blank"
+                                        />
+                                        {fieldErrors.card_number && (
+                                            <span className="text-xs text-red-600">
+                                                {fieldErrors.card_number}
+                                            </span>
+                                        )}
                                     </label>
                                     <label className="grid gap-1 text-sm">
-                                        <span className="font-medium">Notes (optional)</span>
-                                        <textarea name="notes" rows={3} placeholder="Occasion, purchaser, etc." className="border-input min-h-20 w-full rounded-md border bg-white px-3 py-2 outline-none" />
+                                        <span className="font-medium">
+                                            Notes (optional)
+                                        </span>
+                                        <textarea
+                                            name="notes"
+                                            rows={3}
+                                            placeholder="Occasion, purchaser, etc."
+                                            className="border-input min-h-20 w-full rounded-md border bg-white px-3 py-2 outline-none"
+                                        />
                                     </label>
-                                    <Button type="submit" size="sm" className="h-9 w-fit" disabled={processing}>
-                                        {processing && <LoaderCircle className="size-4 animate-spin" />} Issue Gift Card
+                                    <Button
+                                        type="submit"
+                                        size="sm"
+                                        className="h-9 w-fit"
+                                        disabled={processing}
+                                    >
+                                        {processing && (
+                                            <LoaderCircle className="size-4 animate-spin" />
+                                        )}{' '}
+                                        Issue Gift Card
                                     </Button>
                                 </>
                             );

@@ -1,6 +1,9 @@
 import { ProductPriceForm } from '@/components/product-price-form';
 import type { BreadcrumbItem } from '@/types/navigation';
-import type { BranchPriceOption, ProductPriceOption } from '@/types/product-price';
+import type {
+    BranchPriceOption,
+    ProductPriceOption,
+} from '@/types/product-price';
 
 export default function Create({
     productOptions,

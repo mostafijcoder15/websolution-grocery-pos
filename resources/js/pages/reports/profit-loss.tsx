@@ -4,7 +4,10 @@ import { useState } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { FilterField, filterFieldClass } from '@/components/reports/filter-field';
+import {
+    FilterField,
+    filterFieldClass,
+} from '@/components/reports/filter-field';
 import { useFormatters } from '@/lib/format';
 import type { BreadcrumbItem } from '@/types/navigation';
 
@@ -41,7 +44,12 @@ type Props = {
     filters: Filters;
     summary: Summary;
     previous: Summary | null;
-    trend: { period: string; orders: number; gross_sales: string; net_sales: string }[];
+    trend: {
+        period: string;
+        orders: number;
+        gross_sales: string;
+        net_sales: string;
+    }[];
     expensesByCategory: { category: string; amount: string; entries: number }[];
     expensesByBranch: { branch: string; amount: string }[];
     byProduct: {
@@ -102,14 +110,45 @@ export default function ProfitLossReport({
     };
 
     const cards: [string, string, number | null][] = [
-        ['Net Revenue', money(summary.net_revenue), delta(summary.net_revenue, previous?.net_revenue)],
-        ['Gross Profit', money(summary.gross_profit), delta(summary.gross_profit, previous?.gross_profit)],
-        ['Gross Margin', percent(summary.gross_margin), delta(String(summary.gross_margin), previous ? String(previous.gross_margin) : undefined)],
-        ['Net Profit', money(summary.net_profit), delta(summary.net_profit, previous?.net_profit)],
-        ['Revenue', money(summary.net_sales), delta(summary.net_sales, previous?.net_sales)],
+        [
+            'Net Revenue',
+            money(summary.net_revenue),
+            delta(summary.net_revenue, previous?.net_revenue),
+        ],
+        [
+            'Gross Profit',
+            money(summary.gross_profit),
+            delta(summary.gross_profit, previous?.gross_profit),
+        ],
+        [
+            'Gross Margin',
+            percent(summary.gross_margin),
+            delta(
+                String(summary.gross_margin),
+                previous ? String(previous.gross_margin) : undefined,
+            ),
+        ],
+        [
+            'Net Profit',
+            money(summary.net_profit),
+            delta(summary.net_profit, previous?.net_profit),
+        ],
+        [
+            'Revenue',
+            money(summary.net_sales),
+            delta(summary.net_sales, previous?.net_sales),
+        ],
         ['COGS', money(summary.cogs), delta(summary.cogs, previous?.cogs)],
-        ['Returns', `${number(summary.returns_count)} · ${money(summary.returns)}`, null],
-        ['Operating Expenses', money(summary.expenses), delta(summary.expenses, previous?.expenses)],
+        [
+            'Returns',
+            `${number(summary.returns_count)} · ${money(summary.returns)}`,
+            null,
+        ],
+        [
+            'Operating Expenses',
+            money(summary.expenses),
+            delta(summary.expenses, previous?.expenses),
+        ],
         ['Collected', money(summary.collected), null],
         ['Receivable', money(summary.receivable), null],
     ];
@@ -217,8 +256,9 @@ export default function ProfitLossReport({
                                 <p
                                     className={`mt-0.5 text-[11px] font-semibold ${change >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}
                                 >
-                                    {change >= 0 ? '▲' : '▼'} {percent(Math.abs(change))} vs
-                                    previous period
+                                    {change >= 0 ? '▲' : '▼'}{' '}
+                                    {percent(Math.abs(change))} vs previous
+                                    period
                                 </p>
                             )}
                         </CardContent>
@@ -232,24 +272,57 @@ export default function ProfitLossReport({
                         <CardTitle>Statement</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-0.5">
-                        <Line label="Gross Sales" value={money(summary.gross_sales)} />
-                        <Line label="Less: Discount" value={`- ${money(summary.discount)}`} muted />
-                        <Line label="Add: Tax" value={money(summary.tax)} muted />
-                        <Line label="Net Sales" value={money(summary.net_sales)} bold />
+                        <Line
+                            label="Gross Sales"
+                            value={money(summary.gross_sales)}
+                        />
+                        <Line
+                            label="Less: Discount"
+                            value={`- ${money(summary.discount)}`}
+                            muted
+                        />
+                        <Line
+                            label="Add: Tax"
+                            value={money(summary.tax)}
+                            muted
+                        />
+                        <Line
+                            label="Net Sales"
+                            value={money(summary.net_sales)}
+                            bold
+                        />
                         <Line
                             label={`Less: Returns (${number(summary.returns_count)})`}
                             value={`- ${money(summary.returns)}`}
                             muted
                         />
-                        <Line label="Net Revenue" value={money(summary.net_revenue)} bold />
-                        <Line label="Less: Cost of Goods Sold" value={`- ${money(summary.cogs)}`} muted />
-                        <Line label="Gross Profit" value={money(summary.gross_profit)} bold accent />
+                        <Line
+                            label="Net Revenue"
+                            value={money(summary.net_revenue)}
+                            bold
+                        />
+                        <Line
+                            label="Less: Cost of Goods Sold"
+                            value={`- ${money(summary.cogs)}`}
+                            muted
+                        />
+                        <Line
+                            label="Gross Profit"
+                            value={money(summary.gross_profit)}
+                            bold
+                            accent
+                        />
                         <Line
                             label="Less: Operating Expenses"
                             value={`- ${money(summary.expenses)}`}
                             muted
                         />
-                        <Line label="Net Profit" value={money(summary.net_profit)} bold accent />
+                        <Line
+                            label="Net Profit"
+                            value={money(summary.net_profit)}
+                            bold
+                            accent
+                        />
                     </CardContent>
                 </Card>
 
@@ -258,10 +331,22 @@ export default function ProfitLossReport({
                         <CardTitle>Returns Detail</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-0.5">
-                        <Line label="Return Count" value={number(summary.returns_count)} />
-                        <Line label="Returned Value" value={money(summary.returns)} />
-                        <Line label="Refunded in Cash" value={money(summary.refunded)} />
-                        <Line label="Customer Due Reduced" value={money(summary.due_reduced)} />
+                        <Line
+                            label="Return Count"
+                            value={number(summary.returns_count)}
+                        />
+                        <Line
+                            label="Returned Value"
+                            value={money(summary.returns)}
+                        />
+                        <Line
+                            label="Refunded in Cash"
+                            value={money(summary.refunded)}
+                        />
+                        <Line
+                            label="Customer Due Reduced"
+                            value={money(summary.due_reduced)}
+                        />
                         <p className="pt-3 text-xs text-slate-500">
                             Cost of goods sold is already net of returned
                             quantity, so returned stock is not deducted twice.
@@ -331,15 +416,24 @@ export default function ProfitLossReport({
 
                 <ReportTable
                     title="Gross Profit by Product"
-                    head={['Product', 'Qty', 'Revenue', 'Cost', 'Profit', 'Margin']}
-                    rows={byProduct.slice(0, 20).map((row) => [
-                        `${row.product_name}${row.sku ? ` (${row.sku})` : ''}`,
-                        qty(row.qty),
-                        money(row.revenue),
-                        money(row.cost),
-                        money(row.profit),
-                        percent(row.margin),
-                    ])}
+                    head={[
+                        'Product',
+                        'Qty',
+                        'Revenue',
+                        'Cost',
+                        'Profit',
+                        'Margin',
+                    ]}
+                    rows={byProduct
+                        .slice(0, 20)
+                        .map((row) => [
+                            `${row.product_name}${row.sku ? ` (${row.sku})` : ''}`,
+                            qty(row.qty),
+                            money(row.revenue),
+                            money(row.cost),
+                            money(row.profit),
+                            percent(row.margin),
+                        ])}
                     empty="No product sales in this period."
                 />
             </div>

@@ -2,9 +2,18 @@ import type { Paginated } from '@/types/company';
 
 export type PromotionCompany = { id: number; name: string };
 export type PromotionBranch = { id: number; name: string; company_id: number };
-export type PromotionProduct = { id: number; name: string; sku: string | null; code: string | null };
+export type PromotionProduct = {
+    id: number;
+    name: string;
+    sku: string | null;
+    code: string | null;
+};
 export type PromotionCategory = { id: number; name: string; slug: string };
-export type PromotionCustomerGroup = { id: number; name: string; discount_percent: string | null };
+export type PromotionCustomerGroup = {
+    id: number;
+    name: string;
+    discount_percent: string | null;
+};
 
 export type Promotion = {
     id: number;
