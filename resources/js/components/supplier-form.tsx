@@ -10,8 +10,7 @@ import {
     Truck,
 } from 'lucide-react';
 import {
-    useEffect,
-    useMemo,
+        useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -24,14 +23,6 @@ import {
     focusFirstError,
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/date-picker';
 import type { BranchOption, CompanyOption, Supplier } from '@/types/supplier';
@@ -170,104 +161,9 @@ export function SupplierForm({
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
-
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            companyId: supplier ? String(supplier.company_id) : '',
-            name: supplier?.name ?? '',
-            contactName: supplier?.contact_name ?? '',
-            phone: supplier?.phone ?? '',
-            email: supplier?.email ?? '',
-            taxId: supplier?.tax_id ?? '',
-            website: supplier?.website ?? '',
-            branchId: supplier?.branch_id ? String(supplier.branch_id) : '',
-            addressLine: supplier?.address?.line ?? '',
-            addressCity: supplier?.address?.city ?? '',
-            addressState: supplier?.address?.state ?? '',
-            addressPostal: supplier?.address?.postal_code ?? '',
-            addressCountry: supplier?.address?.country ?? '',
-            openingBalance: '',
-            openingDate: supplier?.opening_balance_date ?? '',
-            creditLimit: '',
-            paymentTerms: '',
-            leadTime: '',
-            minimumOrder: '',
-            bankName: supplier?.bank_name ?? '',
-            bankAccount: supplier?.bank_account_number ?? '',
-            bankRouting: supplier?.bank_routing_number ?? '',
-            paymentMethod: supplier?.payment_method_preference ?? '',
-            notes: supplier?.notes ?? '',
-            isActive: supplier?.is_active ?? true,
-        }),
-    );
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                companyId,
-                name,
-                contactName,
-                phone,
-                email,
-                taxId,
-                website,
-                branchId,
-                addressLine,
-                addressCity,
-                addressState,
-                addressPostal,
-                addressCountry,
-                openingBalance,
-                openingDate,
-                creditLimit,
-                paymentTerms,
-                leadTime,
-                minimumOrder,
-                bankName,
-                bankAccount,
-                bankRouting,
-                paymentMethod,
-                notes,
-                isActive,
-            }),
-        [
-            companyId,
-            name,
-            contactName,
-            phone,
-            email,
-            taxId,
-            website,
-            branchId,
-            addressLine,
-            addressCity,
-            addressState,
-            addressPostal,
-            addressCountry,
-            openingBalance,
-            openingDate,
-            creditLimit,
-            paymentTerms,
-            leadTime,
-            minimumOrder,
-            bankName,
-            bankAccount,
-            bankRouting,
-            paymentMethod,
-            notes,
-            isActive,
-        ],
-    );
-
-    const isDirty = snapshot !== initialSnapshot.current;
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
 
     const clientErrors = useMemo<Record<string, string>>(() => {
         const result: Record<string, string> = {};
@@ -337,38 +233,6 @@ export function SupplierForm({
         return undefined;
     };
 
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
-
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
-
     const handleSubmitClick = (
         event: ReactMouseEvent<HTMLButtonElement>,
     ): void => {
@@ -384,20 +248,7 @@ export function SupplierForm({
     };
 
     const handleCancel = (): void => {
-        if (!isDirty) {
-            router.visit(isEdit ? `/suppliers/${supplier?.id}` : '/suppliers');
-            return;
-        }
-        pendingUrlRef.current = isEdit
-            ? `/suppliers/${supplier?.id}`
-            : '/suppliers';
-        setShowLeaveDialog(true);
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/suppliers');
+        router.visit(isEdit ? `/suppliers/${supplier?.id}` : '/suppliers');
     };
 
     return (
@@ -1180,7 +1031,7 @@ export function SupplierForm({
                                 type="submit"
                                 disabled={processing}
                                 onClick={handleSubmitClick}
-                                className="h-9 min-w-36 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                className="h-9 min-w-36 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             >
                                 {processing && (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -1196,32 +1047,6 @@ export function SupplierForm({
                         </div>
                     </div>
 
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Unsaved changes</DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes. Are you sure you
-                                    want to leave?
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button type="button" onClick={confirmLeave}>
-                                    Leave
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </>
             )}
         </Form>

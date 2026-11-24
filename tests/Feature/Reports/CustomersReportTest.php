@@ -30,7 +30,7 @@ function customersUser(Company $company, string $roleSlug, ?Branch $branch = nul
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     foreach (['pos.view', 'pos.view_sales', 'pos.create_due', 'customers.view', 'customers.pay', 'customers.view_reports', 'customers.export'] as $slug) {
-        $role->permissions()->attach(
+        $role->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'customers']),
         );
     }
@@ -274,7 +274,7 @@ test('the report requires its own permission', function () {
     $viewerRole = Role::factory()->create(['company_id' => $company->id, 'slug' => 'viewer']);
     $viewer->roles()->attach($viewerRole, ['company_id' => $company->id]);
     foreach (['pos.view', 'pos.view_sales', 'customers.view'] as $slug) {
-        $viewerRole->permissions()->attach(
+        $viewerRole->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'customers']),
         );
     }

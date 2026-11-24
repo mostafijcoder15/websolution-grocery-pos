@@ -388,14 +388,14 @@ export default function Show({
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b border-slate-200">
-                                    <th className="pb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                                <tr className="border-b border-[#164e96] bg-[#1b5bb5]">
+                                    <th className="pb-2 text-xs font-semibold tracking-wide text-white/85 uppercase">
                                         Name
                                     </th>
-                                    <th className="pb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                                    <th className="pb-2 text-xs font-semibold tracking-wide text-white/85 uppercase">
                                         Type
                                     </th>
-                                    <th className="pb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                                    <th className="pb-2 text-xs font-semibold tracking-wide text-white/85 uppercase">
                                         Detail
                                     </th>
                                 </tr>
@@ -508,7 +508,7 @@ export default function Show({
                                     size="sm"
                                     onClick={saveTargets}
                                     disabled={busy}
-                                    className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                    className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                                 >
                                     <Calendar className="size-4" />
                                     Save targets

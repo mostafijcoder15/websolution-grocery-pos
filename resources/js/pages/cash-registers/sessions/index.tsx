@@ -69,7 +69,7 @@ export default function Index({
                 {canOpen && (
                     <Button
                         asChild
-                        className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                     >
                         <Link href="/cash-registers/sessions/create">
                             <DoorOpen className="size-4" /> Open Session

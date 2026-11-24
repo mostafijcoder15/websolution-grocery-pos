@@ -9,7 +9,7 @@ class ExpensePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('expenses.view');
+        return $user->isPlatform() || $user->hasPermission('expenses.view');
     }
 
     public function view(User $user, Expense $expense): bool
@@ -19,7 +19,7 @@ class ExpensePolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('expenses.create');
+        return $user->isPlatform() || $user->hasPermission('expenses.create');
     }
 
     public function update(User $user, Expense $expense): bool
@@ -44,12 +44,12 @@ class ExpensePolicy
 
     public function viewReports(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('expenses.view_reports');
+        return $user->isPlatform() || $user->hasPermission('expenses.view_reports');
     }
 
     public function export(User $user): bool
     {
-        if ($user->isPlatform() || $user->isCompanyAdmin()) {
+        if ($user->isPlatform()) {
             return true;
         }
 
@@ -66,6 +66,6 @@ class ExpensePolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

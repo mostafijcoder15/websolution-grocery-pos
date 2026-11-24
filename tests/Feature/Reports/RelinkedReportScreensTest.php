@@ -41,7 +41,7 @@ function relinkUser(Company $company, string $roleSlug, ?Branch $branch = null):
         'expenses.view_reports',
         'expenses.export',
     ] as $slug) {
-        $role->permissions()->attach(
+        $role->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'stock']),
         );
     }

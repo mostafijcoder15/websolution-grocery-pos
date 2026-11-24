@@ -21,14 +21,6 @@ import { DatePicker } from '@/components/date-picker';
 import { FormField, FormSection } from '@/components/form-field';
 import { FormSubmitWatcher, focusFirstError } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type {
     BranchOption,
@@ -137,82 +129,9 @@ export function PurchaseOrderForm({
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
-
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            companyId: order ? String(order.company_id) : '',
-            branchId: order ? String(order.branch_id) : '',
-            supplierId: order ? String(order.supplier_id) : '',
-            orderDate: order?.order_date ?? '',
-            expectedDate: order?.expected_date ?? '',
-            discount: '',
-            tax: '',
-            note: order?.note ?? '',
-            items:
-                order?.items && order.items.length > 0
-                    ? order.items.map((item) => ({
-                          product_id: String(item.product_id),
-                          quantity: String(item.quantity),
-                          unit_cost:
-                              item.unit_cost !== null &&
-                              item.unit_cost !== undefined
-                                  ? String(item.unit_cost)
-                                  : '',
-                          note: item.note ?? '',
-                      }))
-                    : [
-                          {
-                              product_id: '',
-                              quantity: '',
-                              unit_cost: '',
-                              note: '',
-                          },
-                      ],
-        }),
-    );
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                companyId,
-                branchId,
-                supplierId,
-                orderDate,
-                expectedDate,
-                discount,
-                tax,
-                note,
-                items: items.map(
-                    ({ product_id, quantity, unit_cost, note }) => ({
-                        product_id,
-                        quantity,
-                        unit_cost,
-                        note,
-                    }),
-                ),
-            }),
-        [
-            companyId,
-            branchId,
-            supplierId,
-            orderDate,
-            expectedDate,
-            discount,
-            tax,
-            note,
-            items,
-        ],
-    );
-
-    const isDirty = snapshot !== initialSnapshot.current;
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
 
     const clientErrors = useMemo<Record<string, string>>(() => {
         const result: Record<string, string> = {};
@@ -282,38 +201,6 @@ export function PurchaseOrderForm({
         return undefined;
     };
 
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
-
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
-
     // Preview the auto-generated PO number (readonly). The final
     // number is still assigned server-side at save time.
     useEffect(() => {
@@ -376,22 +263,7 @@ export function PurchaseOrderForm({
     };
 
     const handleCancel = (): void => {
-        if (!isDirty) {
-            router.visit(
-                isEdit ? `/purchase-orders/${order?.id}` : '/purchase-orders',
-            );
-            return;
-        }
-        pendingUrlRef.current = isEdit
-            ? `/purchase-orders/${order?.id}`
-            : '/purchase-orders';
-        setShowLeaveDialog(true);
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/purchase-orders');
+        router.visit(isEdit ? `/purchase-orders/${order?.id}` : '/purchase-orders',);
     };
 
     const updateRow = (key: number, patch: Partial<ItemRow>): void => {
@@ -777,7 +649,7 @@ export function PurchaseOrderForm({
                                 <div className="overflow-x-auto">
                                     <table className="w-full min-w-[640px] text-sm">
                                         <thead>
-                                            <tr className="bg-[#1e3a5f] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
+                                            <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
                                                 <th className="w-10 px-3 py-2.5 font-semibold">
                                                     #
                                                 </th>
@@ -966,7 +838,7 @@ export function PurchaseOrderForm({
                                     <Button
                                         type="button"
                                         onClick={addRow}
-                                        className="h-9 bg-[#1e3a5f] text-white shadow-xs hover:bg-[#17304f]"
+                                        className="h-9 bg-[#1b5bb5] text-white shadow-xs hover:bg-[#164e96]"
                                     >
                                         <Plus className="size-4" /> Add Item
                                     </Button>
@@ -1094,7 +966,7 @@ export function PurchaseOrderForm({
                                 type="submit"
                                 disabled={processing}
                                 onClick={handleSubmitClick}
-                                className="h-9 min-w-36 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                className="h-9 min-w-36 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             >
                                 {processing && (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -1110,32 +982,6 @@ export function PurchaseOrderForm({
                         </div>
                     </div>
 
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Unsaved changes</DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes. Are you sure you
-                                    want to leave?
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button type="button" onClick={confirmLeave}>
-                                    Leave
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </>
             )}
         </Form>

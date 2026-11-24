@@ -5,14 +5,6 @@ import { toast } from 'sonner';
 import { FormField, FormSection } from '@/components/form-field';
 import { FormSubmitWatcher, focusFirstError } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type { SessionRegisterOption } from '@/types/cash-register';
 import type { BreadcrumbItem } from '@/types/navigation';
@@ -30,11 +22,9 @@ export default function Create({
     const [registerId, setRegisterId] = useState('');
     const [openingCash, setOpeningCash] = useState('');
     const [note, setNote] = useState('');
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const isDirty = registerId !== '' || openingCash !== '' || note !== '';
 
     const clientErrors = (): Record<string, string> => {
         const result: Record<string, string> = {};
@@ -212,9 +202,7 @@ export default function Create({
                                     variant="outline"
                                     className="h-9"
                                     onClick={() =>
-                                        isDirty
-                                            ? setShowLeaveDialog(true)
-                                            : router.visit('/cash-registers')
+                                        router.visit('/cash-registers')
                                     }
                                 >
                                     Cancel
@@ -223,7 +211,7 @@ export default function Create({
                                     type="submit"
                                     disabled={processing}
                                     onClick={handleSubmitClick}
-                                    className="h-9 min-w-36 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                    className="h-9 min-w-36 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                                 >
                                     {processing && (
                                         <LoaderCircle className="size-4 animate-spin" />
@@ -233,38 +221,6 @@ export default function Create({
                             </div>
                         </div>
 
-                        <Dialog
-                            open={showLeaveDialog}
-                            onOpenChange={setShowLeaveDialog}
-                        >
-                            <DialogContent className="sm:max-w-md">
-                                <DialogHeader>
-                                    <DialogTitle>Discard changes?</DialogTitle>
-                                    <DialogDescription>
-                                        The opening count has not been saved.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <DialogFooter>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() =>
-                                            setShowLeaveDialog(false)
-                                        }
-                                    >
-                                        Stay
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        onClick={() =>
-                                            router.visit('/cash-registers')
-                                        }
-                                    >
-                                        Leave
-                                    </Button>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
                     </>
                 )}
             </Form>

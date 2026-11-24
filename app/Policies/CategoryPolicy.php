@@ -9,7 +9,7 @@ class CategoryPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('categories.view');
+        return $user->isPlatform() || $user->hasPermission('categories.view');
     }
 
     public function view(User $user, Category $category): bool
@@ -19,7 +19,7 @@ class CategoryPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('categories.create');
+        return $user->isPlatform() || $user->hasPermission('categories.create');
     }
 
     public function update(User $user, Category $category): bool
@@ -42,7 +42,7 @@ class CategoryPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('categories.status') || $user->hasPermission('categories.update');
+        return $user->hasPermission('categories.status') || $user->hasPermission('categories.update');
     }
 
     private function canAccess(User $user, Category $category, string $permission): bool
@@ -55,6 +55,6 @@ class CategoryPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

@@ -164,7 +164,7 @@ export default function Show({
                     {canManage && (
                         <Button
                             size="sm"
-                            className="h-9 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             asChild
                         >
                             <Link
@@ -377,7 +377,7 @@ export default function Show({
                             className={
                                 confirm === 'delete'
                                     ? undefined
-                                    : 'bg-[#1e3a5f] text-white hover:bg-[#17304f]'
+                                    : 'bg-[#1b5bb5] text-white hover:bg-[#164e96]'
                             }
                         >
                             {confirm === 'base' && 'Set as Base Currency'}

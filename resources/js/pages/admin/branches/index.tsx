@@ -10,16 +10,28 @@ import {
     Search,
     Star,
     Store,
+    Trash2,
+    TriangleAlert,
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuLabel,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
@@ -41,6 +53,7 @@ export default function Index({
     filters,
     managers,
     canCreate,
+    canDelete,
 }: {
     branches: BranchPage;
     filters: {
@@ -51,8 +64,30 @@ export default function Index({
     };
     managers: BranchManager[];
     canCreate: boolean;
+    canDelete: boolean;
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
+    const [deleting, setDeleting] = useState<Branch | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const confirmDelete = () => {
+        if (!deleting) {
+            return;
+        }
+
+        setBusy(true);
+        router.delete(`/admin/branches/${deleting.id}`, {
+            preserveScroll: true,
+            onSuccess: () => setDeleting(null),
+            onError: (errors) =>
+                toast.error(
+                    (errors.branch as string | undefined) ??
+                        (Object.values(errors)[0] as string | undefined) ??
+                        'Branch could not be deleted.',
+                ),
+            onFinish: () => setBusy(false),
+        });
+    };
     useEffect(() => {
         const timer = window.setTimeout(() => {
             if (search !== (filters.search ?? ''))
@@ -105,7 +140,7 @@ export default function Index({
                 {canCreate && (
                     <Button
                         asChild
-                        className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                     >
                         <Link href="/admin/branches/create">
                             <Plus className="size-4" />
@@ -220,7 +255,12 @@ export default function Index({
                             </tr>
                         ) : (
                             branches.data.map((branch) => (
-                                <BranchRow key={branch.id} branch={branch} />
+                                <BranchRow
+                                    key={branch.id}
+                                    branch={branch}
+                                    canDelete={canDelete}
+                                    onDelete={setDeleting}
+                                />
                             ))
                         )}
                     </ListBody>
@@ -248,10 +288,57 @@ export default function Index({
                     </div>
                 </ListFooter>
             </ListCard>
+            <Dialog
+                open={deleting !== null}
+                onOpenChange={(open) => !open && !busy && setDeleting(null)}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <div className="flex gap-3">
+                            <TriangleAlert className="size-5 text-red-600" />
+                            <div>
+                                <DialogTitle>Delete branch?</DialogTitle>
+                                <DialogDescription>
+                                    “{deleting?.name}” ({deleting?.code}) will
+                                    be permanently deleted. Only super-admins
+                                    can do this, and only for empty branches —
+                                    main branches and branches with sales,
+                                    stock, users or audit history cannot be
+                                    deleted.
+                                </DialogDescription>
+                            </div>
+                        </div>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => setDeleting(null)}
+                        >
+                            Keep branch
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            disabled={busy}
+                            onClick={confirmDelete}
+                        >
+                            {busy ? 'Deleting…' : 'Delete branch'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </main>
     );
 }
-function BranchRow({ branch }: { branch: Branch }) {
+function BranchRow({
+    branch,
+    canDelete,
+    onDelete,
+}: {
+    branch: Branch;
+    canDelete: boolean;
+    onDelete: (branch: Branch) => void;
+}) {
     return (
         <ListRow className="group">
             <ListCell primary>
@@ -334,6 +421,18 @@ function BranchRow({ branch }: { branch: Branch }) {
                                 Edit branch
                             </Link>
                         </DropdownMenuItem>
+                        {canDelete && (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                    variant="destructive"
+                                    onSelect={() => onDelete(branch)}
+                                >
+                                    <Trash2 className="size-4" />
+                                    Delete branch
+                                </DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </ListCell>

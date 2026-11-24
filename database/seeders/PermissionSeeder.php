@@ -76,6 +76,7 @@ class PermissionSeeder extends Seeder
                     'customers.view', 'customers.create', 'customers.update', 'customers.delete', 'customers.status', 'customers.pay',
                     'pos.view', 'pos.create', 'pos.discount', 'pos.discount_unlimited', 'pos.change_price', 'pos.create_due', 'pos.hold_sale', 'pos.view_held_sales', 'pos.cancel_sale', 'pos.reprint_receipt', 'pos.refund', 'pos.view_sales',
                     'sales.view', 'sales.cancel', 'sales.payment', 'sales.return', 'sales.refund', 'sales.export', 'sales.view_reports', 'sales.quotation', 'sales.quotation_convert', 'sales.approve_return',
+                    'return_reasons.view', 'return_reasons.create', 'return_reasons.update', 'return_reasons.delete',
                     'expenses.view', 'expenses.create', 'expenses.update', 'expenses.delete', 'expenses.submit', 'expenses.approve', 'expenses.view_reports', 'expenses.export',
                     'expense_categories.view', 'expense_categories.create', 'expense_categories.update', 'expense_categories.delete',
                     'employees.view', 'employees.create', 'employees.update', 'employees.delete',

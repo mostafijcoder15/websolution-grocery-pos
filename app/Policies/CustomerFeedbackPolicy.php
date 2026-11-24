@@ -9,7 +9,7 @@ class CustomerFeedbackPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('feedback.view');
+        return $user->isPlatform() || $user->hasPermission('feedback.view');
     }
 
     public function view(User $user, CustomerFeedback $feedback): bool
@@ -19,7 +19,7 @@ class CustomerFeedbackPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('feedback.create');
+        return $user->isPlatform() || $user->hasPermission('feedback.create');
     }
 
     public function update(User $user, CustomerFeedback $feedback): bool
@@ -47,6 +47,6 @@ class CustomerFeedbackPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

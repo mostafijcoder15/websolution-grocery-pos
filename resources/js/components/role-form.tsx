@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
     Check,
@@ -13,8 +13,7 @@ import {
     X,
 } from 'lucide-react';
 import {
-    useEffect,
-    useMemo,
+        useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -27,14 +26,6 @@ import {
     focusFirstError,
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type { ManagedRole, PermissionGroup, RoleCompany } from '@/types/role';
@@ -301,7 +292,7 @@ export function PermissionSelector({
                                                         className={cn(
                                                             'mt-0.5 flex size-4.5 shrink-0 items-center justify-center rounded border transition-colors',
                                                             checked
-                                                                ? 'border-[#1e3a5f] bg-[#1e3a5f] text-white'
+                                                                ? 'border-[#1e3a5f] bg-[#1b5bb5] text-white'
                                                                 : 'border-slate-300 bg-white',
                                                         )}
                                                     >
@@ -367,12 +358,9 @@ export function RoleForm({
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
 
     const clientErrors = useMemo<Record<string, string>>(() => {
         const result: Record<string, string> = {};
@@ -392,71 +380,6 @@ export function RoleForm({
         }
         return result;
     }, [name, slug, isPlatform, isEdit, companyId, description]);
-
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            name: role?.name ?? '',
-            slug: role?.slug ?? '',
-            description: role?.description ?? '',
-            companyId:
-                defaultCompanyId !== null ? String(defaultCompanyId) : '',
-            isActive: role?.is_active ?? true,
-            selected: permissionGroups.flatMap((group) =>
-                group.permissions
-                    .filter((item) => item.selected)
-                    .map((item) => item.slug),
-            ),
-        }),
-    );
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                name,
-                slug,
-                description,
-                companyId,
-                isActive,
-                selected: [...selected].sort(),
-            }),
-        [name, slug, description, companyId, isActive, selected],
-    );
-
-    const isDirty = snapshot !== initialSnapshot.current;
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
-
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
-
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
 
     const markTouched = (key: string): void => {
         setTouched((previous) =>
@@ -503,12 +426,6 @@ export function RoleForm({
             return;
         }
         submitAttemptedRef.current = true;
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/admin/roles');
     };
 
     return (
@@ -897,7 +814,7 @@ export function RoleForm({
                                     type="submit"
                                     disabled={processing}
                                     onClick={handleSubmitClick}
-                                    className="w-full bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                    className="w-full bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                                 >
                                     {processing && (
                                         <LoaderCircle className="size-4 animate-spin" />
@@ -921,36 +838,6 @@ export function RoleForm({
                         </aside>
                     </div>
 
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>
-                                    Discard unsaved changes?
-                                </DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes on this form. They
-                                    will be lost if you leave this page.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button
-                                    variant="destructive"
-                                    onClick={confirmLeave}
-                                >
-                                    Discard changes
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </>
             )}
         </Form>

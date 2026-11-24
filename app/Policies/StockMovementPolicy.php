@@ -9,7 +9,7 @@ class StockMovementPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_movements.view');
+        return $user->isPlatform() || $user->hasPermission('stock_movements.view');
     }
 
     public function view(User $user, StockMovement $movement): bool
@@ -22,7 +22,7 @@ class StockMovementPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('stock_movements.view');
+        return $user->hasPermission('stock_movements.view');
     }
 
     public function export(User $user): bool
@@ -35,6 +35,6 @@ class StockMovementPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('stock_movements.export');
+        return $user->hasPermission('stock_movements.export');
     }
 }

@@ -50,6 +50,7 @@ function ProductImageFill({ product, dim }: { product: PosProduct; dim?: boolean
 export default function PosProductGrid({
     branchId,
     warehouseId,
+    companyId,
     priceList,
     categoryOptions = [],
     cartQty = {},
@@ -57,6 +58,7 @@ export default function PosProductGrid({
 }: {
     branchId: number;
     warehouseId: number;
+    companyId?: number | null;
     priceList: 'retail' | 'wholesale';
     categoryOptions?: CategoryOption[];
     cartQty?: Record<number, number>;
@@ -89,6 +91,7 @@ export default function PosProductGrid({
                     branch_id: String(branchId),
                     warehouse_id: String(warehouseId),
                 });
+                if (companyId) params.set('company_id', String(companyId));
                 if (categoryId) params.set('category_id', categoryId);
                 const json = await fetchJson(
                     `/pos/products/search?${params.toString()}`,
@@ -101,7 +104,7 @@ export default function PosProductGrid({
             }
         }, 300);
         return () => window.clearTimeout(t);
-    }, [filter, categoryId, branchId, warehouseId]);
+    }, [filter, categoryId, branchId, warehouseId, companyId]);
 
     const priceOf = (p: PosProduct) =>
         priceList === 'wholesale' && Number(p.wholesale_price) > 0

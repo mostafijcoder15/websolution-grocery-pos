@@ -3,14 +3,36 @@ import {
     ChevronLeft,
     ChevronRight,
     Download,
-    ExternalLink,
+    Edit3,
+    Eye,
+    MoreHorizontal,
     Plus,
+    Printer,
     Search,
+    Trash2,
+    TriangleAlert,
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     ListBody,
@@ -24,7 +46,11 @@ import {
     StatusDot,
 } from '@/components/ui/list-card';
 import type { BreadcrumbItem } from '@/types/navigation';
-import type { SalesReturnFilters, SalesReturnPage } from '@/types/sales';
+import type {
+    SalesReturnFilters,
+    SalesReturnListItem,
+    SalesReturnPage,
+} from '@/types/sales';
 
 function money(value: string | number | null | undefined): string {
     return Number(value ?? 0).toLocaleString('en-US', {
@@ -53,6 +79,7 @@ export default function Index({
     customers,
     reasons,
     users,
+    canManageDrafts,
 }: {
     returns: SalesReturnPage;
     filters: SalesReturnFilters;
@@ -61,6 +88,7 @@ export default function Index({
     customers: Option[];
     reasons: Option[];
     users: Option[];
+    canManageDrafts: boolean;
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [from, setFrom] = useState(filters.from ?? '');
@@ -68,6 +96,26 @@ export default function Index({
     const [productId, setProductId] = useState(
         filters.product_id ? String(filters.product_id) : '',
     );
+    const [deleting, setDeleting] = useState<SalesReturnListItem | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const confirmDelete = (): void => {
+        if (!deleting) {
+            return;
+        }
+
+        setBusy(true);
+        router.delete(`/sales-returns/${deleting.id}`, {
+            preserveScroll: true,
+            onSuccess: () => setDeleting(null),
+            onError: (errors) =>
+                toast.error(
+                    (Object.values(errors)[0] as string | undefined) ??
+                        'Return could not be deleted.',
+                ),
+            onFinish: () => setBusy(false),
+        });
+    };
 
     const base = {
         status: filters.status || undefined,
@@ -396,18 +444,75 @@ export default function Index({
                                             {entry.creator?.name ?? '—'}
                                         </ListCell>
                                         <ListCell className="text-right">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                asChild
-                                            >
-                                                <Link
-                                                    href={`/sales-returns/${entry.id}`}
-                                                    aria-label={`View ${entry.return_no}`}
-                                                >
-                                                    <ExternalLink className="size-4" />
-                                                </Link>
-                                            </Button>
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                    >
+                                                        <MoreHorizontal className="size-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end">
+                                                    <DropdownMenuLabel>
+                                                        Return actions
+                                                    </DropdownMenuLabel>
+                                                    <DropdownMenuItem asChild>
+                                                        <Link
+                                                            href={`/sales-returns/${entry.id}`}
+                                                        >
+                                                            <Eye className="size-4" />{' '}
+                                                            View details
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem asChild>
+                                                        <Link
+                                                            href={`/sales-returns/${entry.id}/receipt`}
+                                                        >
+                                                            <Printer className="size-4" />{' '}
+                                                            Receipt slip
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem asChild>
+                                                        <a
+                                                            href={`/sales-returns/${entry.id}/receipt?print=1`}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                        >
+                                                            <Download className="size-4" />{' '}
+                                                            Download PDF
+                                                        </a>
+                                                    </DropdownMenuItem>
+                                                    {entry.status === 'draft' &&
+                                                        canManageDrafts && (
+                                                            <>
+                                                                <DropdownMenuSeparator />
+                                                                <DropdownMenuItem
+                                                                    asChild
+                                                                >
+                                                                    <Link
+                                                                        href={`/sales-returns/${entry.id}/edit`}
+                                                                    >
+                                                                        <Edit3 className="size-4" />{' '}
+                                                                        Edit
+                                                                        draft
+                                                                    </Link>
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem
+                                                                    variant="destructive"
+                                                                    onSelect={() =>
+                                                                        setDeleting(
+                                                                            entry,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <Trash2 className="size-4" />{' '}
+                                                                    Delete draft
+                                                                </DropdownMenuItem>
+                                                            </>
+                                                        )}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </ListCell>
                                     </ListRow>
                                 );
@@ -445,6 +550,44 @@ export default function Index({
                     </span>
                 </ListFooter>
             </ListCard>
+            <Dialog
+                open={deleting !== null}
+                onOpenChange={(open) => !open && !busy && setDeleting(null)}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <div className="flex gap-3">
+                            <TriangleAlert className="size-5 text-red-600" />
+                            <div>
+                                <DialogTitle>Delete draft return?</DialogTitle>
+                                <DialogDescription>
+                                    Draft return “{deleting?.return_no}” has no
+                                    stock, refund or ledger effects yet.
+                                    Deleting it removes the draft from the list
+                                    permanently. Completed returns cannot be
+                                    deleted.
+                                </DialogDescription>
+                            </div>
+                        </div>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => setDeleting(null)}
+                        >
+                            Keep
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            disabled={busy}
+                            onClick={confirmDelete}
+                        >
+                            {busy ? 'Deleting…' : 'Delete Draft'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </main>
     );
 }

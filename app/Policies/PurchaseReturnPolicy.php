@@ -15,7 +15,7 @@ class PurchaseReturnPolicy
 
         return $user->company_id !== null
             && $user->company_id === $return->company_id
-            && ($user->isCompanyAdmin() || $user->hasPermission('purchases.view') || $user->hasPermission('purchases.returns'));
+            && ($user->hasPermission('purchases.view') || $user->hasPermission('purchases.returns'));
     }
 
     public function cancel(User $user, PurchaseReturn $return): bool
@@ -26,6 +26,6 @@ class PurchaseReturnPolicy
 
         return $user->company_id !== null
             && $user->company_id === $return->company_id
-            && ($user->isCompanyAdmin() || $user->hasPermission('purchases.returns'));
+            && ($user->hasPermission('purchases.returns'));
     }
 }

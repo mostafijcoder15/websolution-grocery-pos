@@ -88,12 +88,12 @@ export function DashboardHeader({ filters }: { filters: DashboardFilters }) {
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex items-center gap-3.5">
-                    <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-[#1e3a5f] text-white sm:flex">
+                    <div className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-[#1b5bb5] text-white sm:flex">
                         <LayoutDashboard className="size-5" />
                     </div>
                     <div>
                         <p className="text-[11px] font-semibold tracking-[0.14em] text-slate-400 uppercase">
-                            Smart POS · {filters.period_label}
+                            WebBiz · {filters.period_label}
                         </p>
                         <h1 className="text-xl font-bold tracking-tight text-slate-900">
                             Dashboard
@@ -174,7 +174,7 @@ export function DashboardHeader({ filters }: { filters: DashboardFilters }) {
                                     <Button
                                         size="sm"
                                         onClick={applyCustom}
-                                        className="h-8 bg-[#1e3a5f] text-white hover:bg-[#17304f] hover:text-white"
+                                        className="h-8 bg-[#1b5bb5] text-white hover:bg-[#164e96] hover:text-white"
                                     >
                                         Apply
                                     </Button>
@@ -219,11 +219,11 @@ export function DashboardHeader({ filters }: { filters: DashboardFilters }) {
 
                     <Button
                         asChild
-                        className="h-9 shrink-0 rounded-lg bg-[#1e3a5f] px-4 text-[13px] font-semibold text-white shadow-sm hover:bg-[#17304f] hover:text-white"
+                        className="h-9 shrink-0 rounded-lg bg-[#1b5bb5] px-4 text-[13px] font-semibold text-white shadow-sm hover:bg-[#164e96] hover:text-white"
                     >
                         <Link href="/pos">
                             <Plus className="size-4 text-white!" />
-                            New Sale
+                            Add Sale
                         </Link>
                     </Button>
                 </div>

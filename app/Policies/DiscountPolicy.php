@@ -9,7 +9,7 @@ class DiscountPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('discounts.view');
+        return $user->isPlatform() || $user->hasPermission('discounts.view');
     }
 
     public function view(User $user, Discount $discount): bool
@@ -19,7 +19,7 @@ class DiscountPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('discounts.create');
+        return $user->isPlatform() || $user->hasPermission('discounts.create');
     }
 
     public function update(User $user, Discount $discount): bool
@@ -48,7 +48,7 @@ class DiscountPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('discounts.status') || $user->hasPermission('discounts.update');
+        return $user->hasPermission('discounts.status') || $user->hasPermission('discounts.update');
     }
 
     private function canAccess(User $user, Discount $discount, string $permission): bool
@@ -61,6 +61,6 @@ class DiscountPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

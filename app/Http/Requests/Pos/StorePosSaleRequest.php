@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Pos;
 
+use App\Models\Company;
 use App\Models\Sale;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
@@ -32,15 +33,38 @@ class StorePosSaleRequest extends FormRequest
             'price_list' => $this->input('price_list') === 'wholesale' ? 'wholesale' : 'retail',
             'coupon_code' => $this->filled('coupon_code') ? strtoupper(trim((string) $this->input('coupon_code'))) : null,
             'redeem_points' => (int) ($this->input('redeem_points') ?? 0),
+            'company_id' => $this->input('company_id') ? (int) $this->input('company_id') : null,
         ]);
+    }
+
+    /**
+     * Effective tenant for this request: the caller's own company, or the
+     * company a platform actor deliberately picked (validated active).
+     */
+    private function effectiveCompanyId(): ?int
+    {
+        $companyId = $this->user()?->company_id;
+
+        if ($companyId !== null) {
+            return (int) $companyId;
+        }
+
+        $requested = (int) $this->input('company_id', 0);
+
+        if ($requested > 0 && Company::query()->whereKey($requested)->where('is_active', true)->exists()) {
+            return $requested;
+        }
+
+        return null;
     }
 
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $companyId = $this->user()?->company_id;
+        $companyId = $this->effectiveCompanyId();
 
         return [
+            'company_id' => ['nullable', 'integer', Rule::exists('companies', 'id')->where('is_active', true)],
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where(fn ($q) => $q->when($companyId !== null, fn ($qq) => $qq->where('company_id', $companyId)))],
             'warehouse_id' => ['nullable', 'integer', Rule::exists('warehouses', 'id')->where(fn ($q) => $q->when($companyId !== null, fn ($qq) => $qq->where('company_id', $companyId)))],
             'customer_id' => ['nullable', 'integer', Rule::exists('customers', 'id')->where(fn ($q) => $q->when($companyId !== null, fn ($qq) => $qq->where('company_id', $companyId)))],

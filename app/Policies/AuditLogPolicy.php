@@ -9,7 +9,7 @@ class AuditLogPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('audit_logs.view');
+        return $user->isPlatform() || $user->hasPermission('audit_logs.view');
     }
 
     public function view(User $user, AuditLog $log): bool
@@ -22,6 +22,6 @@ class AuditLogPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('audit_logs.view');
+        return $user->hasPermission('audit_logs.view');
     }
 }

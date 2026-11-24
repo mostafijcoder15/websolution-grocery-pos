@@ -9,7 +9,7 @@ class PurchaseReceivingPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('purchases.view') || $user->hasPermission('purchases.receive');
+        return $user->isPlatform() || $user->hasPermission('purchases.view') || $user->hasPermission('purchases.receive');
     }
 
     public function view(User $user, PurchaseReceiving $receiving): bool
@@ -19,7 +19,7 @@ class PurchaseReceivingPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('purchases.receive');
+        return $user->isPlatform() || $user->hasPermission('purchases.receive');
     }
 
     public function complete(User $user, PurchaseReceiving $receiving): bool
@@ -37,6 +37,6 @@ class PurchaseReceivingPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission) || $user->hasPermission('purchases.receive');
+        return $user->hasPermission($permission) || $user->hasPermission('purchases.receive');
     }
 }

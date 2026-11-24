@@ -213,7 +213,7 @@ export default function Show({
                             onClick={() =>
                                 patch('send', 'Order sent to supplier.')
                             }
-                            className="h-9 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             <Send className="size-4" /> Send
                         </Button>
@@ -368,7 +368,7 @@ export default function Show({
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm">
                                         <thead>
-                                            <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
+                                            <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
                                                 <th className="py-2 pr-3 font-medium">
                                                     Product
                                                 </th>

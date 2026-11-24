@@ -48,6 +48,7 @@ class BranchController extends Controller
             'filters' => ['search' => $search, 'status' => $status, 'main' => $main, 'manager_id' => $managerId],
             'managers' => $this->managers($user),
             'canCreate' => $user->can('create', Branch::class),
+            'canDelete' => $user->isPlatform(),
         ]);
     }
 
@@ -90,6 +91,17 @@ class BranchController extends Controller
         FlashToast::success('Branch updated.');
 
         return to_route('admin.branches.show', $branch);
+    }
+
+    public function destroy(Request $request, Branch $branch): RedirectResponse
+    {
+        Gate::authorize('delete', $branch);
+        $this->ensureScoped($request, $branch);
+
+        $this->branchService->delete($request->user(), $branch);
+        FlashToast::success('Branch deleted.');
+
+        return to_route('admin.branches.index');
     }
 
     /** @return array<string, mixed> */

@@ -167,7 +167,7 @@ test('non-admin company users can view but cannot manage currencies', function (
 
     // Mirrors PermissionSeeder: managers hold the view grant; the route
     // middleware enforces it before the role-based policy runs.
-    $manager->roles()->first()->permissions()->attach(
+    $manager->roles()->first()->permissions()->syncWithoutDetaching(
         Permission::query()->firstOrCreate(['slug' => 'currencies.view'], ['name' => 'View Currencies', 'group' => 'currencies'])
     );
 

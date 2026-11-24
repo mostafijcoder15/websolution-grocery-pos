@@ -9,7 +9,7 @@ class CustomerGroupPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('customer_groups.view');
+        return $user->isPlatform() || $user->hasPermission('customer_groups.view');
     }
 
     public function view(User $user, CustomerGroup $group): bool
@@ -19,7 +19,7 @@ class CustomerGroupPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('customer_groups.create');
+        return $user->isPlatform() || $user->hasPermission('customer_groups.create');
     }
 
     public function update(User $user, CustomerGroup $group): bool
@@ -42,7 +42,7 @@ class CustomerGroupPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('customer_groups.status') || $user->hasPermission('customer_groups.update');
+        return $user->hasPermission('customer_groups.status') || $user->hasPermission('customer_groups.update');
     }
 
     private function canAccess(User $user, CustomerGroup $group, string $permission): bool
@@ -55,6 +55,6 @@ class CustomerGroupPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

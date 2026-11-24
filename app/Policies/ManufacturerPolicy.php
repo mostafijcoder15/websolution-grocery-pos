@@ -9,7 +9,7 @@ class ManufacturerPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('manufacturers.view');
+        return $user->isPlatform() || $user->hasPermission('manufacturers.view');
     }
 
     public function view(User $user, Manufacturer $manufacturer): bool
@@ -19,7 +19,7 @@ class ManufacturerPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('manufacturers.create');
+        return $user->isPlatform() || $user->hasPermission('manufacturers.create');
     }
 
     public function update(User $user, Manufacturer $manufacturer): bool
@@ -42,7 +42,7 @@ class ManufacturerPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('manufacturers.status') || $user->hasPermission('manufacturers.update');
+        return $user->hasPermission('manufacturers.status') || $user->hasPermission('manufacturers.update');
     }
 
     private function canAccess(User $user, Manufacturer $manufacturer, string $permission): bool
@@ -55,6 +55,6 @@ class ManufacturerPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

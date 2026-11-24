@@ -9,7 +9,7 @@ class PurchasePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('purchases.view');
+        return $user->isPlatform() || $user->hasPermission('purchases.view');
     }
 
     public function view(User $user, Purchase $purchase): bool
@@ -19,7 +19,7 @@ class PurchasePolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('purchases.create');
+        return $user->isPlatform() || $user->hasPermission('purchases.create');
     }
 
     public function update(User $user, Purchase $purchase): bool
@@ -48,12 +48,12 @@ class PurchasePolicy
      */
     public function viewReports(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('purchases.view_reports');
+        return $user->isPlatform() || $user->hasPermission('purchases.view_reports');
     }
 
     public function export(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('purchases.export');
+        return $user->isPlatform() || $user->hasPermission('purchases.export');
     }
 
     private function canAccess(User $user, Purchase $purchase, string $permission): bool
@@ -66,6 +66,6 @@ class PurchasePolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

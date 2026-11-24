@@ -29,7 +29,7 @@ function reportUser(Company $company, string $roleSlug, ?Branch $branch = null):
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     foreach (['pos.view', 'pos.view_sales', 'sales.view_reports'] as $slug) {
-        $role->permissions()->attach(
+        $role->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'sales']),
         );
     }

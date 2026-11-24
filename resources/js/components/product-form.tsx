@@ -28,14 +28,6 @@ import {
     focusFirstError,
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { DatePicker } from '@/components/date-picker';
 import type {
@@ -364,67 +356,9 @@ export function ProductForm({
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
-
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            name: product?.name ?? '',
-            code: product?.code ?? '',
-            sku: product?.sku ?? '',
-            slug: product?.slug ?? '',
-            categoryId: product?.category_id ? String(product.category_id) : '',
-            brandId: product?.brand_id ? String(product.brand_id) : '',
-            manufacturerId: product?.manufacturer_id
-                ? String(product.manufacturer_id)
-                : '',
-            description: product?.description ?? '',
-            unitId: product?.unit_id ? String(product.unit_id) : '',
-            purchaseUnitId: product?.purchase_unit_id
-                ? String(product.purchase_unit_id)
-                : '',
-            taxId: product?.tax_id ? String(product.tax_id) : '',
-            taxIds: product?.taxes?.map((tax) => tax.id) ?? [],
-            taxInclusive: product?.tax_inclusive ?? false,
-            costPrice: product?.cost_price ?? '',
-            price: product?.price ?? '',
-            wholesalePrice: product?.wholesale_price ?? '',
-            discountPrice: product?.discount_price ?? '',
-            maxDiscountPercent: product?.max_discount_percent ?? '',
-            minStock: product?.min_stock ?? '0',
-            reorderLevel: product?.reorder_level ?? '0',
-            minSellingQty: product?.min_selling_quantity ?? '1',
-            weight: product?.weight ?? '',
-            trackBatch: product?.track_batch ?? false,
-            hasExpiry: product?.has_expiry ?? false,
-            shelfLife: product?.shelf_life_days ?? '',
-            isWeighable: product?.is_weighable ?? false,
-            tareWeight: product?.tare_weight ?? '0',
-            isSerialized: product?.is_serialized ?? false,
-            barcodeFormat: product?.barcode_format ?? '',
-            printLabel: product?.print_barcode_on_label ?? false,
-            hasImage: Boolean(product?.image_url),
-            gallery: product?.gallery ?? [],
-            minAge: product?.min_age_required ?? '',
-            restrictedHours: product?.restricted_sale_hours ?? '',
-            tempMin: product?.storage_temp_min ?? '',
-            tempMax: product?.storage_temp_max ?? '',
-            originCountry: product?.origin_country ?? '',
-            organic: product?.organic_certified ?? false,
-            halal: product?.halal_certified ?? false,
-            allergens: product?.contains_allergens?.join(', ') ?? '',
-            nutrition: product?.nutrition_info ?? {},
-            seasonal: product?.seasonal ?? false,
-            seasonStart: product?.season_start ?? '',
-            seasonEnd: product?.season_end ?? '',
-            featured: product?.featured ?? false,
-            isActive: product?.is_active ?? true,
-        }),
-    );
 
     const nutritionPayload = useMemo(() => {
         const result: Record<string, string> = {};
@@ -445,121 +379,6 @@ export function ProductForm({
                 .filter((item) => item !== ''),
         [allergens],
     );
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                name,
-                code,
-                sku,
-                slug,
-                categoryId,
-                brandId,
-                manufacturerId,
-                description,
-                unitId,
-                purchaseUnitId,
-                taxId,
-                taxIds,
-                taxInclusive,
-                costPrice,
-                price,
-                wholesalePrice,
-                discountPrice,
-                maxDiscountPercent,
-                minStock,
-                reorderLevel,
-                minSellingQty,
-                weight,
-                trackBatch,
-                hasExpiry,
-                shelfLife,
-                isWeighable,
-                tareWeight,
-                isSerialized,
-                barcodeFormat,
-                printLabel,
-                hasImage:
-                    imageFile !== null ||
-                    (imagePreview !== null && !removeImage),
-                removeImage,
-                gallery: [
-                    ...keptGallery,
-                    ...newGallery.map((item) => item.file.name),
-                ],
-                removedGallery,
-                minAge,
-                restrictedHours,
-                tempMin,
-                tempMax,
-                originCountry,
-                organic,
-                halal,
-                allergens,
-                nutrition: nutritionPayload,
-                seasonal,
-                seasonStart,
-                seasonEnd,
-                featured,
-                isActive,
-            }),
-        [
-            name,
-            code,
-            sku,
-            slug,
-            categoryId,
-            brandId,
-            manufacturerId,
-            description,
-            unitId,
-            purchaseUnitId,
-            taxId,
-            taxIds,
-            taxInclusive,
-            costPrice,
-            price,
-            wholesalePrice,
-            discountPrice,
-            maxDiscountPercent,
-            minStock,
-            reorderLevel,
-            minSellingQty,
-            weight,
-            trackBatch,
-            hasExpiry,
-            shelfLife,
-            isWeighable,
-            tareWeight,
-            isSerialized,
-            barcodeFormat,
-            printLabel,
-            imageFile,
-            imagePreview,
-            removeImage,
-            keptGallery,
-            newGallery,
-            removedGallery,
-            minAge,
-            restrictedHours,
-            tempMin,
-            tempMax,
-            originCountry,
-            organic,
-            halal,
-            allergens,
-            nutritionPayload,
-            seasonal,
-            seasonStart,
-            seasonEnd,
-            featured,
-            isActive,
-        ],
-    );
-
-    const isDirty = snapshot !== initialSnapshot.current;
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
 
     const clientErrors = useMemo<Record<string, string>>(() => {
         const result: Record<string, string> = {};
@@ -673,38 +492,6 @@ export function ProductForm({
         }
         return undefined;
     };
-
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
-
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
 
     useEffect(() => {
         return () => {
@@ -847,19 +634,7 @@ export function ProductForm({
     };
 
     const handleCancel = (): void => {
-        const fallback = isEdit ? `/products/${product?.id}` : '/products';
-        if (!isDirty) {
-            router.visit(fallback);
-            return;
-        }
-        pendingUrlRef.current = fallback;
-        setShowLeaveDialog(true);
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/products');
+        router.visit(isEdit ? `/products/${product?.id}` : '/products');
     };
 
     const selectClass =
@@ -2677,7 +2452,7 @@ export function ProductForm({
                                 type="submit"
                                 disabled={processing}
                                 onClick={handleSubmitClick}
-                                className="h-9 min-w-36 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                className="h-9 min-w-36 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             >
                                 {processing && (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -2693,32 +2468,6 @@ export function ProductForm({
                         </div>
                     </div>
 
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Unsaved changes</DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes. Are you sure you
-                                    want to leave?
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button type="button" onClick={confirmLeave}>
-                                    Leave
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </>
             )}
         </Form>

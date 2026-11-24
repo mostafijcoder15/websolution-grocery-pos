@@ -9,7 +9,7 @@ class StockInPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_in.view');
+        return $user->isPlatform() || $user->hasPermission('stock_in.view');
     }
 
     public function view(User $user, StockIn $stockIn): bool
@@ -19,7 +19,7 @@ class StockInPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_in.create');
+        return $user->isPlatform() || $user->hasPermission('stock_in.create');
     }
 
     public function post(User $user, StockIn $stockIn): bool
@@ -52,6 +52,6 @@ class StockInPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

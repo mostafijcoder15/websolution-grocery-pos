@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
     Building2,
@@ -30,14 +30,6 @@ import {
     focusFirstError,
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type {
     ManagedUser,
@@ -149,12 +141,9 @@ export function UserForm({
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
     const optionsRequestRef = useRef(0);
     const phoneInputRef = useRef<HTMLInputElement>(null);
 
@@ -275,76 +264,6 @@ export function UserForm({
         passwordConfirm,
     ]);
 
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            name: user?.name ?? '',
-            email: user?.email ?? '',
-            phone: user?.phone ?? '',
-            avatar: user?.avatar ?? '',
-            companyId:
-                defaultCompanyId !== null ? String(defaultCompanyId) : '',
-            roleId: currentRoleId !== null ? String(currentRoleId) : '',
-            branchId:
-                user?.branch_id !== null && user?.branch_id !== undefined
-                    ? String(user.branch_id)
-                    : '',
-            isActive: user?.is_active ?? true,
-        }),
-    );
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                name,
-                email,
-                phone,
-                avatar,
-                companyId,
-                roleId,
-                branchId,
-                isActive,
-            }),
-        [name, email, phone, avatar, companyId, roleId, branchId, isActive],
-    );
-
-    const isDirty =
-        snapshot !== initialSnapshot.current ||
-        (!isEdit && (password !== '' || passwordConfirm !== ''));
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
-
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
-
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
-
     const markTouched = (key: string): void => {
         setTouched((previous) =>
             previous[key] ? previous : { ...previous, [key]: true },
@@ -416,12 +335,6 @@ export function UserForm({
             return;
         }
         submitAttemptedRef.current = true;
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/admin/users');
     };
 
     return (
@@ -992,7 +905,7 @@ export function UserForm({
                                 type="submit"
                                 disabled={processing || optionsLoading}
                                 onClick={handleSubmitClick}
-                                className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             >
                                 {processing && (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -1008,36 +921,6 @@ export function UserForm({
                         </div>
                     </div>
 
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>
-                                    Discard unsaved changes?
-                                </DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes on this form. They
-                                    will be lost if you leave this page.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button
-                                    variant="destructive"
-                                    onClick={confirmLeave}
-                                >
-                                    Discard changes
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </>
             )}
         </Form>

@@ -9,10 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Route-level permission gate, e.g. `permission:roles.view`.
  *
- * Platform users and company admins always pass (consistent with the
- * existing slug-based policies); everyone else needs the explicit
- * granular grant. Policies still enforce row-level scoping, so this
- * middleware is an outer fence, never the only check.
+ * Only platform users (the IT firm) and users with the explicit granular
+ * grant pass. Policies still enforce row-level scoping, so this middleware
+ * is an outer fence, never the only check.
  */
 class CheckPermission
 {
@@ -24,7 +23,7 @@ class CheckPermission
             abort(403, 'You do not have permission to perform this action.');
         }
 
-        if ($user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission($permission)) {
+        if ($user->isPlatform() || $user->hasPermission($permission)) {
             return $next($request);
         }
 

@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 
 const actions = [
     {
-        title: 'New Sale',
+        title: 'Add Sale',
         description: 'POS terminal',
         href: '/pos',
         icon: ShoppingCart,
@@ -101,7 +101,7 @@ export function QuickActions() {
                             className={cn(
                                 'group flex items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-colors',
                                 action.primary
-                                    ? 'border-[#1e3a5f] bg-[#1e3a5f] text-white hover:bg-[#17304f]'
+                                    ? 'border-[#1e3a5f] bg-[#1b5bb5] text-white hover:bg-[#164e96]'
                                     : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50',
                             )}
                         >

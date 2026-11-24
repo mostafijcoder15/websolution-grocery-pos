@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\CashRegister;
 use App\Models\CashRegisterSession;
 use App\Models\Category;
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\PaymentAllocation;
 use App\Models\Product;
@@ -36,11 +37,23 @@ class PosController extends Controller
         Gate::authorize('viewAny', Sale::class);
 
         $user = $request->user();
-        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null);
+        $requestedCompanyId = $request->integer('company_id') ?: null;
+        $ready = $this->pos->readiness($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null, $requestedCompanyId);
+
+        if ($ready['status'] === 'forbidden') {
+            abort(403, 'You do not have access to this branch.');
+        }
+
+        if ($ready['status'] !== 'ready') {
+            return $this->setupResponse($ready);
+        }
+
+        $context = $ready;
+        $companyId = $context['company_id'];
 
         return Inertia::render('pos/index', [
             'context' => [
-                'company' => ['id' => $user->company_id, 'name' => $user->company?->name],
+                'company' => ['id' => $companyId, 'name' => Company::query()->whereKey($companyId)->value('name')],
                 'branch' => Branch::query()->whereKey($context['branch_id'])->first(['id', 'name']),
                 'warehouse' => Warehouse::query()->whereKey($context['warehouse_id'])->first(['id', 'name']),
                 'register' => $this->registerName($context),
@@ -48,17 +61,55 @@ class PosController extends Controller
                 'branch_id' => $context['branch_id'],
                 'warehouse_id' => $context['warehouse_id'],
             ],
-            'branchOptions' => $this->branchOptions($user),
-            'warehouseOptions' => $this->warehouseOptions($user, $context['branch_id']),
-            'registerOptions' => $this->registerOptions($user, $context['branch_id']),
-            'categoryOptions' => $this->categoryOptions($user),
+            'setup' => null,
+            'branchOptions' => $this->branchOptions($user, $companyId),
+            'warehouseOptions' => $this->warehouseOptions($user, $companyId, $context['branch_id']),
+            'registerOptions' => $this->registerOptions($user, $companyId, $context['branch_id']),
+            'categoryOptions' => $this->categoryOptions($user, $companyId),
             'paymentMethods' => PosService::PAYMENT_METHODS,
             'permissions' => [
                 'canDiscount' => $user->can('discount', Sale::class),
                 'canChangePrice' => $user->can('changePrice', Sale::class),
                 'canCreateDue' => $user->can('createDue', Sale::class),
                 'canHold' => $user->can('hold', Sale::class),
-                'canCancel' => $user->hasPermission('pos.cancel_sale') || $user->isCompanyAdmin() || $user->isPlatform(),
+                'canCancel' => $user->hasPermission('pos.cancel_sale') || $user->isPlatform(),
+            ],
+        ]);
+    }
+
+    /**
+     * The till opens straight away for almost every account — the only
+     * remaining blocker is a platform-level actor whose account is not
+     * linked to any company (or picked an inactive one). Company users
+     * always carry their company id, so they never see this screen.
+     *
+     * @param  array{status:string, company_id:?int, branch_id:?int}  $ready
+     */
+    private function setupResponse(array $ready): Response
+    {
+        $companyName = $ready['company_id'] !== null
+            ? Company::query()->whereKey($ready['company_id'])->value('name')
+            : null;
+
+        return Inertia::render('pos/index', [
+            'context' => null,
+            'setup' => [
+                'status' => $ready['status'],
+                'company_id' => $ready['company_id'],
+                'branch_id' => $ready['branch_id'] ?? null,
+                'company_name' => $companyName,
+            ],
+            'branchOptions' => [],
+            'warehouseOptions' => [],
+            'registerOptions' => [],
+            'categoryOptions' => [],
+            'paymentMethods' => PosService::PAYMENT_METHODS,
+            'permissions' => [
+                'canDiscount' => false,
+                'canChangePrice' => false,
+                'canCreateDue' => false,
+                'canHold' => false,
+                'canCancel' => false,
             ],
         ]);
     }
@@ -80,11 +131,11 @@ class PosController extends Controller
         $q = trim((string) $request->query('q', ''));
         $categoryId = $request->integer('category_id') ?: null;
 
-        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null);
+        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null, $request->integer('company_id') ?: null);
 
         $products = Product::query()
             ->with(['unit:id,name,short_code,decimal_places', 'brand:id,name', 'manufacturer:id,name', 'category:id,name', 'barcodes:product_id,code,is_primary', 'variants:id,product_id,name,sku_suffix,selling_price,is_active', 'taxes:id,rate,type'])
-            ->when($user->company_id !== null, fn ($query) => $query->where('products.company_id', $user->company_id))
+            ->where('products.company_id', $context['company_id'])
             ->where('products.is_active', true)
             ->when($categoryId !== null, fn ($query) => $query->where('products.category_id', $categoryId))
             ->when($q !== '', function ($query) use ($q): void {
@@ -113,7 +164,10 @@ class PosController extends Controller
     {
         Gate::authorize('viewAny', Sale::class);
 
-        return response()->json(['data' => $this->categoryOptions($request->user())]);
+        $user = $request->user();
+        $companyId = $this->pos->companyContextId($user, $request->integer('company_id') ?: null);
+
+        return response()->json(['data' => $companyId !== null ? $this->categoryOptions($user, $companyId) : []]);
     }
 
     /** Exact barcode lookup — scanner-friendly, keeps focus on input. */
@@ -125,11 +179,11 @@ class PosController extends Controller
         $code = trim((string) $request->query('code', ''));
         abort_unless($code !== '', 422, 'A barcode is required.');
 
-        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null);
+        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null, $request->integer('company_id') ?: null);
 
         $product = Product::query()
             ->with(['unit:id,name,short_code,decimal_places', 'brand:id,name', 'category:id,name', 'barcodes:product_id,code,is_primary', 'variants:id,product_id,name,sku_suffix,selling_price,is_active', 'taxes:id,rate,type'])
-            ->when($user->company_id !== null, fn ($query) => $query->where('products.company_id', $user->company_id))
+            ->where('products.company_id', $context['company_id'])
             ->where('products.is_active', true)
             ->where(function ($query) use ($code): void {
                 $query->where('products.code', $code)
@@ -157,7 +211,7 @@ class PosController extends Controller
         Gate::authorize('viewAny', Sale::class);
 
         $user = $request->user();
-        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null);
+        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null, $request->integer('company_id') ?: null);
 
         $product = Product::query()
             ->where('company_id', $context['company_id'])
@@ -192,9 +246,11 @@ class PosController extends Controller
 
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
+        $companyId = $this->pos->companyContextId($user, $request->integer('company_id') ?: null);
+        abort_unless($companyId !== null, 422, 'A company context is required.');
 
         $customers = Customer::query()
-            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->where('company_id', $companyId)
             ->where('is_active', true)
             ->when($q !== '', fn ($query) => $query->where(fn ($qq) => $qq->where('name', 'like', "%{$q}%")->orWhere('phone', 'like', "%{$q}%")))
             ->orderBy('name')
@@ -223,7 +279,7 @@ class PosController extends Controller
         Gate::authorize('create', Sale::class);
 
         $user = $request->user();
-        $companyId = $user->company_id;
+        $companyId = $this->pos->companyContextId($user, $request->integer('company_id') ?: null);
         abort_unless($companyId !== null, 422, 'A company context is required.');
 
         $validated = $request->validate([
@@ -233,7 +289,7 @@ class PosController extends Controller
             'credit_limit' => ['nullable', 'numeric', 'gte:0'],
         ]);
 
-        $context = $this->pos->resolveContext($user, $validated['branch_id'] ?? null, $request->integer('warehouse_id') ?: null);
+        $context = $this->pos->resolveContext($user, $validated['branch_id'] ?? null, $request->integer('warehouse_id') ?: null, $request->integer('company_id') ?: null);
 
         $customer = $this->customers->create($user, [
             'branch_id' => $context['branch_id'],
@@ -280,7 +336,7 @@ class PosController extends Controller
         Gate::authorize('viewAny', Sale::class);
 
         $user = $request->user();
-        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null);
+        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null, $request->integer('company_id') ?: null);
 
         $sales = Sale::query()
             ->with(['customer:id,name,phone', 'heldBy:id,name'])
@@ -336,7 +392,7 @@ class PosController extends Controller
         Gate::authorize('viewAny', Sale::class);
 
         $user = $request->user();
-        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null);
+        $context = $this->pos->resolveContext($user, $request->integer('branch_id') ?: null, $request->integer('warehouse_id') ?: null, $request->integer('company_id') ?: null);
 
         $sales = Sale::query()
             ->with(['customer:id,name'])
@@ -478,11 +534,11 @@ class PosController extends Controller
     }
 
     /** @return array<int, array{id:int, name:string}> */
-    private function branchOptions(User $user): array
+    private function branchOptions(User $user, ?int $companyId): array
     {
         return Branch::query()
-            ->when($user->company_id !== null, fn ($q) => $q->where('company_id', $user->company_id))
-            ->when($user->branch_id !== null && ! $user->isCompanyAdmin() && ! $user->isPlatform(), fn ($q) => $q->whereKey($user->branch_id))
+            ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId))
+            ->when($user->branch_id !== null && ! $user->hasPermission('company.access_all_branches'), fn ($q) => $q->whereKey($user->branch_id))
             ->where('is_active', true)
             ->orderByDesc('is_main')
             ->orderBy('name')
@@ -493,11 +549,12 @@ class PosController extends Controller
     }
 
     /** @return array<int, array{id:int, name:string}> */
-    private function warehouseOptions(User $user, int $branchId): array
+    /** Company-level warehouses (branch_id NULL) are sellable everywhere in the company. */
+    private function warehouseOptions(User $user, ?int $companyId, int $branchId): array
     {
         return Warehouse::query()
-            ->when($user->company_id !== null, fn ($q) => $q->where('warehouses.company_id', $user->company_id))
-            ->where('warehouses.branch_id', $branchId)
+            ->when($companyId !== null, fn ($q) => $q->where('warehouses.company_id', $companyId))
+            ->where(fn ($q) => $q->where('warehouses.branch_id', $branchId)->orWhereNull('warehouses.branch_id'))
             ->where('warehouses.is_active', true)
             ->orderByDesc('warehouses.is_default')
             ->orderBy('warehouses.name')
@@ -527,10 +584,10 @@ class PosController extends Controller
     }
 
     /** @return array<int, array{id:int, name:string}> */
-    private function categoryOptions(User $user): array
+    private function categoryOptions(User $user, ?int $companyId): array
     {
         return Category::query()
-            ->when($user->company_id !== null, fn ($q) => $q->where('company_id', $user->company_id))
+            ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId))
             ->where('is_active', true)
             ->orderBy('name')
             ->limit(200)
@@ -540,10 +597,10 @@ class PosController extends Controller
     }
 
     /** @return array<int, array{id:int, name:string}> */
-    private function registerOptions(User $user, int $branchId): array
+    private function registerOptions(User $user, ?int $companyId, int $branchId): array
     {
         return CashRegister::query()
-            ->when($user->company_id !== null, fn ($q) => $q->where('company_id', $user->company_id))
+            ->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId))
             ->where('branch_id', $branchId)
             ->where('is_active', true)
             ->orderBy('name')

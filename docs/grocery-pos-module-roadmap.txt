@@ -1,4 +1,4 @@
-SMART POS
+WEBBIZ
 Grocery / Super Shop SaaS POS
 Module-by-Module Implementation Roadmap
 ============================================================

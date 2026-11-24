@@ -46,7 +46,7 @@ export default function PosReceiptModal({
                 )}
                 <DialogFooter className="gap-2">
                     <Button variant="outline" onClick={print}><Printer className="size-4" /> Print ({width})</Button>
-                    <Button onClick={onNewSale} className="flex-1">New Sale (F2)</Button>
+                    <Button onClick={onNewSale} className="flex-1">Add Sale (F2)</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>

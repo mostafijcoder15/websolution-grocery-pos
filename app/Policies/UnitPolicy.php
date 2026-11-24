@@ -9,7 +9,7 @@ class UnitPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('units.view');
+        return $user->isPlatform() || $user->hasPermission('units.view');
     }
 
     public function view(User $user, Unit $unit): bool
@@ -19,7 +19,7 @@ class UnitPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('units.create');
+        return $user->isPlatform() || $user->hasPermission('units.create');
     }
 
     public function update(User $user, Unit $unit): bool
@@ -42,7 +42,7 @@ class UnitPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('units.status') || $user->hasPermission('units.update');
+        return $user->hasPermission('units.status') || $user->hasPermission('units.update');
     }
 
     private function canAccess(User $user, Unit $unit, string $permission): bool
@@ -55,6 +55,6 @@ class UnitPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

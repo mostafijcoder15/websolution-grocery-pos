@@ -197,7 +197,7 @@ export default function Show({
                     {permissions.canUpdate && (
                         <Button
                             asChild
-                            className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             <Link href={`/admin/roles/${role.id}/edit`}>
                                 <Pencil className="size-4" />
@@ -379,7 +379,7 @@ export default function Show({
                                         disabled={
                                             assignBusy || candidateId === ''
                                         }
-                                        className="shrink-0 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                        className="shrink-0 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                                     >
                                         <UserPlus className="size-4" />
                                         Add

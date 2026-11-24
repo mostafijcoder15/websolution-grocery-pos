@@ -59,33 +59,19 @@ class SalesReturnService
             abort_unless($locked->status === 'completed', 422, 'Only completed sales can be returned.');
             abort_unless($locked->trashed() === false, 422, 'Cancelled sales cannot be returned.');
 
-            $items = $attributes['items'] ?? [];
+            $inputs = $this->resolveReturnInputs($locked, $attributes);
 
-            if (! is_array($items) || $items === []) {
-                throw ValidationException::withMessages(['items' => 'Select at least one item to return.']);
-            }
-
-            $requestedMethod = (string) ($attributes['refund_method'] ?? 'original');
-
-            abort_unless(in_array($requestedMethod, self::REFUND_METHODS, true), 422, 'Invalid refund method.');
-
-            if (in_array($requestedMethod, ['store_credit', 'gift_card'], true)) {
-                abort_unless($locked->customer_id !== null, 422, 'Store credit and gift card refunds require a registered customer.');
-            }
-
-            $reasonId = isset($attributes['return_reason_id']) && $attributes['return_reason_id'] !== null && $attributes['return_reason_id'] !== ''
-                ? (int) $attributes['return_reason_id']
-                : null;
-            $reasonText = isset($attributes['reason']) && is_string($attributes['reason']) ? trim($attributes['reason']) : '';
-
-            $this->assertReason($locked->company_id, $reasonId, $reasonText);
-
-            $lines = $this->resolveLines($locked, $items);
+            $lines = $this->resolveLines($locked, $inputs['items']);
             $totals = $this->priceReturn($locked, $lines);
+            $totals = $this->applyRestockingFee($locked, $totals, $attributes['restocking_fee_rate'] ?? $attributes['restock_fee_rate'] ?? null);
 
             $this->assertRefundable($locked, $totals['refund']);
 
             $split = $this->splitRefund($locked, $totals['refund']);
+
+            $requestedMethod = $inputs['requestedMethod'];
+            $reasonId = $inputs['reasonId'];
+            $reasonText = $inputs['reasonText'];
 
             $return = new SalesReturn;
             $return->company_id = $locked->company_id;
@@ -97,11 +83,14 @@ class SalesReturnService
             $return->return_date = $attributes['return_date'] ?? today()->toDateString();
             $return->reason = $reasonText !== '' ? mb_substr($reasonText, 0, 1000) : null;
             $return->subtotal = $totals['subtotal'];
+            $return->discount = $totals['discount'];
             $return->tax = $totals['tax'];
             $return->total = $totals['refund'];
             $return->refund_amount = $totals['refund'];
             $return->due_reduction = $split['due_reduction'];
             $return->refunded_amount = '0.00';
+            $return->restocking_fee = $totals['restocking_fee'];
+            $return->restocking_fee_rate = $totals['restocking_fee_rate'];
             $return->is_full = false;
             $return->refund_method = $this->storageMethod($requestedMethod);
             $return->status = 'draft';
@@ -111,25 +100,7 @@ class SalesReturnService
             $return->return_no = 'SR-'.date('Y').'-'.str_pad((string) $return->id, 6, '0', STR_PAD_LEFT);
             $return->save();
 
-            foreach ($lines as $line) {
-                /** @var SaleItem $saleItem */
-                $saleItem = $line['sale_item'];
-
-                SalesReturnItem::query()->create([
-                    'company_id' => $locked->company_id,
-                    'sales_return_id' => $return->id,
-                    'sale_item_id' => $saleItem->id,
-                    'product_id' => $saleItem->product_id,
-                    'quantity' => $line['quantity'],
-                    'unit_price' => $saleItem->unit_price,
-                    'cost_price' => $saleItem->cost_price,
-                    'tax_rate' => $saleItem->tax_rate,
-                    'line_total' => $line['line_total'],
-                    'reason' => $line['reason'],
-                    'condition' => $line['condition'],
-                    'stock_action' => $line['condition'] === 'resalable' ? 'restock' : 'quarantine',
-                ]);
-            }
+            $this->persistReturnItems($locked, $return, $lines);
 
             AuditLogger::record($actor, 'Sales Return Created', 'sales_return', $return->id, $locked->company_id, $locked->branch_id, [], [
                 'return_no' => $return->return_no,
@@ -145,6 +116,89 @@ class SalesReturnService
             $this->applyCompletion($actor, $locked, $return->refresh(), $requestedMethod, $split, $attributes);
 
             return $return->refresh()->load(['items.product:id,name,code,sku', 'sale:id,sale_no', 'customer:id,name']);
+        });
+    }
+
+    /**
+     * Edit a draft return that is held for approval. Drafts have no
+     * stock, payment or ledger effects yet, so an edit is a pure
+     * header + lines replacement inside one transaction, re-deriving
+     * every money figure server-side exactly like create().
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateDraft(User $actor, SalesReturn $salesReturn, array $attributes): SalesReturn
+    {
+        return DB::transaction(function () use ($actor, $salesReturn, $attributes): SalesReturn {
+            $locked = SalesReturn::query()->whereKey($salesReturn->id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($locked->status === 'draft', 422, 'Only draft returns can be edited.');
+
+            $sale = Sale::query()->whereKey($locked->sale_id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($sale->status === 'completed', 422, 'Only returns of completed sales can be edited.');
+            abort_unless($sale->trashed() === false, 422, 'Cancelled sales cannot be returned.');
+
+            $inputs = $this->resolveReturnInputs($sale, $attributes);
+
+            $lines = $this->resolveLines($sale, $inputs['items']);
+            $totals = $this->priceReturn($sale, $lines);
+            $totals = $this->applyRestockingFee($sale, $totals, $attributes['restocking_fee_rate'] ?? $attributes['restock_fee_rate'] ?? null);
+
+            $this->assertRefundable($sale, $totals['refund']);
+
+            $split = $this->splitRefund($sale, $totals['refund']);
+
+            $locked->return_reason_id = $inputs['reasonId'];
+            $locked->return_date = $attributes['return_date'] ?? $locked->return_date;
+            $locked->reason = $inputs['reasonText'] !== '' ? mb_substr($inputs['reasonText'], 0, 1000) : null;
+            $locked->subtotal = $totals['subtotal'];
+            $locked->discount = $totals['discount'];
+            $locked->tax = $totals['tax'];
+            $locked->total = $totals['refund'];
+            $locked->refund_amount = $totals['refund'];
+            $locked->due_reduction = $split['due_reduction'];
+            $locked->refunded_amount = '0.00';
+            $locked->restocking_fee = $totals['restocking_fee'];
+            $locked->restocking_fee_rate = $totals['restocking_fee_rate'];
+            $locked->is_full = false;
+            $locked->refund_method = $this->storageMethod($inputs['requestedMethod']);
+            $locked->save();
+
+            $locked->items()->delete();
+
+            $this->persistReturnItems($sale, $locked, $lines);
+
+            AuditLogger::record($actor, 'Sales Return Updated', 'sales_return', $locked->id, $locked->company_id, $locked->branch_id, [
+                'refund_amount' => (string) $salesReturn->refund_amount,
+            ], [
+                'refund_amount' => $totals['refund'],
+                'reason' => $locked->reason,
+            ]);
+
+            return $locked->refresh()->load(['items.product:id,name,code,sku', 'sale:id,sale_no', 'customer:id,name']);
+        });
+    }
+
+    /**
+     * Delete a draft return entirely. Drafts carry no stock, payment or
+     * ledger effects, so removing them is safe (kept as soft deletes).
+     * Completed returns are reversed via cancel() and can never be deleted.
+     */
+    public function deleteDraft(User $actor, SalesReturn $salesReturn): void
+    {
+        DB::transaction(function () use ($actor, $salesReturn): void {
+            $locked = SalesReturn::query()->whereKey($salesReturn->id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($locked->status === 'draft', 422, 'Only draft returns can be deleted. Completed returns can be cancelled instead.');
+
+            AuditLogger::record($actor, 'Sales Return Deleted', 'sales_return', $locked->id, $locked->company_id, $locked->branch_id, [
+                'return_no' => $locked->return_no,
+                'refund_amount' => (string) $locked->refund_amount,
+            ], []);
+
+            $locked->items()->delete();
+            $locked->delete();
         });
     }
 
@@ -323,7 +377,7 @@ class SalesReturnService
             return false;
         }
 
-        return ! ($actor->isPlatform() || $actor->isCompanyAdmin() || $actor->hasPermission('sales.approve_return'));
+        return ! ($actor->isPlatform() || $actor->hasPermission('sales.approve_return'));
     }
 
     public function approvalThreshold(int $companyId): string
@@ -414,6 +468,70 @@ class SalesReturnService
     }
 
     /**
+     * Shared validation for return payloads: items present, method known,
+     * credit-like methods need a registered customer, and the reason
+     * (structured reason or free text) is valid for the company.
+     *
+     * @return array{items: array<int, mixed>, requestedMethod: string, reasonId: ?int, reasonText: string}
+     */
+    private function resolveReturnInputs(Sale $sale, array $attributes): array
+    {
+        $items = $attributes['items'] ?? [];
+
+        if (! is_array($items) || $items === []) {
+            throw ValidationException::withMessages(['items' => 'Select at least one item to return.']);
+        }
+
+        $requestedMethod = (string) ($attributes['refund_method'] ?? 'original');
+
+        abort_unless(in_array($requestedMethod, self::REFUND_METHODS, true), 422, 'Invalid refund method.');
+
+        if (in_array($requestedMethod, ['store_credit', 'gift_card'], true)) {
+            abort_unless($sale->customer_id !== null, 422, 'Store credit and gift card refunds require a registered customer.');
+        }
+
+        $reasonId = isset($attributes['return_reason_id']) && $attributes['return_reason_id'] !== null && $attributes['return_reason_id'] !== ''
+            ? (int) $attributes['return_reason_id']
+            : null;
+        $reasonText = isset($attributes['reason']) && is_string($attributes['reason']) ? trim($attributes['reason']) : '';
+
+        $this->assertReason($sale->company_id, $reasonId, $reasonText);
+
+        return [
+            'items' => $items,
+            'requestedMethod' => $requestedMethod,
+            'reasonId' => $reasonId,
+            'reasonText' => $reasonText,
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $lines
+     */
+    private function persistReturnItems(Sale $sale, SalesReturn $return, array $lines): void
+    {
+        foreach ($lines as $line) {
+            /** @var SaleItem $saleItem */
+            $saleItem = $line['sale_item'];
+
+            SalesReturnItem::query()->create([
+                'company_id' => $sale->company_id,
+                'sales_return_id' => $return->id,
+                'sale_item_id' => $saleItem->id,
+                'product_id' => $saleItem->product_id,
+                'quantity' => $line['quantity'],
+                'unit_price' => $saleItem->unit_price,
+                'cost_price' => $saleItem->cost_price,
+                'tax_rate' => $saleItem->tax_rate,
+                'line_total' => $line['line_total'],
+                'reason' => $line['reason'],
+                'condition' => $line['condition'],
+                'stock_action' => $line['condition'] === 'resalable' ? 'restock' : 'quarantine',
+            ]);
+        }
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $items
      * @return array<int, array<string, mixed>>
      */
@@ -497,14 +615,30 @@ class SalesReturnService
      * unit price, discount share and tax share pro-rata. Never trusts
      * frontend totals.
      *
+     * Math per line (matches PosService line totals):
+     *   gross        = unit_price * return_qty
+     *   line_discount = saleItem.discount * (return_qty / saleQty)
+     *   line_tax     = saleItem.tax_amount * (return_qty / saleQty)
+     *   line_total   = exclusive: gross - discount + tax
+     *                  inclusive: gross - discount   (tax lives INSIDE price)
+     *
+     * Fix vs old code: refund was `net` when ALL lines inclusive,
+     * else `net + tax`. For mixed carts that added inclusive tax ON TOP
+     * (double-count). Now refund = SUM(line_total), and tax column is
+     * only the EXCLUSIVE tax portion (inclusive tax is reported inside
+     * subtotal-discount, never added again) — matching PosService
+     * `total = subtotal - total_discount + exclusive_tax`.
+     *
      * @param  array<int, array<string, mixed>>  $lines
-     * @return array{subtotal: string, discount: string, tax: string, refund: string}
+     * @return array{subtotal: string, discount: string, tax: string, refund: string, restocking_fee: string, restocking_fee_rate: string}
      */
     private function priceReturn(Sale $sale, array &$lines): array
     {
         $subtotal = '0';
         $discount = '0';
-        $tax = '0';
+        $exclusiveTax = '0';
+        $reportedTax = '0';
+        $refund = '0';
 
         foreach ($lines as $k => $line) {
             /** @var SaleItem $saleItem */
@@ -518,33 +652,67 @@ class SalesReturnService
             $product = Product::query()->whereKey($saleItem->product_id)->first();
             $inclusive = $product !== null && (bool) ($product->tax_inclusive ?? false);
 
-            $lineTotal = $inclusive
-                ? bcsub($gross, $lineDiscount, 2)
-                : bcadd(bcsub($gross, $lineDiscount, 2), $lineTax, 2);
+            $net = bcsub($gross, $lineDiscount, 2);
 
-            $lines[$k]['line_total'] = $lineTotal;
+            $lineTotal = $inclusive
+                ? $net
+                : bcadd($net, $lineTax, 2);
+
+            $lines[$k]['line_total'] = bcadd($lineTotal, '0', 2);
 
             $subtotal = bcadd($subtotal, $gross, 2);
             $discount = bcadd($discount, $lineDiscount, 2);
-            $tax = bcadd($tax, $lineTax, 2);
+            $reportedTax = bcadd($reportedTax, $lineTax, 2);
+
+            if (! $inclusive) {
+                $exclusiveTax = bcadd($exclusiveTax, $lineTax, 2);
+            }
+
+            $refund = bcadd($refund, $lineTotal, 2);
         }
-
-        $net = bcsub($subtotal, $discount, 2);
-
-        $allInclusive = collect($lines)->every(function (array $line): bool {
-            $product = Product::query()->whereKey($line['sale_item']->product_id)->first();
-
-            return $product !== null && (bool) ($product->tax_inclusive ?? false);
-        });
-
-        $refund = $allInclusive ? $net : bcadd($net, $tax, 2);
 
         return [
             'subtotal' => bcadd($subtotal, '0', 2),
             'discount' => bcadd($discount, '0', 2),
-            'tax' => bcadd($tax, '0', 2),
+            // Exclusive tax only — inclusive tax is embedded, see docblock.
+            'tax' => bcadd($exclusiveTax, '0', 2),
             'refund' => bccomp($refund, '0', 2) === 1 ? bcadd($refund, '0', 2) : '0.00',
+            'restocking_fee' => '0.00',
+            'restocking_fee_rate' => '0.00',
         ];
+    }
+
+    /**
+     * Optional restocking fee: a % deducted from the customer refund.
+     * Fee is recorded for reporting but the customer still gets
+     * fee-share pro-rata in paid amount; due_reduction covers the rest.
+     *
+     * @param  array{subtotal: string, discount: string, tax: string, refund: string, restocking_fee: string, restocking_fee_rate: string}  $totals
+     * @return array{subtotal: string, discount: string, tax: string, refund: string, restocking_fee: string, restocking_fee_rate: string}
+     */
+    private function applyRestockingFee(Sale $sale, array $totals, mixed $rate): array
+    {
+        $rateStr = is_numeric($rate) ? bcadd((string) $rate, '0', 2) : '0.00';
+
+        if (bccomp($rateStr, '0', 2) !== 1) {
+            return $totals;
+        }
+
+        abort_if(bccomp($rateStr, '100', 2) === 1, 422, 'Restocking fee rate cannot exceed 100%.');
+
+        $fee = bcmul($totals['refund'], bcdiv($rateStr, '100', 6), 2);
+
+        if (bccomp($fee, $totals['refund'], 2) === 1) {
+            $fee = (string) $totals['refund'];
+        }
+
+        $totals['restocking_fee'] = bcadd($fee, '0', 2);
+        $totals['restocking_fee_rate'] = bcadd($rateStr, '0', 2);
+        $totals['refund'] = bccomp(bcsub($totals['refund'], $fee, 2), '0', 2) === 1
+            ? bcadd(bcsub($totals['refund'], $fee, 2), '0', 2)
+            : '0.00';
+
+        return $totals;
     }
 
     private function assertRefundable(Sale $sale, string $refund): void
@@ -561,6 +729,21 @@ class SalesReturnService
     }
 
     /**
+     * Split a refund into payable-cash vs due-reduction.
+     *
+     * Money rule (server-side, pro-rata): a return of F on a sale with
+     * total T and paid P splits into cash_out = F·P/T and
+     * due_reduction = F − cash_out (taken off the invoice due + ledger).
+     *
+     * Fix vs old code: `cashRefundedSoFar` summed `refund_amount -
+     * due_reduction` — i.e. CASH-OUT capacity, not money actually paid.
+     * A previous return paid only partially via `refund_now` left
+     * credit outstanding, yet the next return treated that unpaid credit
+     * as already refunded, capping cash_out too low and shoving it into
+     * due_reduction. Now we sum `refunded_amount` (actually paid out)
+     * instead, and cap due_reduction by the sale's CURRENT due_amount
+     * so successive returns cannot drive due negative.
+     *
      * @return array{cash_out: string, due_reduction: string}
      */
     private function splitRefund(Sale $sale, string $refund): array
@@ -569,13 +752,21 @@ class SalesReturnService
         $paid = (string) ($sale->paid_amount ?? 0);
 
         if (bccomp($total, '0', 2) !== 1) {
-            return ['cash_out' => '0.00', 'due_reduction' => $refund];
+            $due = bccomp((string) ($sale->due_amount ?? 0), $refund, 2) === -1
+                ? (string) ($sale->due_amount ?? 0)
+                : $refund;
+
+            return ['cash_out' => bcadd(bcsub($refund, $due, 2), '0', 2), 'due_reduction' => bcadd($due, '0', 2)];
         }
 
         $cashOut = bcdiv(bcmul($refund, $paid, 4), $total, 2);
 
-        $cashRefundedSoFar = (string) ($sale->returns()->where('status', 'completed')->selectRaw('COALESCE(SUM(refund_amount - due_reduction), 0) as aggregate')->value('aggregate') ?? 0);
-        $cashRemaining = bcsub($paid, (string) $cashRefundedSoFar, 2);
+        $paidSoFar = (string) ($sale->returns()->where('status', 'completed')->sum('refunded_amount') ?? 0);
+        $cashRemaining = bcsub($paid, (string) $paidSoFar, 2);
+
+        if (bccomp($cashRemaining, '0', 2) === -1) {
+            $cashRemaining = '0.00';
+        }
 
         if (bccomp($cashOut, $cashRemaining, 2) === 1) {
             $cashOut = $cashRemaining;
@@ -585,9 +776,39 @@ class SalesReturnService
             $cashOut = '0.00';
         }
 
+        $due = bcsub($refund, $cashOut, 2);
+        $currentDue = (string) ($sale->due_amount ?? 0);
+
+        if (bccomp($currentDue, '0', 2) === -1) {
+            $currentDue = '0.00';
+        }
+
+        if (bccomp($due, $currentDue, 2) === 1) {
+            $due = $currentDue;
+        }
+
+        // If due cannot absorb the unpaid share, cap total refundable
+        // payout at cash + remaining due by moving excess to cash_out
+        // only up to what was actually paid; leftover beyond that is
+        // held as shop credit via refunded_amount tracking on a later
+        // recordRefund — but for split purposes, keep due capped.
+        if (bccomp(bcadd($cashOut, $due, 2), $refund, 2) === -1) {
+            $short = bcsub($refund, bcadd($cashOut, $due, 2), 2);
+            $extraCash = bcsub($cashRemaining, $cashOut, 2);
+
+            if (bccomp($extraCash, '0', 2) === 1) {
+                $move = bccomp($extraCash, $short, 2) === -1 ? $extraCash : $short;
+                $cashOut = bcadd($cashOut, $move, 2);
+                $due = bcadd($due, bcsub($short, $move, 2), 2);
+                // Any remainder stays as return credit: it is the
+                // difference between refund_amount and (cash_out +
+                // due_reduction), paid later via recordRefund.
+            }
+        }
+
         return [
             'cash_out' => bcadd($cashOut, '0', 2),
-            'due_reduction' => bcadd(bcsub($refund, $cashOut, 2), '0', 2),
+            'due_reduction' => bcadd($due, '0', 2),
         ];
     }
 

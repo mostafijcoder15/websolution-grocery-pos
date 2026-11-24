@@ -581,7 +581,7 @@ export default function TransferForm({
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="bg-[#1e3a5f] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
+                            <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
                                 <th className="w-10 px-3 py-2.5 font-semibold">#</th>
                                 <th className="min-w-52 px-3 py-2.5 font-semibold">
                                     Product
@@ -858,7 +858,7 @@ export default function TransferForm({
                     <Button
                         type="button"
                         onClick={addRow}
-                        className="h-9 bg-[#1e3a5f] text-white shadow-xs hover:bg-[#17304f]"
+                        className="h-9 bg-[#1b5bb5] text-white shadow-xs hover:bg-[#164e96]"
                     >
                         <Plus className="size-4" /> Add Item
                     </Button>

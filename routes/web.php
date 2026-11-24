@@ -27,6 +27,7 @@ use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\GiftCardController;
 use App\Http\Controllers\LoyaltyProgramController;
 use App\Http\Controllers\ManufacturerController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\PaymentsReportController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductBarcodeController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\PurchaseReturnController;
 use App\Http\Controllers\PurchasesReportController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\RegisterSessionController;
+use App\Http\Controllers\ReturnReasonController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SalesReportController;
@@ -76,6 +78,11 @@ Route::get('/', function () {
 Route::get('login', [LoginController::class, 'create'])
     ->middleware(EnsureUserIsNotAuthenticated::class)
     ->name('login');
+
+// Public-disk files served without the public/storage symlink (no shell needed)
+Route::get('media/{path}', MediaController::class)
+    ->where('path', '.*')
+    ->name('media.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -114,6 +121,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{branch}', 'show')->name('show')->middleware('permission:branches.view');
         Route::get('/{branch}/edit', 'edit')->name('edit')->middleware('permission:branches.update');
         Route::patch('/{branch}', 'update')->name('update')->middleware('permission:branches.update');
+        Route::delete('/{branch}', 'destroy')->name('destroy')->middleware('permission:branches.view');
     });
 
     Route::prefix('admin/users')->name('admin.users.')->controller(UserController::class)->group(function () {
@@ -272,6 +280,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{discount}', 'destroy')->name('destroy')->middleware('permission:discounts.delete');
         Route::patch('/{discount}/status', 'updateStatus')->name('status')->middleware('permission:discounts.status');
         Route::patch('/{discount}/targets', 'assignTargets')->name('targets')->middleware('permission:discounts.assign');
+    });
+
+    Route::prefix('return-reasons')->name('return-reasons.')->controller(ReturnReasonController::class)->group(function () {
+        Route::get('/', 'index')->name('index')->middleware('permission:return_reasons.view');
+        Route::post('/', 'store')->name('store')->middleware('permission:return_reasons.create');
+        Route::patch('/{returnReason}', 'update')->name('update')->middleware('permission:return_reasons.update');
+        Route::patch('/{returnReason}/status', 'updateStatus')->name('status')->middleware('permission:return_reasons.update');
+        Route::delete('/{returnReason}', 'destroy')->name('destroy')->middleware('permission:return_reasons.delete');
     });
 
     Route::prefix('product-prices')->name('product-prices.')->controller(ProductPriceController::class)->group(function () {
@@ -574,6 +590,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/report', 'report')->name('report')->middleware('permission:sales.view_reports');
         Route::get('/export', 'export')->name('export')->middleware('permission:sales.export');
         Route::get('/{salesReturn}', 'show')->name('show')->middleware('permission:sales.return');
+        Route::get('/{salesReturn}/edit', 'edit')->name('edit')->middleware('permission:sales.return');
+        Route::patch('/{salesReturn}', 'update')->name('update')->middleware('permission:sales.return');
+        Route::delete('/{salesReturn}', 'destroy')->name('destroy')->middleware('permission:sales.return');
         Route::get('/{salesReturn}/receipt', 'receipt')->name('receipt')->middleware('permission:sales.return');
         Route::patch('/{salesReturn}/cancel', 'cancel')->name('cancel')->middleware('permission:sales.refund');
         Route::post('/{salesReturn}/approve', 'approve')->name('approve')->middleware('permission:sales.approve_return');

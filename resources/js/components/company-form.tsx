@@ -26,14 +26,6 @@ import {
     focusFirstError,
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import type {
@@ -221,102 +213,16 @@ export function CompanyForm({
     const [postal, setPostal] = useState(address.postal_code ?? '');
     const [country, setCountry] = useState(address.country ?? 'Bangladesh');
     const [logoPreview, setLogoPreview] = useState<string | null>(
-        company?.logo ? `/storage/${company.logo}` : null,
+        company?.logo ? `/media/${company.logo}` : null,
     );
     const [logoName, setLogoName] = useState('');
     const [logoChanged, setLogoChanged] = useState(false);
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
-
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            name: company?.name ?? '',
-            slug: company?.slug ?? '',
-            legalName: company?.legal_name ?? '',
-            email: company?.email ?? '',
-            phone: company?.phone ?? '',
-            phone2: company?.phone_2 ?? '',
-            website: company?.website ?? '',
-            taxId: company?.tax_id ?? '',
-            vatNumber: company?.vat_number ?? '',
-            regNumber: company?.registration_number ?? '',
-            currency: defaultCurrency,
-            timezone: defaultTimezone,
-            dateFormat: company?.date_format ?? 'YYYY-MM-DD',
-            fiscalMonth: String(company?.fiscal_year_start_month ?? 1),
-            isActive: company?.is_active ?? true,
-            line1: address.address_line_1 ?? '',
-            line2: address.address_line_2 ?? '',
-            city: address.city ?? '',
-            stateName: address.state ?? '',
-            postal: address.postal_code ?? '',
-            country: address.country ?? 'Bangladesh',
-            logoChanged: false,
-        }),
-    );
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                name,
-                slug,
-                legalName,
-                email,
-                phone,
-                phone2,
-                website,
-                taxId,
-                vatNumber,
-                regNumber,
-                currency,
-                timezone,
-                dateFormat,
-                fiscalMonth,
-                isActive,
-                line1,
-                line2,
-                city,
-                stateName,
-                postal,
-                country,
-                logoChanged,
-            }),
-        [
-            name,
-            slug,
-            legalName,
-            email,
-            phone,
-            phone2,
-            website,
-            taxId,
-            vatNumber,
-            regNumber,
-            currency,
-            timezone,
-            dateFormat,
-            fiscalMonth,
-            isActive,
-            line1,
-            line2,
-            city,
-            stateName,
-            postal,
-            country,
-            logoChanged,
-        ],
-    );
-
-    const isDirty = snapshot !== initialSnapshot.current;
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
 
     const clientErrors = useMemo<Record<string, string>>(() => {
         const result: Record<string, string> = {};
@@ -398,39 +304,8 @@ export function CompanyForm({
     );
 
     // Warn about unsaved changes on browser-level navigation.
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
 
     // Guard Inertia navigation while the form is dirty.
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            // Allow the form's own POST/PATCH submission through.
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
 
     const currencyOptions = useMemo(
         () =>
@@ -495,18 +370,7 @@ export function CompanyForm({
     };
 
     const handleCancel = (): void => {
-        if (!isDirty) {
-            router.visit('/admin/company');
-            return;
-        }
-        pendingUrlRef.current = '/admin/company';
-        setShowLeaveDialog(true);
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/admin/company');
+        router.visit('/admin/company');
     };
 
     const suggestSlug = (): void => {
@@ -519,13 +383,17 @@ export function CompanyForm({
     return (
         <Form
             action={action}
-            method={isEdit ? 'patch' : 'post'}
+            method="post"
             encType="multipart/form-data"
             noValidate
             options={{ preserveScroll: true }}
         >
             {({ processing, errors, wasSuccessful }) => (
                 <>
+                    {/* PHP only parses multipart bodies on POST — spoof the PATCH verb so validation and files both work */}
+                    {isEdit && (
+                        <input type="hidden" name="_method" value="PATCH" />
+                    )}
                     <FormSubmitWatcher
                         wasSuccessful={wasSuccessful}
                         errors={errors as Record<string, string>}
@@ -1186,7 +1054,7 @@ export function CompanyForm({
                                         ) as HTMLFormElement | null,
                                     )
                                 }
-                                className="h-9 min-w-36 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                className="h-9 min-w-36 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             >
                                 {processing && (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -1202,36 +1070,9 @@ export function CompanyForm({
                         </div>
                     </div>
 
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Unsaved changes</DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes. Are you sure you
-                                    want to leave?
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button type="button" onClick={confirmLeave}>
-                                    Leave
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </>
             )}
         </Form>
     );
 }
-
 

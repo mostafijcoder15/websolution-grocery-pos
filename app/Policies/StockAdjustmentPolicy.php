@@ -9,7 +9,7 @@ class StockAdjustmentPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_adjustments.view');
+        return $user->isPlatform() || $user->hasPermission('stock_adjustments.view');
     }
 
     public function view(User $user, StockAdjustment $adjustment): bool
@@ -19,7 +19,7 @@ class StockAdjustmentPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_adjustments.create');
+        return $user->isPlatform() || $user->hasPermission('stock_adjustments.create');
     }
 
     public function approve(User $user, StockAdjustment $adjustment): bool
@@ -52,6 +52,6 @@ class StockAdjustmentPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

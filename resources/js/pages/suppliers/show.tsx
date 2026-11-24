@@ -191,7 +191,7 @@ export default function Show({
                     {canUpdate && (
                         <Button
                             size="sm"
-                            className="h-9 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             asChild
                         >
                             <Link href={`/suppliers/${supplier.id}/edit`}>
@@ -380,7 +380,7 @@ export default function Show({
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm">
                                         <thead>
-                                            <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
+                                            <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
                                                 <th className="py-2 pr-3 font-medium">Date</th>
                                                 <th className="py-2 pr-3 font-medium">Type</th>
                                                 <th className="py-2 pr-3 font-medium">Note</th>
@@ -467,7 +467,7 @@ export default function Show({
                             type="button"
                             disabled={busy}
                             onClick={toggleStatus}
-                            className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             {busy
                                 ? 'Please wait...'
@@ -712,7 +712,7 @@ function ProductsCard({
                                 />
                                 Preferred
                             </label>
-                            <Button size="sm" disabled={busy} onClick={attach} className="h-9 bg-[#1e3a5f] text-white hover:bg-[#17304f]">
+                            <Button size="sm" disabled={busy} onClick={attach} className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]">
                                 Link
                             </Button>
                         </div>
@@ -729,7 +729,7 @@ function ProductsCard({
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
+                                <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
                                     <th className="py-2 pr-3 font-medium">Product</th>
                                         <th className="py-2 pr-3 font-medium">Supplier Code</th>
                                         <th className="py-2 pr-3 text-right font-medium">Unit Cost</th>
@@ -850,7 +850,7 @@ function ProductsCard({
                         <Button variant="outline" onClick={() => setEditing(null)}>
                             Cancel
                         </Button>
-                        <Button disabled={busy} onClick={saveEdit} className="bg-[#1e3a5f] text-white hover:bg-[#17304f]">
+                        <Button disabled={busy} onClick={saveEdit} className="bg-[#1b5bb5] text-white hover:bg-[#164e96]">
                             Save Changes
                         </Button>
                     </DialogFooter>

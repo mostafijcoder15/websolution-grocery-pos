@@ -10,7 +10,7 @@ class StoreCreditPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('store_credits.view');
+        return $user->isPlatform() || $user->hasPermission('store_credits.view');
     }
 
     public function view(User $user, StoreCredit $storeCredit): bool
@@ -33,15 +33,15 @@ class StoreCreditPolicy
                 return false;
             }
 
-            return $user->isCompanyAdmin() || $user->hasPermission('store_credits.view');
+            return $user->hasPermission('store_credits.view');
         }
 
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('store_credits.view');
+        return $user->isPlatform() || $user->hasPermission('store_credits.view');
     }
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('store_credits.create');
+        return $user->isPlatform() || $user->hasPermission('store_credits.create');
     }
 
     public function adjust(User $user, StoreCredit $storeCredit): bool
@@ -74,6 +74,6 @@ class StoreCreditPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

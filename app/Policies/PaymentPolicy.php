@@ -13,11 +13,11 @@ class PaymentPolicy
      */
     public function viewReports(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('sales.payments_report');
+        return $user->isPlatform() || $user->hasPermission('sales.payments_report');
     }
 
     public function export(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('sales.payments_export');
+        return $user->isPlatform() || $user->hasPermission('sales.payments_export');
     }
 }

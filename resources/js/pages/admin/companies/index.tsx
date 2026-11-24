@@ -38,6 +38,7 @@ import {
     ListTable,
     StatusDot,
 } from '@/components/ui/list-card';
+import { CompanyLogo } from '@/components/company-logo';
 import type { Company, Paginated } from '@/types/company';
 import type { BreadcrumbItem } from '@/types/navigation';
 import { create } from '@/routes/admin/company';
@@ -118,7 +119,7 @@ export default function Index({
                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Companies</h1>
                     <p className="mt-1 text-sm text-slate-500">Manage business information, tenants and domains.</p>
                 </div>
-                {canCreate && <Button asChild className="bg-[#1e3a5f] text-white hover:bg-[#17304f]">
+                {canCreate && <Button asChild className="bg-[#1b5bb5] text-white hover:bg-[#164e96]">
                     <Link href={create()}><Plus className="size-4" />Add company</Link>
                 </Button>}
             </header>
@@ -215,7 +216,7 @@ function CompanyRow({ company }: { company: Company }) {
         <ListRow className="group">
             <ListCell primary className="min-w-[260px]">
                 <div className="flex items-center gap-3">
-                    <CompanyAvatar company={company} />
+                    <CompanyLogo name={company.name} logo={company.logo} size="sm" />
                     <div className="min-w-0">
                         <Link href={`/admin/company/${company.id}`} className="block max-w-[240px] truncate text-sm font-semibold text-slate-900 hover:text-[#1e3a5f]">
                             {company.name}
@@ -261,7 +262,7 @@ function CompanyActions({ company }: { company: Company }) {
 }
 
 function EmptyState({ canCreate, hasFilters, search, onClear }: { canCreate: boolean; hasFilters: boolean; search: string; onClear: () => void }) {
-    return <tr><td colSpan={7} className="px-5 py-14 text-center"><div className="mx-auto max-w-sm"><div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><Building2 className="size-6" /></div><h2 className="mt-4 text-sm font-semibold text-slate-900">{hasFilters ? 'No companies found' : 'No companies yet'}</h2><p className="mt-1 text-sm leading-6 text-slate-500">{hasFilters ? `We couldn't find any companies matching "${search || 'your filters'}".` : 'Create your first company to start managing your Grocery POS business.'}</p>{hasFilters ? <Button variant="outline" size="sm" className="mt-4" onClick={onClear}>Clear filters</Button> : canCreate && <Button size="sm" asChild className="mt-4 bg-[#1e3a5f] text-white hover:bg-[#17304f]"><Link href={create()}><Plus className="size-4" />Add company</Link></Button>}</div></td></tr>;
+    return <tr><td colSpan={7} className="px-5 py-14 text-center"><div className="mx-auto max-w-sm"><div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400"><Building2 className="size-6" /></div><h2 className="mt-4 text-sm font-semibold text-slate-900">{hasFilters ? 'No companies found' : 'No companies yet'}</h2><p className="mt-1 text-sm leading-6 text-slate-500">{hasFilters ? `We couldn't find any companies matching "${search || 'your filters'}".` : 'Create your first company to start managing your Grocery POS business.'}</p>{hasFilters ? <Button variant="outline" size="sm" className="mt-4" onClick={onClear}>Clear filters</Button> : canCreate && <Button size="sm" asChild className="mt-4 bg-[#1b5bb5] text-white hover:bg-[#164e96]"><Link href={create()}><Plus className="size-4" />Add company</Link></Button>}</div></td></tr>;
 }
 
 function Pagination({ companies }: { companies: Paginated<Company> }) {
@@ -274,13 +275,6 @@ function Pagination({ companies }: { companies: Paginated<Company> }) {
 
 function PaginationButton({ href, children, label, active, disabled }: { href: string | null | undefined; children: React.ReactNode; label: string; active?: boolean; disabled?: boolean }) {
     return <Button variant={active ? 'default' : 'outline'} size="icon" className="size-8" disabled={disabled} asChild={!disabled}>{disabled ? <span aria-label={label}>{children}</span> : <Link href={href ?? '#'} preserveScroll aria-label={label}>{children}</Link>}</Button>;
-}
-
-function CompanyAvatar({ company }: { company: Company }) {
-    const initials = company.name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
-    const logoUrl = company.logo ? `/storage/${company.logo}` : null;
-
-    return logoUrl ? <img src={logoUrl} alt="" className="size-9 rounded-lg border border-slate-200 object-cover" /> : <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1e3a5f]/10 text-xs font-bold text-[#1e3a5f]">{initials || <Building2 className="size-4" />}</div>;
 }
 
 function formatDate(value: string) {

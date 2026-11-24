@@ -9,7 +9,7 @@ class BatchPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('batches.view');
+        return $user->isPlatform() || $user->hasPermission('batches.view');
     }
 
     public function view(User $user, Batch $batch): bool
@@ -34,7 +34,7 @@ class BatchPolicy
 
     public function export(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('batches.export');
+        return $user->isPlatform() || $user->hasPermission('batches.export');
     }
 
     private function canAccess(User $user, Batch $batch, string $permission): bool
@@ -47,6 +47,6 @@ class BatchPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

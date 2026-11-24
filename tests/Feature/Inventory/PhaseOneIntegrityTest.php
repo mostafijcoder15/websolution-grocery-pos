@@ -151,7 +151,7 @@ test('warehouse routes enforce permission middleware', function () {
     $manager = User::factory()->create(['company_id' => $company->id]);
     $managerRole = Role::factory()->create(['company_id' => $company->id, 'slug' => 'manager']);
     $manager->roles()->attach($managerRole, ['company_id' => $company->id]);
-    $managerRole->permissions()->attach(
+    $managerRole->permissions()->syncWithoutDetaching(
         Permission::query()->firstOrCreate(['slug' => 'warehouses.view'], ['name' => 'View Warehouses', 'group' => 'warehouses'])
     );
 

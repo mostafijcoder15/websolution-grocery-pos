@@ -31,7 +31,7 @@ function purchasesReportUser(Company $company, string $roleSlug, ?Branch $branch
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     foreach (['purchases.view', 'purchases.view_reports', 'purchases.export'] as $slug) {
-        $role->permissions()->attach(
+        $role->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'purchases']),
         );
     }
@@ -250,7 +250,7 @@ test('the report requires the view_reports permission and honours the export per
     $viewer = User::factory()->create(['company_id' => $company->id, 'branch_id' => $branch->id]);
     $viewerRole = Role::factory()->create(['company_id' => $company->id, 'slug' => 'viewer']);
     $viewer->roles()->attach($viewerRole, ['company_id' => $company->id]);
-    $viewerRole->permissions()->attach(
+    $viewerRole->permissions()->syncWithoutDetaching(
         Permission::query()->firstOrCreate(['slug' => 'purchases.view'], ['name' => 'purchases.view', 'group' => 'purchases']),
     );
 

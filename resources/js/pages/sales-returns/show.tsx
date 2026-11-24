@@ -3,6 +3,8 @@ import {
     AlertTriangle,
     ArrowLeft,
     CheckCircle2,
+    Download,
+    Pencil,
     Printer,
     Undo2,
     Wallet,
@@ -52,7 +54,12 @@ export default function Show({
     credit: string;
     restockedQty: string;
     quarantinedQty: string;
-    can: { cancel: boolean; approve: boolean; refund: boolean };
+    can: {
+        cancel: boolean;
+        approve: boolean;
+        refund: boolean;
+        edit: boolean;
+    };
 }) {
     const [showCancelDialog, setShowCancelDialog] = useState(false);
     const [showRefundDialog, setShowRefundDialog] = useState(false);
@@ -189,6 +196,31 @@ export default function Show({
                             Return Slip
                         </Link>
                     </Button>
+                    <Button variant="outline" size="sm" className="h-9" asChild>
+                        <a
+                            href={`/sales-returns/${salesReturn.id}/receipt?print=1`}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <Download className="size-4" />
+                            Download PDF
+                        </a>
+                    </Button>
+                    {can.edit && (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-9"
+                            asChild
+                        >
+                            <Link
+                                href={`/sales-returns/${salesReturn.id}/edit`}
+                            >
+                                <Pencil className="size-4" />
+                                Edit Draft
+                            </Link>
+                        </Button>
+                    )}
                     {can.approve && (
                         <Button
                             size="sm"
@@ -304,7 +336,7 @@ export default function Show({
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
-                                        <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
+                                        <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
                                             <th className="py-2 pr-3 font-medium">
                                                 Product
                                             </th>
@@ -421,7 +453,7 @@ export default function Show({
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm">
                                         <thead>
-                                            <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
+                                            <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
                                                 <th className="py-2 pr-3 font-medium">
                                                     Date
                                                 </th>
@@ -503,6 +535,12 @@ export default function Show({
                                 value={money(salesReturn.total)}
                                 bold
                             />
+                            {Number(salesReturn.restocking_fee ?? 0) > 0 && (
+                                <SummaryRow
+                                    label={`Restocking Fee (${salesReturn.restocking_fee_rate ?? 0}%)`}
+                                    value={`−${money(salesReturn.restocking_fee)}`}
+                                />
+                            )}
                             <SummaryRow
                                 label="Due Reduced"
                                 value={money(salesReturn.due_reduction)}

@@ -9,7 +9,7 @@ class ProductPricePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('product_prices.view');
+        return $user->isPlatform() || $user->hasPermission('product_prices.view');
     }
 
     public function view(User $user, ProductPrice $price): bool
@@ -19,7 +19,7 @@ class ProductPricePolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('product_prices.create');
+        return $user->isPlatform() || $user->hasPermission('product_prices.create');
     }
 
     public function update(User $user, ProductPrice $price): bool
@@ -49,6 +49,6 @@ class ProductPricePolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

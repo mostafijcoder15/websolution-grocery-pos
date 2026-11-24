@@ -9,7 +9,7 @@ class DeadStockReportPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('dead_stock.view');
+        return $user->isPlatform() || $user->hasPermission('dead_stock.view');
     }
 
     public function view(User $user, DeadStockReport $report): bool
@@ -19,7 +19,7 @@ class DeadStockReportPolicy
 
     public function generate(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('dead_stock.generate');
+        return $user->isPlatform() || $user->hasPermission('dead_stock.generate');
     }
 
     public function resolve(User $user, DeadStockReport $report): bool
@@ -29,7 +29,7 @@ class DeadStockReportPolicy
 
     public function export(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('dead_stock.export');
+        return $user->isPlatform() || $user->hasPermission('dead_stock.export');
     }
 
     /**
@@ -44,12 +44,12 @@ class DeadStockReportPolicy
      */
     public function viewReports(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('dead_stock.view_reports');
+        return $user->isPlatform() || $user->hasPermission('dead_stock.view_reports');
     }
 
     public function exportReports(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('dead_stock.export_reports');
+        return $user->isPlatform() || $user->hasPermission('dead_stock.export_reports');
     }
 
     private function canAccess(User $user, DeadStockReport $report, string $permission): bool
@@ -62,6 +62,6 @@ class DeadStockReportPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

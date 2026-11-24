@@ -9,7 +9,7 @@ class SupplierPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('suppliers.view');
+        return $user->isPlatform() || $user->hasPermission('suppliers.view');
     }
 
     public function view(User $user, Supplier $supplier): bool
@@ -19,7 +19,7 @@ class SupplierPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('suppliers.create');
+        return $user->isPlatform() || $user->hasPermission('suppliers.create');
     }
 
     public function update(User $user, Supplier $supplier): bool
@@ -47,7 +47,7 @@ class SupplierPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('suppliers.status') || $user->hasPermission('suppliers.update');
+        return $user->hasPermission('suppliers.status') || $user->hasPermission('suppliers.update');
     }
 
     /**
@@ -56,12 +56,12 @@ class SupplierPolicy
      */
     public function viewReports(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('suppliers.view_reports');
+        return $user->isPlatform() || $user->hasPermission('suppliers.view_reports');
     }
 
     public function export(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('suppliers.export');
+        return $user->isPlatform() || $user->hasPermission('suppliers.export');
     }
 
     private function canAccess(User $user, Supplier $supplier, string $permission): bool
@@ -74,6 +74,6 @@ class SupplierPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

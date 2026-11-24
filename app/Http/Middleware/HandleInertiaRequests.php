@@ -45,7 +45,7 @@ class HandleInertiaRequests extends Middleware
                 'roles' => $user ? $user->roles()->pluck('slug')->all() : [],
                 // Presentation preferences are per tenant, so money and date
                 // formatting cannot be hard-coded in the browser.
-                'company' => $user?->company()->first(['id', 'name', 'currency', 'timezone', 'date_format']),
+                'company' => $user?->company()->first(['id', 'name', 'currency', 'timezone', 'date_format', 'logo']),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

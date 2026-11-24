@@ -6,6 +6,7 @@ use App\Models\Batch;
 use App\Models\Branch;
 use App\Models\CashRegister;
 use App\Models\CashRegisterSession;
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Discount;
 use App\Models\Payment;
@@ -47,42 +48,156 @@ class PosService
     ) {}
 
     /**
+     * Resolve which company the actor operates against.
+     *
+     * Company users always use their own company. Platform users (company_id
+     * null) pick one — it must be an existing active company. Returns the
+     * effective company id, or null when there is nothing usable.
+     */
+    public function companyContextId(User $actor, ?int $requested): ?int
+    {
+        if ($actor->company_id !== null) {
+            return $actor->company_id;
+        }
+
+        if ($requested !== null && $requested > 0
+            && Company::query()->whereKey($requested)->where('is_active', true)->exists()) {
+            return $requested;
+        }
+
+        return null;
+    }
+
+    /**
+     * Non-throwing preparation check for the POS page.
+     *
+     * @return array{status:string, company_id:?int, branch_id:?int, warehouse_id:?int, register_session_id:?int}
+     */
+    public function readiness(User $actor, ?int $branchId, ?int $warehouseId, ?int $companyId = null): array
+    {
+        $cid = $this->companyContextId($actor, $companyId);
+
+        if ($cid === null) {
+            return ['status' => 'company', 'company_id' => null, 'branch_id' => null, 'warehouse_id' => null, 'register_session_id' => null];
+        }
+
+        $resolved = $this->resolveFor($actor, $cid, $branchId, $warehouseId);
+
+        if ($resolved['status'] !== 'ready') {
+            return ['status' => $resolved['status'], 'company_id' => $cid, 'branch_id' => $resolved['branch_id'] ?? null, 'warehouse_id' => null, 'register_session_id' => null];
+        }
+
+        return $resolved;
+    }
+
+    /**
      * Resolve the POS selling context for the actor.
      *
      * @return array{company_id:int, branch_id:int, warehouse_id:int, register_session_id:?int}
      */
-    public function resolveContext(User $actor, ?int $branchId, ?int $warehouseId): array
+    public function resolveContext(User $actor, ?int $branchId, ?int $warehouseId, ?int $companyId = null): array
     {
-        $companyId = $actor->company_id;
-        abort_unless($companyId !== null, 422, 'A company context is required to use the POS.');
+        $cid = $this->companyContextId($actor, $companyId);
+        abort_unless($cid !== null, 422, 'A company context is required to use the POS.');
 
-        $branch = Branch::query()
-            ->where('company_id', $companyId)
-            ->when($branchId !== null && $branchId > 0, fn ($q) => $q->whereKey($branchId), fn ($q) => $q->when($actor->branch_id !== null, fn ($qq) => $qq->whereKey($actor->branch_id)))
-            ->where('is_active', true)
-            ->orderByDesc('is_main')
-            ->orderBy('id')
-            ->first();
+        $resolved = $this->resolveFor($actor, $cid, $branchId, $warehouseId);
 
-        abort_unless($branch !== null, 422, 'No accessible branch is available for this POS session.');
-
-        if ($actor->branch_id !== null && (int) $actor->branch_id !== (int) $branch->id && ! $actor->isCompanyAdmin() && ! $actor->isPlatform()) {
+        if ($resolved['status'] === 'forbidden') {
             abort(403, 'You do not have access to this branch.');
         }
 
+        abort_unless($resolved['status'] === 'ready', 422, $resolved['message'] ?? 'The POS is not available yet.');
+
+        return [
+            'company_id' => $resolved['company_id'],
+            'branch_id' => $resolved['branch_id'],
+            'warehouse_id' => $resolved['warehouse_id'],
+            'register_session_id' => $resolved['register_session_id'],
+        ];
+    }
+
+    /**
+     * Shared branch/warehouse resolution used by readiness() and
+     * resolveContext(). Returns a `status` discriminator instead of
+     * throwing so the page can render a fallback notice.
+     *
+     * A company that has no branch or no warehouse yet gets a default
+     * "Main Branch" / "Main Warehouse" provisioned on first open (mirroring
+     * ensureSession(), which auto-creates the POS counter). The cashier
+     * never has to create plumbing before selling; the records stay visible
+     * in the admin screens if they want to rename them.
+     *
+     * @return array{status:string, company_id:?int, branch_id:?int, warehouse_id:?int, register_session_id:?int, message?:string}
+     */
+    private function resolveFor(User $actor, int $cid, ?int $branchId, ?int $warehouseId): array
+    {
+        $requestedBranchId = $branchId !== null && $branchId > 0 ? $branchId : null;
+        $requestedWarehouseId = $warehouseId !== null && $warehouseId > 0 ? $warehouseId : null;
+
+        $branch = null;
+
+        if ($requestedBranchId !== null) {
+            $branch = Branch::query()
+                ->where('company_id', $cid)
+                ->whereKey($requestedBranchId)
+                ->where('is_active', true)
+                ->first();
+        } else {
+            if ($actor->branch_id !== null) {
+                // A stale pin (branch deleted or deactivated) must not lock the
+                // cashier out — silently fall back to the company's main branch.
+                $branch = Branch::query()
+                    ->where('company_id', $cid)
+                    ->whereKey($actor->branch_id)
+                    ->where('is_active', true)
+                    ->first();
+            }
+
+            $branch ??= Branch::query()
+                ->where('company_id', $cid)
+                ->where('is_active', true)
+                ->orderByDesc('is_main')
+                ->orderBy('id')
+                ->first();
+        }
+
+        if ($branch === null) {
+            if ($requestedBranchId !== null) {
+                return ['status' => 'branch', 'company_id' => $cid, 'branch_id' => null, 'warehouse_id' => null, 'register_session_id' => null, 'message' => 'The selected branch is not available.'];
+            }
+
+            $branch = $this->ensureMainBranch($cid);
+        }
+
+        // Forbid only when the actor's own (active) branch pin differs from
+        // the resolved branch — i.e. they asked for a branch they may not
+        // sell in without company.access_all_branches.
+        $pinIsActive = $actor->branch_id !== null
+            && Branch::query()->whereKey($actor->branch_id)->where('is_active', true)->exists();
+
+        if ($pinIsActive && (int) $actor->branch_id !== (int) $branch->id && ! $actor->hasPermission('company.access_all_branches')) {
+            return ['status' => 'forbidden', 'company_id' => $cid, 'branch_id' => $branch->id, 'warehouse_id' => null, 'register_session_id' => null, 'message' => 'You do not have access to this branch.'];
+        }
+
         $warehouse = Warehouse::query()
-            ->where('company_id', $companyId)
-            ->where('branch_id', $branch->id)
-            ->when($warehouseId !== null && $warehouseId > 0, fn ($q) => $q->whereKey($warehouseId))
+            ->where('company_id', $cid)
+            ->where(fn ($query) => $query->where('branch_id', $branch->id)->orWhereNull('branch_id'))
+            ->when($requestedWarehouseId !== null, fn ($q) => $q->whereKey($requestedWarehouseId))
             ->where('is_active', true)
             ->orderByDesc('is_default')
             ->orderBy('id')
             ->first();
 
-        abort_unless($warehouse !== null, 422, 'No active warehouse is available for this branch.');
+        if ($warehouse === null) {
+            if ($requestedWarehouseId !== null) {
+                return ['status' => 'warehouse', 'company_id' => $cid, 'branch_id' => $branch->id, 'warehouse_id' => null, 'register_session_id' => null, 'message' => 'The selected warehouse is not available.'];
+            }
+
+            $warehouse = $this->ensureSellingWarehouse($cid, $branch);
+        }
 
         $session = CashRegisterSession::query()
-            ->where('company_id', $companyId)
+            ->where('company_id', $cid)
             ->where('branch_id', $branch->id)
             ->where('opened_by', $actor->id)
             ->where('status', 'open')
@@ -90,11 +205,73 @@ class PosService
             ->first();
 
         return [
-            'company_id' => $companyId,
+            'status' => 'ready',
+            'company_id' => $cid,
             'branch_id' => $branch->id,
             'warehouse_id' => $warehouse->id,
             'register_session_id' => $session?->id,
         ];
+    }
+
+    /**
+     * First open for a company that has no branch yet: create the invisible
+     * "Main Branch" the till sells from. Keeps sales/payments/stock
+     * (all branch_id NOT NULL) fully consistent instead of threading NULLs
+     * through the inventory schema.
+     */
+    private function ensureMainBranch(int $companyId): Branch
+    {
+        return Branch::query()->create([
+            'company_id' => $companyId,
+            'name' => 'Main Branch',
+            'code' => $this->nextCode('branches', $companyId),
+            'is_main' => true,
+            'is_active' => true,
+        ]);
+    }
+
+    /**
+     * Guarantee a sellable warehouse: reuse any active company warehouse
+     * (branch-scoped or company-level) or create a default "Main Warehouse".
+     */
+    private function ensureSellingWarehouse(int $companyId, Branch $branch): Warehouse
+    {
+        $any = Warehouse::query()
+            ->where('company_id', $companyId)
+            ->where('is_active', true)
+            ->orderByDesc('is_default')
+            ->orderBy('id')
+            ->first();
+
+        if ($any !== null) {
+            return $any;
+        }
+
+        return Warehouse::query()->create([
+            'company_id' => $companyId,
+            'branch_id' => $branch->id,
+            'name' => 'Main Warehouse',
+            'code' => $this->nextCode('warehouses', $companyId),
+            'type' => 'store',
+            'is_default' => true,
+            'is_active' => true,
+        ]);
+    }
+
+    /**
+     * Unique `code` for a provisioned record, scoped per company.
+     */
+    private function nextCode(string $table, int $companyId): string
+    {
+        $code = 'MAIN';
+        $suffix = 2;
+
+        while (DB::table($table)->where('company_id', $companyId)->where('code', $code)->exists()) {
+            $code = 'MAIN-'.$suffix;
+            $suffix++;
+        }
+
+        return $code;
     }
 
     /**
@@ -242,7 +419,7 @@ class PosService
      */
     public function quote(User $actor, array $payload): array
     {
-        $context = $this->resolveContext($actor, isset($payload['branch_id']) ? (int) $payload['branch_id'] : null, isset($payload['warehouse_id']) ? (int) $payload['warehouse_id'] : null);
+        $context = $this->resolveContext($actor, isset($payload['branch_id']) ? (int) $payload['branch_id'] : null, isset($payload['warehouse_id']) ? (int) $payload['warehouse_id'] : null, isset($payload['company_id']) && $payload['company_id'] !== null ? (int) $payload['company_id'] : null);
         $priceList = isset($payload['price_list']) && $payload['price_list'] === 'wholesale' ? 'wholesale' : 'retail';
         $customer = $this->resolveCustomer($actor, $payload['customer_id'] ?? null, (int) $context['company_id']);
 
@@ -286,7 +463,7 @@ class PosService
             ? trim($payload['idempotency_key'])
             : null;
 
-        $context = $this->resolveContext($actor, isset($payload['branch_id']) ? (int) $payload['branch_id'] : null, isset($payload['warehouse_id']) ? (int) $payload['warehouse_id'] : null);
+        $context = $this->resolveContext($actor, isset($payload['branch_id']) ? (int) $payload['branch_id'] : null, isset($payload['warehouse_id']) ? (int) $payload['warehouse_id'] : null, isset($payload['company_id']) && $payload['company_id'] !== null ? (int) $payload['company_id'] : null);
 
         if ($idempotencyKey !== null) {
             $cacheKey = $this->idempotencyCacheKey($context['company_id'], $actor->id, $idempotencyKey);
@@ -340,7 +517,7 @@ class PosService
      */
     public function hold(User $actor, array $payload): Sale
     {
-        $context = $this->resolveContext($actor, isset($payload['branch_id']) ? (int) $payload['branch_id'] : null, isset($payload['warehouse_id']) ? (int) $payload['warehouse_id'] : null);
+        $context = $this->resolveContext($actor, isset($payload['branch_id']) ? (int) $payload['branch_id'] : null, isset($payload['warehouse_id']) ? (int) $payload['warehouse_id'] : null, isset($payload['company_id']) && $payload['company_id'] !== null ? (int) $payload['company_id'] : null);
 
         return DB::transaction(function () use ($actor, $payload, $context): Sale {
             $priceList = isset($payload['price_list']) && $payload['price_list'] === 'wholesale' ? 'wholesale' : 'retail';
@@ -681,7 +858,7 @@ class PosService
                     : '0.00';
 
                 if (bccomp($effectivePercent, $maxPercent, 2) === 1) {
-                    $canOverride = $actor->isPlatform() || $actor->isCompanyAdmin() || $actor->hasPermission('pos.discount_unlimited');
+                    $canOverride = $actor->isPlatform() || $actor->hasPermission('pos.discount_unlimited');
                     if (! $canOverride) {
                         throw ValidationException::withMessages(["items.{$index}.discount_value" => "Maximum discount for {$product->name} is {$maxPercent}%."]);
                     }

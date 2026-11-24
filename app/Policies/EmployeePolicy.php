@@ -9,7 +9,7 @@ class EmployeePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('employees.view');
+        return $user->isPlatform() || $user->hasPermission('employees.view');
     }
 
     public function view(User $user, Employee $employee): bool
@@ -19,7 +19,7 @@ class EmployeePolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('employees.create');
+        return $user->isPlatform() || $user->hasPermission('employees.create');
     }
 
     public function update(User $user, Employee $employee): bool
@@ -42,7 +42,7 @@ class EmployeePolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('employees.update');
+        return $user->hasPermission('employees.update');
     }
 
     private function canAccess(User $user, Employee $employee, string $permission): bool
@@ -55,6 +55,6 @@ class EmployeePolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

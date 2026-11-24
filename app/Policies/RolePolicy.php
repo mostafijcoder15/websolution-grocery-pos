@@ -15,7 +15,7 @@ class RolePolicy
      */
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('roles.view');
+        return $user->isPlatform() || $user->hasPermission('roles.view');
     }
 
     public function view(User $user, Role $role): bool
@@ -25,7 +25,7 @@ class RolePolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('roles.create');
+        return $user->isPlatform() || $user->hasPermission('roles.create');
     }
 
     public function update(User $user, Role $role): bool
@@ -45,7 +45,7 @@ class RolePolicy
         }
 
         return $user->company_id === $role->company_id
-            && ($user->isCompanyAdmin() || $user->hasPermission('roles.assign_users'));
+            && ($user->hasPermission('roles.assign_users'));
     }
 
     private function canManage(User $user, Role $role, string $permission): bool
@@ -58,6 +58,6 @@ class RolePolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

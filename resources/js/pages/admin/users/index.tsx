@@ -272,7 +272,7 @@ export default function Index({
                 {canCreate && (
                     <Button
                         asChild
-                        className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                     >
                         <Link href="/admin/users/create">
                             <Plus className="size-4" />
@@ -566,7 +566,7 @@ export default function Index({
                                                 <Button
                                                     asChild
                                                     size="sm"
-                                                    className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                                    className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                                                 >
                                                     <Link href="/admin/users/create">
                                                         <Plus className="size-4" />
@@ -683,7 +683,7 @@ export default function Index({
                             disabled={confirmBusy}
                             className={cn(
                                 !confirmTarget?.is_active &&
-                                    'bg-[#1e3a5f] text-white hover:bg-[#17304f]',
+                                    'bg-[#1b5bb5] text-white hover:bg-[#164e96]',
                             )}
                         >
                             {confirmBusy

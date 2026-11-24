@@ -130,7 +130,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                 tabIndex={4}
                                 disabled={processing}
                                 data-test="login-button"
-                                className="h-11 w-full rounded-lg bg-[#1e3a5f] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#17304f] focus-visible:ring-[#1e3a5f]/30"
+                                className="h-11 w-full rounded-lg bg-[#1b5bb5] text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#164e96] focus-visible:ring-[#1b5bb5]/30"
                             >
                                 {processing ? (
                                     <>

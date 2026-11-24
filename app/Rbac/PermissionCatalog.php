@@ -24,6 +24,7 @@ final class PermissionCatalog
                 ['companies.view', 'View Companies', 'View company profiles and settings.'],
                 ['companies.create', 'Create Companies', 'Register new companies in the system.'],
                 ['companies.update', 'Update Companies', 'Edit company details, domains and status.'],
+                ['company.access_all_branches', 'Access All Branches', 'Bypass POS and report branch restrictions to see every branch of the company.'],
             ]),
             self::group('branches', 'Branches', [
                 ['branches.view', 'View Branches', 'View branch profiles and operating status.'],
@@ -284,6 +285,12 @@ final class PermissionCatalog
                 ['sales.approve_return', 'Approve Sales Returns', 'Approve high-value returns held for review.'],
                 ['sales.quotation', 'Manage Quotations', 'Create, edit and manage sales quotations.'],
                 ['sales.quotation_convert', 'Convert Quotations', 'Convert quotations into POS sales.'],
+            ]),
+            self::group('return_reasons', 'Return Reasons', [
+                ['return_reasons.view', 'View Return Reasons', 'View the return reason catalog used by sales returns.'],
+                ['return_reasons.create', 'Create Return Reasons', 'Create return reasons for company use.'],
+                ['return_reasons.update', 'Update Return Reasons', 'Edit return reasons and change their active status.'],
+                ['return_reasons.delete', 'Delete Return Reasons', 'Delete return reasons that are not used by any return.'],
             ]),
             self::group('expenses', 'Expenses', [
                 ['expenses.view', 'View Expenses', 'View expenses, approval status and receipts.'],

@@ -649,7 +649,7 @@ function Line({
     return (
         <div
             className={`flex items-center justify-between gap-4 rounded px-2 py-1.5 ${
-                accent ? 'mt-1 bg-[#1e3a5f] text-white' : 'text-slate-700'
+                accent ? 'mt-1 bg-[#1b5bb5] text-white' : 'text-slate-700'
             } ${bold ? 'font-semibold' : ''}`}
         >
             <span className="text-sm">{label}</span>
@@ -683,7 +683,7 @@ function ReportTable({
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                             <thead>
-                                <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
+                                <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
                                     {head.map((cell, index) => (
                                         <th
                                             key={cell}

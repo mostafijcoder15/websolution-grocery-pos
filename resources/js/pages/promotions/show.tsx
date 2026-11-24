@@ -423,10 +423,10 @@ export default function Show({
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b border-slate-200">
-                                    <th className="pb-2 text-xs font-semibold text-slate-500 uppercase">Name</th>
-                                    <th className="pb-2 text-xs font-semibold text-slate-500 uppercase">SKU</th>
-                                    <th className="pb-2 text-xs font-semibold text-slate-500 uppercase">Code</th>
+                                <tr className="border-b border-[#164e96] bg-[#1b5bb5]">
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Name</th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">SKU</th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Code</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -457,9 +457,9 @@ export default function Show({
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b border-slate-200">
-                                    <th className="pb-2 text-xs font-semibold text-slate-500 uppercase">Name</th>
-                                    <th className="pb-2 text-xs font-semibold text-slate-500 uppercase">Slug</th>
+                                <tr className="border-b border-[#164e96] bg-[#1b5bb5]">
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Name</th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Slug</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -487,9 +487,9 @@ export default function Show({
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b border-slate-200">
-                                    <th className="pb-2 text-xs font-semibold text-slate-500 uppercase">Name</th>
-                                    <th className="pb-2 text-xs font-semibold text-slate-500 uppercase">Discount %</th>
+                                <tr className="border-b border-[#164e96] bg-[#1b5bb5]">
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Name</th>
+                                    <th className="pb-2 text-xs font-semibold text-white/85 uppercase">Discount %</th>
                                 </tr>
                             </thead>
                             <tbody>

@@ -9,7 +9,7 @@ class LoyaltyProgramPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('loyalty.view');
+        return $user->isPlatform() || $user->hasPermission('loyalty.view');
     }
 
     public function view(User $user, LoyaltyProgram $program): bool
@@ -20,12 +20,12 @@ class LoyaltyProgramPolicy
 
         return $user->company_id !== null
             && $user->company_id === $program->company_id
-            && ($user->isCompanyAdmin() || $user->hasPermission('loyalty.view'));
+            && ($user->hasPermission('loyalty.view'));
     }
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('loyalty.manage');
+        return $user->isPlatform() || $user->hasPermission('loyalty.manage');
     }
 
     public function manage(User $user, LoyaltyProgram $program): bool
@@ -36,11 +36,11 @@ class LoyaltyProgramPolicy
 
         return $user->company_id !== null
             && $user->company_id === $program->company_id
-            && ($user->isCompanyAdmin() || $user->hasPermission('loyalty.manage'));
+            && ($user->hasPermission('loyalty.manage'));
     }
 
     public function adjust(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('loyalty.adjust');
+        return $user->isPlatform() || $user->hasPermission('loyalty.adjust');
     }
 }

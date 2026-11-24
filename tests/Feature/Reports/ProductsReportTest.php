@@ -35,7 +35,7 @@ function productsUser(Company $company, string $roleSlug, ?Branch $branch = null
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     foreach (['pos.view', 'pos.view_sales', 'products.view_reports', 'products.export'] as $slug) {
-        $role->permissions()->attach(
+        $role->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'products']),
         );
     }
@@ -257,7 +257,7 @@ test('the report requires its own permission and honours the export permission',
     $viewerRole = Role::factory()->create(['company_id' => $company->id, 'slug' => 'viewer']);
     $viewer->roles()->attach($viewerRole, ['company_id' => $company->id]);
     foreach (['pos.view', 'pos.view_sales'] as $slug) {
-        $viewerRole->permissions()->attach(
+        $viewerRole->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'products']),
         );
     }

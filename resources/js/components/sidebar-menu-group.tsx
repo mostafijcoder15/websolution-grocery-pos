@@ -32,7 +32,7 @@ function ItemBadge({ label, active = false }: { label: string; active?: boolean 
         <span
             className={cn(
                 'ml-auto shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide group-data-[collapsible=icon]:hidden',
-                active ? 'bg-white/20 text-white!' : 'bg-slate-100 text-slate-400',
+                active ? 'bg-white/25 text-white!' : 'bg-white/15 text-white/80',
             )}
         >
             {label}
@@ -57,15 +57,15 @@ function SidebarLeafItem({ item }: { item: SidebarNavItem }) {
                     // Center icon when collapsed (icons-only mode)
                     'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!',
                     isActive
-                        ? 'bg-[#1e3a5f]! font-semibold text-white! shadow-md hover:bg-[#17304f]! hover:text-white!'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
+                        ? 'bg-[#22b14c]! font-semibold text-white! shadow-md hover:bg-[#1da344]! hover:text-white!'
+                        : 'text-white/90 hover:bg-white/10 hover:text-white',
                 )}
             >
                 <Link href={item.href} prefetch onClick={closeMobileSidebar}>
                     <Icon
                         className={cn(
                             'size-5 shrink-0 transition-colors',
-                            isActive ? 'text-white!' : 'text-slate-500',
+                            isActive ? 'text-white!' : 'text-white/75',
                         )}
                     />
                     <span className="truncate group-data-[collapsible=icon]:hidden">
@@ -123,14 +123,14 @@ function SidebarParentItem({ item }: { item: SidebarNavItem }) {
                             'h-11 rounded-xl px-3 text-[15px] font-medium transition-all duration-150',
                             'group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0!',
                             hasActiveChild
-                                ? 'bg-[#1e3a5f]! font-semibold text-white! shadow-md hover:bg-[#17304f]! hover:text-white!'
-                                : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
+                                ? 'bg-[#22b14c]! font-semibold text-white! shadow-md hover:bg-[#1da344]! hover:text-white!'
+                                : 'text-white/90 hover:bg-white/10 hover:text-white',
                         )}
                     >
                         <Icon
                             className={cn(
                                 'size-5 shrink-0 transition-colors',
-                                hasActiveChild ? 'text-white!' : 'text-slate-500',
+                                hasActiveChild ? 'text-white!' : 'text-white/75',
                             )}
                         />
                         <span className="flex-1 truncate text-left group-data-[collapsible=icon]:hidden">
@@ -141,7 +141,7 @@ function SidebarParentItem({ item }: { item: SidebarNavItem }) {
                         ) : (
                             <ChevronRight
                                 className={cn(
-                                    'ml-auto size-4 shrink-0 text-slate-400 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden',
+                                    'ml-auto size-4 shrink-0 text-white/60 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-[collapsible=icon]:hidden',
                                     hasActiveChild && 'text-white/70!',
                                 )}
                             />
@@ -158,10 +158,10 @@ function SidebarParentItem({ item }: { item: SidebarNavItem }) {
                             const rowClass = cn(
                                 'h-9 rounded-lg px-2.5 text-sm font-medium transition-all duration-150',
                                 isDisabled
-                                    ? 'cursor-not-allowed text-slate-400'
+                                    ? 'cursor-not-allowed text-white/35'
                                     : isActive
-                                      ? 'bg-[#1e3a5f]/10! font-semibold text-[#1e3a5f]! hover:text-[#1e3a5f]!'
-                                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                                      ? 'bg-white/15! font-semibold text-white! hover:bg-white/20! hover:text-white!'
+                                      : 'text-white/90 hover:bg-white/10 hover:text-white',
                             );
 
                             const rowContent = (
@@ -170,10 +170,10 @@ function SidebarParentItem({ item }: { item: SidebarNavItem }) {
                                         className={cn(
                                             'size-4 shrink-0',
                                             isDisabled
-                                                ? 'text-slate-300'
+                                                ? 'text-white/30'
                                                 : isActive
-                                                  ? 'text-[#1e3a5f]!'
-                                                  : 'text-slate-400',
+                                                  ? 'text-white!'
+                                                  : 'text-white/60',
                                         )}
                                     />
                                     <span className="truncate">
@@ -235,7 +235,7 @@ export function SidebarMenuGroup({ group }: { group: SidebarNavGroup }) {
     return (
         <SidebarGroup className="px-3 py-0">
             {!hideLabel && (
-                <SidebarGroupLabel className="px-3 pt-1 pb-2 text-[11px] font-semibold tracking-[0.14em] text-slate-500 uppercase group-data-[collapsible=icon]:hidden">
+                <SidebarGroupLabel className="px-3 pt-1 pb-2 text-[11px] font-semibold tracking-[0.14em] text-white/60 uppercase group-data-[collapsible=icon]:hidden">
                     {group.label}
                 </SidebarGroupLabel>
             )}

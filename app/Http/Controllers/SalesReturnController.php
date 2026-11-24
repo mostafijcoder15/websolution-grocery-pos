@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Sales\RecordReturnRefundRequest;
 use App\Http\Requests\Sales\StoreSalesReturnRequest;
+use App\Http\Requests\Sales\UpdateSalesReturnRequest;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\ProductBarcode;
@@ -80,6 +81,7 @@ class SalesReturnController extends Controller
         return Inertia::render('sales-returns/index', [
             'returns' => $returns,
             'filters' => $filters,
+            'canManageDrafts' => $user->isPlatform() || $user->hasPermission('sales.return'),
             'branches' => $this->options(Branch::query(), $user, ['id', 'name']),
             'warehouses' => $this->options(Warehouse::query(), $user, ['id', 'name']),
             'customers' => Customer::query()
@@ -145,29 +147,53 @@ class SalesReturnController extends Controller
 
         abort_unless($sale->status === 'completed', 422, 'Only completed sales can be returned.');
 
-        $sale->load([
-            'customer:id,name,phone',
-            'branch:id,name',
-            'items.product:id,name,code,sku',
-            'items.variant:id,name',
-            'items.unit:id,name,short_code',
-            'items.batch:id,batch_no,expiry_date,status',
-            'items.returnItems:id,sale_item_id,quantity',
-        ]);
+        return $this->returnForm($request, $sale);
+    }
 
-        $refunded = (string) ($sale->returns()->where('status', 'completed')->sum('refund_amount') ?? 0);
+    /**
+     * Edit page for a draft return awaiting approval. Renders the same
+     * form as create(), pre-filled with the draft's quantities so the
+     * manager can adjust lines before approving.
+     */
+    public function edit(Request $request, SalesReturn $salesReturn): Response
+    {
+        Gate::authorize('update', $salesReturn);
+        $this->ensureReturnScoped($request, $salesReturn);
 
-        return Inertia::render('sales-returns/create', [
-            'sale' => $sale,
-            'alreadyRefunded' => $refunded,
-            'approvalThreshold' => $this->returnService->approvalThreshold($sale->company_id),
-            'canApprove' => $request->user()->isPlatform() || $request->user()->isCompanyAdmin() || $request->user()->hasPermission('sales.approve_return'),
-            'reasons' => ReturnReason::query()
-                ->when($request->user()->company_id !== null, fn ($query) => $query->where('company_id', $request->user()->company_id))
-                ->where('is_active', true)
-                ->orderBy('name')
-                ->get(['id', 'name', 'category']),
-        ]);
+        abort_unless($salesReturn->status === 'draft', 422, 'Only draft returns can be edited.');
+
+        $sale = $salesReturn->sale()->firstOrFail();
+        $this->ensureScoped($request, $sale);
+
+        abort_unless($sale->status === 'completed', 422, 'Only returns of completed sales can be edited.');
+
+        $salesReturn->load(['items']);
+
+        return $this->returnForm($request, $sale, $salesReturn);
+    }
+
+    public function update(UpdateSalesReturnRequest $request, SalesReturn $salesReturn): RedirectResponse
+    {
+        Gate::authorize('update', $salesReturn);
+        $this->ensureReturnScoped($request, $salesReturn);
+
+        $return = $this->returnService->updateDraft($request->user(), $salesReturn, $request->validated());
+
+        FlashToast::success('Draft return updated.');
+
+        return to_route('sales-returns.show', $return);
+    }
+
+    public function destroy(Request $request, SalesReturn $salesReturn): RedirectResponse
+    {
+        Gate::authorize('delete', $salesReturn);
+        $this->ensureReturnScoped($request, $salesReturn);
+
+        $this->returnService->deleteDraft($request->user(), $salesReturn);
+
+        FlashToast::success('Draft return deleted.');
+
+        return to_route('sales-returns.index');
     }
 
     public function store(StoreSalesReturnRequest $request, Sale $sale): RedirectResponse
@@ -181,6 +207,52 @@ class SalesReturnController extends Controller
             : 'Sales return recorded successfully.');
 
         return to_route('sales-returns.show', $return);
+    }
+
+    /**
+     * Shared props for the create/edit return form. Pass a draft
+     * $editingReturn to pre-fill the form in edit mode.
+     */
+    private function returnForm(Request $request, Sale $sale, ?SalesReturn $editingReturn = null): Response
+    {
+        $sale->load([
+            'customer:id,name,phone',
+            'branch:id,name',
+            'warehouse:id,name',
+            'items.product:id,name,code,sku,tax_inclusive',
+            'items.variant:id,name',
+            'items.unit:id,name,short_code',
+            'items.batch:id,batch_no,expiry_date,status',
+            'items.returnItems:id,sale_item_id,quantity',
+        ]);
+
+        $refunded = (string) ($sale->returns()->where('status', 'completed')->sum('refund_amount') ?? 0);
+
+        return Inertia::render('sales-returns/create', [
+            'sale' => $sale,
+            'alreadyRefunded' => $refunded,
+            'approvalThreshold' => $this->returnService->approvalThreshold($sale->company_id),
+            'canApprove' => $request->user()->isPlatform() || $request->user()->hasPermission('sales.approve_return'),
+            'reasons' => ReturnReason::query()
+                ->when($request->user()->company_id !== null, fn ($query) => $query->where('company_id', $request->user()->company_id))
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'category']),
+            'editingReturn' => $editingReturn === null ? null : [
+                'id' => $editingReturn->id,
+                'return_no' => $editingReturn->return_no,
+                'return_reason_id' => $editingReturn->return_reason_id,
+                'reason' => $editingReturn->reason,
+                'refund_method' => $editingReturn->refund_method,
+                'restocking_fee_rate' => $editingReturn->restocking_fee_rate !== null ? (string) $editingReturn->restocking_fee_rate : null,
+                'items' => $editingReturn->items->map(fn ($item) => [
+                    'sale_item_id' => $item->sale_item_id,
+                    'quantity' => (string) $item->quantity,
+                    'reason' => $item->reason,
+                    'condition' => $item->condition,
+                ])->values(),
+            ],
+        ]);
     }
 
     public function show(Request $request, SalesReturn $salesReturn): Response
@@ -216,7 +288,9 @@ class SalesReturnController extends Controller
             }
         }
 
-        $discount = bcsub(bcadd((string) ($salesReturn->subtotal ?? 0), (string) ($salesReturn->tax ?? 0), 2), (string) ($salesReturn->total ?? 0), 2);
+        $discount = $salesReturn->discount !== null && bccomp((string) $salesReturn->discount, '0', 2) === 1
+            ? (string) $salesReturn->discount
+            : bcsub(bcadd((string) ($salesReturn->subtotal ?? 0), (string) ($salesReturn->tax ?? 0), 2), (string) ($salesReturn->total ?? 0), 2);
 
         if (bccomp($discount, '0', 2) === -1) {
             $discount = '0.00';
@@ -234,6 +308,7 @@ class SalesReturnController extends Controller
             'can' => [
                 'cancel' => $request->user()->can('cancel', $salesReturn) && in_array($salesReturn->status, ['draft', 'completed'], true),
                 'approve' => $request->user()->can('approve', $salesReturn) && $salesReturn->status === 'draft',
+                'edit' => $request->user()->can('update', $salesReturn),
                 'refund' => $request->user()->can('refund', $salesReturn) && $salesReturn->status === 'completed'
                     && $salesReturn->refund_method !== 'none' && bccomp($credit, '0', 2) === 1,
             ],
@@ -282,8 +357,8 @@ class SalesReturnController extends Controller
         $this->ensureReturnScoped($request, $salesReturn);
 
         $salesReturn->load([
-            'company:id,name',
-            'branch:id,name,address,phone',
+            'company:id,name,legal_name,phone,phone_2,address,logo,vat_number',
+            'branch:id,name,address,phone,tax_registration_number',
             'sale:id,sale_no,sale_date',
             'customer:id,name,phone',
             'creator:id,name',

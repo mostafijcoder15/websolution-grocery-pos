@@ -144,7 +144,7 @@ class UserController extends Controller
                 'canResetPassword' => $actor->can('resetPassword', $user),
                 'canDelete' => $actor->can('delete', $user),
                 'canRestore' => $actor->can('restore', $user),
-                'canManageRoles' => $actor->isPlatform() || ($actor->company_id === $user->company_id && $actor->isCompanyAdmin()),
+                'canManageRoles' => $actor->isPlatform() || ($actor->company_id === $user->company_id && $actor->hasPermission('roles.assign_users')),
                 'isSelf' => $actor->id === $user->id,
             ],
             'passwordHint' => $this->passwordHint(),
@@ -199,6 +199,7 @@ class UserController extends Controller
 
     public function resetPassword(ResetUserPasswordRequest $request, User $user): RedirectResponse
     {
+        Gate::authorize('resetPassword', $user);
         $this->ensureScoped($request, $user);
 
         $this->userService->resetPassword($request->user(), $user, $request->validated()['password']);

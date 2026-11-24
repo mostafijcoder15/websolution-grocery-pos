@@ -346,7 +346,7 @@ export default function Index({
                     {canGenerate && (
                         <Button
                             size="sm"
-                            className="h-9 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             onClick={() => setShowGenerate(true)}
                         >
                             <Play className="size-4" /> Generate Report
@@ -725,7 +725,7 @@ export default function Index({
                                 onClick={() => applyPreset(obsolete as number)}
                                 className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                                     obsoleteDays === String(obsolete)
-                                        ? 'bg-[#1e3a5f] text-white'
+                                        ? 'bg-[#1b5bb5] text-white'
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                 }`}
                             >

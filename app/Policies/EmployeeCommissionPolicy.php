@@ -9,7 +9,7 @@ class EmployeeCommissionPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('commissions.view');
+        return $user->isPlatform() || $user->hasPermission('commissions.view');
     }
 
     public function view(User $user, EmployeeCommission $commission): bool
@@ -19,7 +19,7 @@ class EmployeeCommissionPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('commissions.create');
+        return $user->isPlatform() || $user->hasPermission('commissions.create');
     }
 
     public function update(User $user, EmployeeCommission $commission): bool
@@ -44,7 +44,7 @@ class EmployeeCommissionPolicy
 
     public function export(User $user): bool
     {
-        if ($user->isPlatform() || $user->isCompanyAdmin()) {
+        if ($user->isPlatform()) {
             return true;
         }
 
@@ -61,6 +61,6 @@ class EmployeeCommissionPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

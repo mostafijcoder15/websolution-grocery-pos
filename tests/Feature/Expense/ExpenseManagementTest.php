@@ -22,6 +22,7 @@ function expenseAdmin(Company $company): User
         ['company_id' => $company->id, 'slug' => 'admin'],
         ['name' => 'Admin', 'guard' => 'web', 'is_system' => true]
     );
+    grantAllPermissions($role);
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     return $user;

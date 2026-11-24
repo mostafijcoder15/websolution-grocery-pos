@@ -23,14 +23,6 @@ import {
     focusFirstError,
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type { Brand, BrandCompany } from '@/types/brand';
 
@@ -75,37 +67,10 @@ export function BrandForm({
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
     const logoObjectUrlRef = useRef<string | null>(null);
-
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            name: brand?.name ?? '',
-            isActive: brand?.is_active ?? true,
-            hasLogo: Boolean(brand?.logo_url),
-        }),
-    );
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                name,
-                isActive,
-                hasLogo:
-                    logoFile !== null || (logoPreview !== null && !removeLogo),
-                removeLogo,
-            }),
-        [name, isActive, logoFile, logoPreview, removeLogo],
-    );
-
-    const isDirty = snapshot !== initialSnapshot.current;
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
 
     const clientErrors = useMemo<Record<string, string>>(() => {
         const result: Record<string, string> = {};
@@ -137,38 +102,6 @@ export function BrandForm({
         }
         return undefined;
     };
-
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
-
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
 
     useEffect(() => {
         return () => {
@@ -230,18 +163,7 @@ export function BrandForm({
     };
 
     const handleCancel = (): void => {
-        if (!isDirty) {
-            router.visit('/brands');
-            return;
-        }
-        pendingUrlRef.current = '/brands';
-        setShowLeaveDialog(true);
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/brands');
+        router.visit('/brands');
     };
 
     return (
@@ -517,7 +439,7 @@ export function BrandForm({
                                 type="submit"
                                 disabled={processing}
                                 onClick={handleSubmitClick}
-                                className="h-9 min-w-36 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                className="h-9 min-w-36 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             >
                                 {processing && (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -533,32 +455,6 @@ export function BrandForm({
                         </div>
                     </div>
 
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Unsaved changes</DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes. Are you sure you
-                                    want to leave?
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button type="button" onClick={confirmLeave}>
-                                    Leave
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </>
             )}
         </Form>

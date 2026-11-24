@@ -784,7 +784,7 @@ export function CustomerForm({
                                                                         },
                                                                     )
                                                                 }
-                                                                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${row.label === option ? 'bg-[#1e3a5f] text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
+                                                                className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${row.label === option ? 'bg-[#1b5bb5] text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
                                                             >
                                                                 {option}
                                                             </button>
@@ -960,7 +960,7 @@ export function CustomerForm({
                                                 ),
                                             ])
                                         }
-                                        className="h-9 bg-[#1e3a5f] text-white shadow-xs hover:bg-[#17304f]"
+                                        className="h-9 bg-[#1b5bb5] text-white shadow-xs hover:bg-[#164e96]"
                                     >
                                         <Plus className="size-4" /> Add Address
                                     </Button>

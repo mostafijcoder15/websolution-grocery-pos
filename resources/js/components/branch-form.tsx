@@ -10,8 +10,7 @@ import {
     Users,
 } from 'lucide-react';
 import {
-    useEffect,
-    useMemo,
+        useMemo,
     useRef,
     useState,
     type MouseEvent as ReactMouseEvent,
@@ -177,34 +176,10 @@ export function BranchForm({
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
     const [showMainNotice, setShowMainNotice] = useState(false);
 
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
-
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            name: branch?.name ?? '',
-            code: branch?.code ?? '',
-            isMain: branch?.is_main ?? false,
-            isActive: branch?.is_active ?? true,
-            managerId: branch?.manager_id ? String(branch.manager_id) : '',
-            phone: branch?.phone ?? '',
-            taxNumber: branch?.tax_registration_number ?? '',
-            line1: branch?.address ?? '',
-            line2: '',
-            city: '',
-            stateName: '',
-            postal: '',
-            country: 'Bangladesh',
-            latitude: branch?.latitude ?? '',
-            longitude: branch?.longitude ?? '',
-            hours: initialHours(branch),
-        }),
-    );
 
     const composedAddress = useMemo(() => {
         const locality = [stateName.trim(), postal.trim()]
@@ -220,50 +195,6 @@ export function BranchForm({
             .filter(Boolean)
             .join(', ');
     }, [line1, line2, city, stateName, postal, country]);
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                name,
-                code,
-                isMain,
-                isActive,
-                managerId,
-                phone,
-                taxNumber,
-                line1,
-                line2,
-                city,
-                stateName,
-                postal,
-                country,
-                latitude,
-                longitude,
-                hours,
-            }),
-        [
-            name,
-            code,
-            isMain,
-            isActive,
-            managerId,
-            phone,
-            taxNumber,
-            line1,
-            line2,
-            city,
-            stateName,
-            postal,
-            country,
-            latitude,
-            longitude,
-            hours,
-        ],
-    );
-
-    const isDirty = snapshot !== initialSnapshot.current;
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
 
     const clientErrors = useMemo<Record<string, string>>(() => {
         const result: Record<string, string> = {};
@@ -365,39 +296,8 @@ export function BranchForm({
     };
 
     // Warn about unsaved changes on browser-level navigation.
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
 
     // Guard Inertia navigation while the form is dirty.
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            // Allow the form's own POST/PATCH submission through.
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
 
     const managerOptions = useMemo(
         () =>
@@ -430,18 +330,7 @@ export function BranchForm({
     };
 
     const handleCancel = (): void => {
-        if (!isDirty) {
-            router.visit('/admin/branches');
-            return;
-        }
-        pendingUrlRef.current = '/admin/branches';
-        setShowLeaveDialog(true);
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/admin/branches');
+        router.visit('/admin/branches');
     };
 
     const handleMainToggle = (next: boolean): void => {
@@ -1187,7 +1076,7 @@ export function BranchForm({
                                 type="submit"
                                 disabled={processing}
                                 onClick={handleSubmitClick}
-                                className="h-9 min-w-36 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                className="h-9 min-w-36 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             >
                                 {processing && (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -1202,33 +1091,6 @@ export function BranchForm({
                             </Button>
                         </div>
                     </div>
-
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Unsaved changes</DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes. Are you sure you
-                                    want to leave?
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button type="button" onClick={confirmLeave}>
-                                    Leave
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
 
                     <Dialog
                         open={showMainNotice}

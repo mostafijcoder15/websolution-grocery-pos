@@ -9,7 +9,7 @@ class ProductPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('products.view');
+        return $user->isPlatform() || $user->hasPermission('products.view');
     }
 
     public function view(User $user, Product $product): bool
@@ -19,7 +19,7 @@ class ProductPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('products.create');
+        return $user->isPlatform() || $user->hasPermission('products.create');
     }
 
     public function update(User $user, Product $product): bool
@@ -42,7 +42,7 @@ class ProductPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('products.status') || $user->hasPermission('products.update');
+        return $user->hasPermission('products.status') || $user->hasPermission('products.update');
     }
 
     public function restore(User $user, Product $product): bool
@@ -55,7 +55,7 @@ class ProductPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('products.restore') || $user->hasPermission('products.delete');
+        return $user->hasPermission('products.restore') || $user->hasPermission('products.delete');
     }
 
     /**
@@ -65,12 +65,12 @@ class ProductPolicy
      */
     public function viewReports(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('products.view_reports');
+        return $user->isPlatform() || $user->hasPermission('products.view_reports');
     }
 
     public function export(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('products.export');
+        return $user->isPlatform() || $user->hasPermission('products.export');
     }
 
     private function canAccess(User $user, Product $product, string $permission): bool
@@ -83,6 +83,6 @@ class ProductPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

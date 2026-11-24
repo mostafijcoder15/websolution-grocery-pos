@@ -550,7 +550,7 @@ export function StockInForm({
                         <Button
                             type="button"
                             onClick={addRow}
-                            className="h-9 bg-[#1e3a5f] text-white shadow-xs hover:bg-[#17304f]"
+                            className="h-9 bg-[#1b5bb5] text-white shadow-xs hover:bg-[#164e96]"
                         >
                             <Plus className="size-4" /> Add Item
                         </Button>

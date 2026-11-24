@@ -37,7 +37,7 @@ function pnlUser(Company $company, string $roleSlug, ?Branch $branch = null): Us
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     foreach (['pos.view', 'pos.view_sales', 'sales.view_reports', 'sales.profit_loss'] as $slug) {
-        $role->permissions()->attach(
+        $role->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'sales']),
         );
     }
@@ -308,7 +308,7 @@ test('the statement requires the profit loss permission', function () {
     $viewerRole = Role::factory()->create(['company_id' => $company->id, 'slug' => 'viewer']);
     $viewer->roles()->attach($viewerRole, ['company_id' => $company->id]);
     foreach (['pos.view', 'pos.view_sales'] as $slug) {
-        $viewerRole->permissions()->attach(
+        $viewerRole->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'sales']),
         );
     }

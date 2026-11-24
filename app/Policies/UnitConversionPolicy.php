@@ -9,7 +9,7 @@ class UnitConversionPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('unit_conversions.view');
+        return $user->isPlatform() || $user->hasPermission('unit_conversions.view');
     }
 
     public function view(User $user, UnitConversion $conversion): bool
@@ -19,7 +19,7 @@ class UnitConversionPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('unit_conversions.create');
+        return $user->isPlatform() || $user->hasPermission('unit_conversions.create');
     }
 
     public function update(User $user, UnitConversion $conversion): bool
@@ -42,6 +42,6 @@ class UnitConversionPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

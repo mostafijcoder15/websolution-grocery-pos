@@ -9,7 +9,7 @@ class GiftCardPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('gift_cards.view');
+        return $user->isPlatform() || $user->hasPermission('gift_cards.view');
     }
 
     public function view(User $user, GiftCard $giftCard): bool
@@ -19,7 +19,7 @@ class GiftCardPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('gift_cards.create');
+        return $user->isPlatform() || $user->hasPermission('gift_cards.create');
     }
 
     public function update(User $user, GiftCard $giftCard): bool
@@ -29,7 +29,7 @@ class GiftCardPolicy
 
     public function issue(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('gift_cards.issue');
+        return $user->isPlatform() || $user->hasPermission('gift_cards.issue');
     }
 
     public function recharge(User $user, GiftCard $giftCard): bool
@@ -67,6 +67,6 @@ class GiftCardPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

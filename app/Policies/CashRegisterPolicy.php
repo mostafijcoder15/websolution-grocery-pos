@@ -9,7 +9,7 @@ class CashRegisterPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('cash_registers.view');
+        return $user->isPlatform() || $user->hasPermission('cash_registers.view');
     }
 
     public function view(User $user, CashRegister $register): bool
@@ -19,7 +19,7 @@ class CashRegisterPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('cash_registers.create');
+        return $user->isPlatform() || $user->hasPermission('cash_registers.create');
     }
 
     public function update(User $user, CashRegister $register): bool
@@ -42,7 +42,7 @@ class CashRegisterPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('cash_registers.update');
+        return $user->hasPermission('cash_registers.update');
     }
 
     private function canAccess(User $user, CashRegister $register, string $permission): bool
@@ -55,6 +55,6 @@ class CashRegisterPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

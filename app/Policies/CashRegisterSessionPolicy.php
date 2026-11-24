@@ -9,7 +9,7 @@ class CashRegisterSessionPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('register_sessions.view');
+        return $user->isPlatform() || $user->hasPermission('register_sessions.view');
     }
 
     public function view(User $user, CashRegisterSession $session): bool
@@ -19,7 +19,7 @@ class CashRegisterSessionPolicy
 
     public function open(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('register_sessions.open');
+        return $user->isPlatform() || $user->hasPermission('register_sessions.open');
     }
 
     public function move(User $user, CashRegisterSession $session): bool
@@ -42,6 +42,6 @@ class CashRegisterSessionPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

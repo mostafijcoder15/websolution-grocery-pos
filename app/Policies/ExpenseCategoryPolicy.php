@@ -9,7 +9,7 @@ class ExpenseCategoryPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('expense_categories.view');
+        return $user->isPlatform() || $user->hasPermission('expense_categories.view');
     }
 
     public function view(User $user, ExpenseCategory $category): bool
@@ -19,7 +19,7 @@ class ExpenseCategoryPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('expense_categories.create');
+        return $user->isPlatform() || $user->hasPermission('expense_categories.create');
     }
 
     public function update(User $user, ExpenseCategory $category): bool
@@ -42,7 +42,7 @@ class ExpenseCategoryPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('expense_categories.update');
+        return $user->hasPermission('expense_categories.update');
     }
 
     private function canAccess(User $user, ExpenseCategory $category, string $permission): bool
@@ -55,6 +55,6 @@ class ExpenseCategoryPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

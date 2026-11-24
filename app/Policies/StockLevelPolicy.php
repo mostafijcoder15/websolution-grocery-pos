@@ -9,7 +9,7 @@ class StockLevelPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock.view');
+        return $user->isPlatform() || $user->hasPermission('stock.view');
     }
 
     public function view(User $user, StockLevel $level): bool
@@ -22,6 +22,6 @@ class StockLevelPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('stock.view');
+        return $user->hasPermission('stock.view');
     }
 }

@@ -299,7 +299,7 @@ export default function Show({
                     {canClose && (
                         <Button
                             onClick={() => setClosing(true)}
-                            className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             <Lock className="size-4" /> Close & Reconcile
                         </Button>
@@ -586,7 +586,7 @@ export default function Show({
                         </Button>
                         <Button
                             onClick={confirmClose}
-                            className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             Close Session
                         </Button>

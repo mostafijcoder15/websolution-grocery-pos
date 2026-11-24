@@ -187,7 +187,7 @@ export default function PosPaymentPanel({
                     {change > 0 && <div className="flex justify-between"><span className="font-sans text-slate-500">Change</span><span className="font-bold text-emerald-700">৳ {money(change)}</span></div>}
                     {due > 0 && <div className="flex justify-between"><span className="font-sans text-slate-500">Due</span><span className="font-bold text-rose-600">৳ {money(due)}</span></div>}
                     <Button
-                        className={`mt-2 h-11 w-full text-base font-bold ${due > 0 ? 'bg-rose-600 hover:bg-rose-700' : ''}`}
+                        className={`mt-2 h-11 w-full text-base font-semibold ${due > 0 ? 'bg-[#1b5bb5] hover:bg-[#164e96] text-white' : ''}`}
                         disabled={paidNum <= 0 || dueBlocked || submitting}
                         onClick={complete}
                     >

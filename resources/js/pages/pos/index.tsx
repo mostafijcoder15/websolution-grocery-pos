@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ArrowLeft,
     Banknote,
+    Building2,
+    ChevronDown,
     History,
     Package,
     PackageSearch,
@@ -12,6 +14,7 @@ import {
     Split,
     Trash2,
     Wallet,
+    Warehouse,
     X,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -40,6 +43,13 @@ import type {
 } from '@/types/pos';
 import { money } from '@/types/pos';
 
+type PosSetupInfo = {
+    status: 'company' | 'branch' | 'warehouse';
+    company_id?: number | null;
+    branch_id?: number | null;
+    company_name?: string | null;
+} | null;
+
 type PosProps = {
     context: {
         branch_id: number;
@@ -49,7 +59,8 @@ type PosProps = {
         warehouse: { id: number; name: string };
         register: string | null;
         cashier: { id: number; name: string };
-    };
+    } | null;
+    setup?: PosSetupInfo;
     branchOptions: { id: number; name: string }[];
     warehouseOptions: { id: number; name: string }[];
     categoryOptions: { id: number; name: string }[];
@@ -76,14 +87,22 @@ function useClock(): Date {
     return now;
 }
 
-export default function Index({
+type PosReadyProps = Omit<PosProps, 'context' | 'setup'> & {
+    context: NonNullable<PosProps['context']>;
+};
+
+function PosTill({
     context,
     branchOptions,
     warehouseOptions,
     categoryOptions,
     paymentMethods,
     permissions,
-}: PosProps) {
+}: PosReadyProps) {
+    // The tenant id rides along hidden in every request — resolved per user
+    // on the server. Company users can never override it; it is just how the
+    // backend knows which company the till operates for.
+    const companyId = context.company.id;
     const [branchId, setBranchId] = useState(context.branch_id);
     const [warehouseId, setWarehouseId] = useState(context.warehouse_id);
     const [query, setQuery] = useState('');
@@ -127,8 +146,9 @@ export default function Index({
     const quoteLoadedRef = useRef(false);
 
     const ctx = useCallback(
-        () => `branch_id=${branchId}&warehouse_id=${warehouseId}`,
-        [branchId, warehouseId],
+        () =>
+            `branch_id=${branchId}&warehouse_id=${warehouseId}${companyId !== null && companyId !== undefined ? `&company_id=${companyId}` : ''}`,
+        [branchId, warehouseId, companyId],
     );
 
     useEffect(() => {
@@ -462,6 +482,7 @@ export default function Index({
             JSON.stringify({
                 branch_id: branchId,
                 warehouse_id: warehouseId,
+                company_id: companyId ?? undefined,
                 customer_id: customer?.id ?? null,
                 price_list: priceList,
                 items: cartPayload(),
@@ -472,6 +493,7 @@ export default function Index({
         [
             branchId,
             warehouseId,
+            companyId,
             customer,
             priceList,
             cartPayload,
@@ -537,6 +559,7 @@ export default function Index({
                     body: JSON.stringify({
                         branch_id: branchId,
                         warehouse_id: warehouseId,
+                        company_id: companyId ?? undefined,
                         customer_id: customer?.id ?? null,
                         price_list: priceList,
                         items: cartPayload(),
@@ -579,6 +602,7 @@ export default function Index({
         [
             branchId,
             warehouseId,
+            companyId,
             customer,
             priceList,
             cartPayload,
@@ -612,6 +636,7 @@ export default function Index({
                 body: JSON.stringify({
                     branch_id: branchId,
                     warehouse_id: warehouseId,
+                    company_id: companyId ?? undefined,
                     customer_id: customer?.id ?? null,
                     price_list: priceList,
                     items: cartPayload(),
@@ -635,6 +660,7 @@ export default function Index({
         holding,
         branchId,
         warehouseId,
+        companyId,
         customer,
         priceList,
         cartPayload,
@@ -862,59 +888,90 @@ export default function Index({
     }, []);
     return (
         <div className="flex h-screen flex-col overflow-hidden bg-slate-100">
-            {/* Workspace top bar */}
-            <header className="bg-primary text-primary-foreground z-20 flex shrink-0 flex-wrap items-center gap-2 px-3 py-2 shadow-md">
+            {/* Workspace top bar — POS terminal chrome */}
+            <header className="relative z-20 flex shrink-0 flex-nowrap items-center gap-1.5 overflow-hidden border-b border-black/50 bg-gradient-to-b from-[#1a324c] via-[#122031] to-[#0c1622] px-2 py-2 text-white shadow-[0_3px_14px_rgba(2,8,20,0.55)] sm:gap-2 sm:px-3 lg:gap-3 lg:px-4">
+                {/* Machined top sheen + blue accent strip */}
+                <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/15"
+                />
+                <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-[#5b9bd5] via-[#3a7bc0]/80 to-transparent"
+                />
+
                 <a
                     href="/dashboard"
-                    className="flex h-9 w-9 items-center justify-center rounded-md text-white/80 hover:bg-white/10 hover:text-white"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/70 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-white"
                     aria-label="Back to dashboard"
                 >
                     <ArrowLeft className="size-5" />
                 </a>
-                <span className="flex items-center gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-[#1e3a5f]">
-                        <ShoppingCart className="size-5" />
+
+                {/* Terminal identity */}
+                <span className="flex min-w-0 shrink items-center gap-2.5">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#3a7bc0] via-[#2a64a6] to-[#164e96] shadow-[0_2px_10px_rgba(27,91,181,0.5),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-sky-300/40">
+                        <ShoppingCart
+                            className="size-5 text-white"
+                            strokeWidth={2.4}
+                        />
                     </span>
                     <span className="leading-tight">
-                        <span className="block text-sm font-black tracking-wide">
-                            New Sale
+                        <span className="flex items-center gap-1.5">
+                            <span className="text-[15px] font-black tracking-[0.08em] text-white uppercase">
+                                Add Sale
+                            </span>
+                            <span className="rounded border border-sky-300/40 bg-sky-400/10 px-1 py-px text-[9px] font-black tracking-[0.25em] text-sky-300">
+                                POS
+                            </span>
                         </span>
-                        <span className="block text-[10px] font-medium text-white/70">
+                        <span className="mt-0.5 hidden max-w-40 truncate text-[10px] font-medium text-white/50 md:block lg:max-w-52">
                             {context.company.name ?? 'Point of sale workspace'}{' '}
                             · {context.branch.name} · {context.warehouse.name}
-                            {context.register ? ` · ${context.register}` : ''}
                         </span>
                     </span>
                 </span>
 
-                <span className="hidden items-center gap-1.5 md:flex">
-                    <select
-                        value={branchId}
-                        onChange={(e) => setBranchId(Number(e.target.value))}
-                        className="h-9 rounded-md border border-white/20 bg-white/10 px-2 text-xs text-white [&>option]:text-slate-900"
-                        aria-label="Branch"
-                    >
-                        {branchOptions.map((b) => (
-                            <option key={b.id} value={b.id}>
-                                {b.name}
-                            </option>
-                        ))}
-                    </select>
-                    <select
-                        value={warehouseId}
-                        onChange={(e) => setWarehouseId(Number(e.target.value))}
-                        className="h-9 rounded-md border border-white/20 bg-white/10 px-2 text-xs text-white [&>option]:text-slate-900"
-                        aria-label="Warehouse"
-                    >
-                        {warehouseOptions.map((w) => (
-                            <option key={w.id} value={w.id}>
-                                {w.name}
-                            </option>
-                        ))}
-                    </select>
+                <span className="hidden h-8 w-px shrink-0 bg-gradient-to-b from-transparent via-white/25 to-transparent xl:block" />
+
+                {/* Location + price mode */}
+                <span className="hidden items-center gap-2 md:flex">
+
+                    <span className="relative">
+                        <Building2 className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-sky-300/90" />
+                        <select
+                            value={branchId}
+                            onChange={(e) => setBranchId(Number(e.target.value))}
+                            className="h-10 max-w-32 cursor-pointer appearance-none truncate lg:max-w-40 rounded-lg border border-white/15 bg-white/[0.06] pr-8 pl-9 text-xs font-semibold text-white/90 transition-colors outline-none hover:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-sky-400/50 [&>option]:text-slate-900"
+                            aria-label="Branch"
+                        >
+                            {branchOptions.map((b) => (
+                                <option key={b.id} value={b.id}>
+                                    {b.name}
+                                </option>
+                            ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-white/40" />
+                    </span>
+                    <span className="relative">
+                        <Warehouse className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-sky-300/90" />
+                        <select
+                            value={warehouseId}
+                            onChange={(e) => setWarehouseId(Number(e.target.value))}
+                            className="h-10 max-w-32 cursor-pointer appearance-none truncate lg:max-w-40 rounded-lg border border-white/15 bg-white/[0.06] pr-8 pl-9 text-xs font-semibold text-white/90 transition-colors outline-none hover:bg-white/[0.11] focus-visible:ring-2 focus-visible:ring-sky-400/50 [&>option]:text-slate-900"
+                            aria-label="Warehouse"
+                        >
+                            {warehouseOptions.map((w) => (
+                                <option key={w.id} value={w.id}>
+                                    {w.name}
+                                </option>
+                            ))}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-white/40" />
+                    </span>
                     {permissions.canChangePrice && (
                         <span
-                            className="flex overflow-hidden rounded-md border border-white/20"
+                            className="flex h-10 items-center gap-1 rounded-lg border border-white/12 bg-black/30 p-1 shadow-inner"
                             role="group"
                             aria-label="Price list"
                         >
@@ -922,63 +979,83 @@ export default function Index({
                                 <button
                                     key={l}
                                     type="button"
+                                    aria-pressed={priceList === l}
                                     onClick={() => switchPriceList(l)}
-                                    className={`h-9 px-3 text-xs font-bold uppercase ${priceList === l ? 'bg-white text-[#1e3a5f]' : 'bg-white/10 text-white/80 hover:bg-white/20'}`}
+                                    className={`h-8 rounded-md px-3 text-[11px] font-black tracking-[0.18em] uppercase transition-all ${priceList === l ? 'bg-[#1b5bb5] text-white shadow-[0_1px_4px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.35)]' : 'text-white/55 hover:text-white'}`}
                                 >
                                     {l === 'retail' ? 'Retail' : 'WS'}
                                 </button>
                             ))}
                         </span>
                     )}
+                    {context.register && (
+                        <span className="hidden h-6 items-center gap-1.5 rounded border border-sky-400/25 bg-sky-400/[0.08] px-2 font-mono text-[9px] font-bold tracking-[0.25em] text-sky-200/80 uppercase 2xl:flex">
+                            <ScanBarcode className="size-3" />
+                            Reg · {context.register}
+                        </span>
+                    )}
                 </span>
 
+                {/* Status + actions */}
                 <span className="ml-auto flex items-center gap-2">
-                    <span className="hidden text-right leading-tight sm:block">
-                        <span className="block font-mono text-sm font-bold tabular-nums">
+                    <span className="hidden h-6 items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2.5 2xl:flex">
+                        <span className="relative flex size-2">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />
+                            <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+                        </span>
+                        <span className="text-[9px] font-black tracking-[0.25em] text-emerald-300 uppercase">
+                            Online
+                        </span>
+                    </span>
+
+                    {/* LCD clock */}
+                    <span className="hidden min-w-0 flex-col items-center justify-center rounded-lg border border-emerald-300/15 bg-[#04120b] px-3 py-1 shadow-[inset_0_2px_8px_rgba(0,0,0,0.85),0_1px_0_rgba(255,255,255,0.06)] xl:flex">
+                        <span className="font-mono text-[17px] leading-none font-bold tracking-[0.22em] text-emerald-300 tabular-nums [text-shadow:0_0_10px_rgba(52,211,153,0.5)]">
                             {now.toLocaleTimeString('en-GB', {
                                 hour: '2-digit',
                                 minute: '2-digit',
                                 second: '2-digit',
                             })}
                         </span>
-                        <span className="block text-[10px] text-white/70">
+                        <span className="mt-1 text-[9px] leading-none font-bold tracking-[0.14em] text-emerald-200/85 uppercase">
                             {now.toLocaleDateString('en-GB', {
-                                day: 'numeric',
+                                day: '2-digit',
                                 month: 'short',
                                 year: 'numeric',
                             })}{' '}
                             · {context.cashier.name}
                         </span>
                     </span>
+
                     <Button
                         size="sm"
-                        variant="secondary"
-                        className="h-9"
+                        variant="ghost"
+                        className="h-10 border border-black/20 bg-gradient-to-b from-white to-slate-100 px-3 font-bold text-[#111f31] shadow-[0_2px_6px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.9)] hover:from-white hover:to-sky-50"
                         onClick={() => {
                             setRecentOpen(true);
                             loadRecent();
                         }}
                     >
-                        <History className="size-4" />{' '}
-                        <span className="hidden lg:inline">Recent (F5)</span>
+                        <History className="size-4 text-[#1b5bb5]" />{' '}
+                        <span className="hidden xl:inline">Recent (F5)</span>
                     </Button>
                     <Button
                         size="sm"
-                        variant="secondary"
-                        className="h-9"
+                        variant="ghost"
+                        className="h-10 border border-[#0f3f6b] bg-gradient-to-b from-[#3a7bc0] via-[#2a64a6] to-[#164e96] px-3 font-black text-white shadow-[0_2px_8px_rgba(27,91,181,0.45),inset_0_1px_0_rgba(255,255,255,0.35)] hover:from-[#4a86cf] hover:to-[#1a5590]"
                         onClick={() => {
                             setHeldOpen(true);
                             loadHeld();
                         }}
                     >
-                        <Pause className="size-4" />{' '}
-                        <span className="hidden lg:inline">Held</span>
+                        <Pause className="size-4" strokeWidth={2.6} />{' '}
+                        <span className="hidden xl:inline">Hold (F4)</span>
                     </Button>
                     <span className="relative">
                         <Button
                             size="sm"
-                            variant="secondary"
-                            className="h-9"
+                            variant="ghost"
+                            className="h-10 border border-white/12 bg-white/5 text-white/75 hover:bg-white/10 hover:text-white"
                             onClick={() => setSettingsOpen((v) => !v)}
                             aria-label="POS settings"
                         >
@@ -1032,68 +1109,110 @@ export default function Index({
                             Sales Invoice
                         </h2>
                     </div>
-                    <div className="relative shrink-0 border-b border-slate-100 p-3">
-                        <ScanBarcode className="pointer-events-none absolute top-1/2 left-6 size-5 -translate-y-1/2 text-slate-400" />
-                        <Input
-                            ref={searchRef}
-                            value={query}
-                            onChange={(e) => {
-                                setQuery(e.target.value);
-                            }}
-                            onKeyDown={(e) => {
-                                if (
-                                    e.key === 'ArrowDown' &&
-                                    results.length > 0
-                                ) {
-                                    e.preventDefault();
-                                    setShowDrop(true);
-                                    setActiveIdx((i) =>
-                                        Math.min(i + 1, results.length - 1),
-                                    );
-                                } else if (
-                                    e.key === 'ArrowUp' &&
-                                    results.length > 0
-                                ) {
-                                    e.preventDefault();
-                                    setActiveIdx((i) => Math.max(i - 1, 0));
-                                } else if (e.key === 'Escape') {
-                                    setShowDrop(false);
-                                } else if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    submitSearch();
-                                }
-                            }}
-                            onFocus={() => {
-                                if (results.length > 0) setShowDrop(true);
-                            }}
-                            placeholder="Search product by name, SKU or scan barcode…  (F2)"
-                            className="h-12 rounded-xl pr-10 pl-11 text-sm shadow-sm"
-                            aria-label="Product search or barcode"
-                        />
-                        {query && (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setQuery('');
-                                    setResults([]);
-                                    setShowDrop(false);
-                                    searchRef.current?.focus();
-                                }}
-                                className="absolute top-1/2 right-6 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                                aria-label="Clear search"
+                    <div className="relative shrink-0 border-b border-slate-100 bg-slate-50/70 p-3">
+                        {/* POS scan lane */}
+                        <div className="flex items-center gap-2 rounded-xl border border-[#c9c4b6] bg-gradient-to-b from-[#f6f3eb] via-[#ebe8de] to-[#d9d5c9] p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-2px_4px_rgba(0,0,0,0.1),0_2px_6px_rgba(2,8,20,0.12)] transition-shadow focus-within:shadow-[inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-2px_4px_rgba(0,0,0,0.1),0_0_0_2px_rgba(27,91,181,0.5),0_2px_12px_rgba(27,91,181,0.22)]">
+                            <span
+                                aria-hidden
+                                className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#3a7bc0] via-[#2a64a6] to-[#164e96] shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_1px_3px_rgba(0,0,0,0.35)] ring-1 ring-sky-300/40"
                             >
-                                <X className="size-4" />
-                            </button>
-                        )}
+                                <ScanBarcode
+                                    className="size-5 text-white"
+                                    strokeWidth={2.4}
+                                />
+                            </span>
+                            <Input
+                                ref={searchRef}
+                                value={query}
+                                onChange={(e) => {
+                                    setQuery(e.target.value);
+                                }}
+                                onKeyDown={(e) => {
+                                    if (
+                                        e.key === 'ArrowDown' &&
+                                        results.length > 0
+                                    ) {
+                                        e.preventDefault();
+                                        setShowDrop(true);
+                                        setActiveIdx((i) =>
+                                            Math.min(i + 1, results.length - 1),
+                                        );
+                                    } else if (
+                                        e.key === 'ArrowUp' &&
+                                        results.length > 0
+                                    ) {
+                                        e.preventDefault();
+                                        setActiveIdx((i) => Math.max(i - 1, 0));
+                                    } else if (e.key === 'Escape') {
+                                        setShowDrop(false);
+                                    } else if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        submitSearch();
+                                    }
+                                }}
+                                onFocus={() => {
+                                    if (results.length > 0) setShowDrop(true);
+                                }}
+                                placeholder="Scan barcode · name · SKU"
+                                className="h-10 min-w-0 rounded-lg border border-[#d5d1c4] bg-white px-2 font-mono text-sm tracking-wide text-slate-800 caret-[#1b5bb5] shadow-inner placeholder:text-slate-400 focus-visible:border-[#d5d1c4] focus-visible:ring-0"
+                                aria-label="Product search or barcode"
+                            />
+                            {/* Decorative barcode engraving */}
+                            <svg
+                                aria-hidden
+                                viewBox="0 0 60 24"
+                                fill="currentColor"
+                                className="hidden h-6 w-16 shrink-0 text-slate-400 lg:block"
+                            >
+                                <rect x="0" y="0" width="2" height="24" />
+                                <rect x="4" y="0" width="1" height="24" />
+                                <rect x="6" y="0" width="3" height="24" />
+                                <rect x="11" y="0" width="1" height="24" />
+                                <rect x="15" y="0" width="4" height="24" />
+                                <rect x="20" y="0" width="2" height="24" />
+                                <rect x="24" y="0" width="1" height="24" />
+                                <rect x="26" y="0" width="3" height="24" />
+                                <rect x="30" y="0" width="2" height="24" />
+                                <rect x="35" y="0" width="1" height="24" />
+                                <rect x="37" y="0" width="4" height="24" />
+                                <rect x="43" y="0" width="2" height="24" />
+                                <rect x="46" y="0" width="1" height="24" />
+                                <rect x="49" y="0" width="3" height="24" />
+                                <rect x="53" y="0" width="1" height="24" />
+                                <rect x="55" y="0" width="2" height="24" />
+                            </svg>
+                            {query && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setQuery('');
+                                        setResults([]);
+                                        setShowDrop(false);
+                                        searchRef.current?.focus();
+                                    }}
+                                    className="flex size-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-black/5 hover:text-slate-700"
+                                    aria-label="Clear search"
+                                >
+                                    <X className="size-4" />
+                                </button>
+                            )}
+                            <kbd
+                                aria-hidden
+                                className="hidden h-7 shrink-0 items-center rounded-md border border-slate-700 bg-slate-800 px-2 font-mono text-[11px] font-bold text-sky-300 shadow-[inset_0_-2px_0_rgba(255,255,255,0.15),0_1px_2px_rgba(0,0,0,0.3)] sm:flex"
+                            >
+                                F2
+                            </kbd>
+                        </div>
                         {showDrop && (results.length > 0 || searching) && (
-                            <div className="absolute top-full right-3 left-3 z-30 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
-                                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-3 py-1.5">
-                                    <span className="text-[11px] font-bold tracking-[0.08em] text-slate-500 uppercase">
+                            <div className="absolute top-full right-3 left-3 z-30 mt-1 overflow-hidden rounded-xl border border-[#c9c4b6] bg-white shadow-2xl">
+                                <div className="flex items-center justify-between border-b border-[#dcd8cd] bg-[#efece2] px-3 py-1.5">
+                                    <span className="flex items-center gap-1.5 text-[11px] font-black tracking-[0.12em] text-[#164e96] uppercase">
+                                        <ScanBarcode className="size-3.5" />
                                         {searching
                                             ? 'Searching…'
                                             : `Products · ${results.length}`}
                                     </span>
-                                    <span className="hidden font-mono text-[10px] text-slate-400 sm:block">
+                                    <span className="hidden font-mono text-[10px] text-slate-500 sm:block">
                                         ↑↓ navigate · Enter add · Esc close
                                     </span>
                                 </div>
@@ -1116,10 +1235,10 @@ export default function Index({
                                                     onClick={() =>
                                                         addProduct(p)
                                                     }
-                                                    className={`flex cursor-pointer items-center gap-3 border-b border-slate-50 px-3 py-2.5 transition-colors last:border-0 ${idx === activeIdx ? 'bg-primary/5' : ''} ${out ? 'opacity-70' : ''}`}
+                                                    className={`flex cursor-pointer items-center gap-3 border-b border-slate-50 px-3 py-2.5 transition-colors last:border-0 ${idx === activeIdx ? 'bg-[#1b5bb5]/10 ring-1 ring-[#1b5bb5]/40 ring-inset' : ''} ${out ? 'opacity-70' : ''}`}
                                                 >
                                                     <span
-                                                        className={`flex size-10 shrink-0 items-center justify-center rounded-lg font-black ${out ? 'bg-slate-100 text-slate-400' : 'bg-[#2f4f7a]/10 text-[#2f4f7a]'}`}
+                                                        className={`flex size-10 shrink-0 items-center justify-center rounded-lg font-black ${out ? 'bg-slate-100 text-slate-400' : 'bg-[#1b5bb5]/[0.08] text-[#1b5bb5]'}`}
                                                     >
                                                         {p.image ? (
                                                             <img
@@ -1182,7 +1301,7 @@ export default function Index({
                                                                                     v.id
                                                                                 }
                                                                                 type="button"
-                                                                                className="h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"
+                                                                                className="h-7 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-600 transition-colors hover:border-[#1b5bb5] hover:bg-[#1b5bb5]/5 hover:text-[#164e96]"
                                                                                 onClick={() =>
                                                                                     addProduct(
                                                                                         p,
@@ -1258,6 +1377,7 @@ export default function Index({
                                 customer={customer}
                                 branchId={branchId}
                                 warehouseId={warehouseId}
+                                companyId={companyId}
                                 onSelect={setCustomer}
                             />
                         </span>
@@ -1462,10 +1582,10 @@ export default function Index({
                                     holding ||
                                     submitting
                                 }
-                                className="h-11 bg-rose-600 text-sm font-bold text-white shadow-sm hover:bg-rose-700"
+                                className="h-12 rounded-xl border border-amber-600/60 bg-gradient-to-b from-amber-300 via-amber-400 to-amber-600 px-3 text-[13px] font-black tracking-wider text-[#2a1e00] uppercase shadow-[0_2px_0_#92400e,0_6px_12px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.6)] hover:from-amber-200 hover:via-amber-400 hover:to-amber-500 active:translate-y-0.5 active:shadow-[0_1px_0_#92400e,inset_0_1px_0_rgba(255,255,255,0.6)]"
                                 title="Hold sale (F4)"
                             >
-                                <Pause className="size-4" />
+                                <Pause className="size-4" strokeWidth={2.5} />
                                 {holding ? 'Holding…' : 'Hold'}
                             </Button>
                             <Button
@@ -1474,10 +1594,10 @@ export default function Index({
                                     if (cart.length > 0) setPayOpen(true);
                                 }}
                                 disabled={cart.length === 0 || submitting}
-                                className="h-11 bg-sky-600 text-sm font-bold text-white shadow-sm hover:bg-sky-700"
+                                className="h-12 rounded-xl border border-[#1f2b3a] bg-gradient-to-b from-[#5b6b7f] via-[#45566b] to-[#2a3849] px-3 text-[13px] font-black tracking-wider text-white uppercase shadow-[0_2px_0_#141e2a,0_6px_12px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.25)] hover:from-[#687a90] hover:via-[#4d5f76] hover:to-[#2f3f52] active:translate-y-0.5 active:shadow-[0_1px_0_#141e2a,inset_0_1px_0_rgba(255,255,255,0.25)]"
                                 title="Split payment"
                             >
-                                <Split className="size-4" />
+                                <Split className="size-4" strokeWidth={2.5} />
                                 Multiple
                             </Button>
                             <Button
@@ -1488,10 +1608,10 @@ export default function Index({
                                     submitting ||
                                     grand <= 0
                                 }
-                                className="h-11 bg-emerald-600 text-sm font-bold text-white shadow-sm hover:bg-emerald-700"
+                                className="h-12 rounded-xl border border-[#060d17] bg-gradient-to-b from-[#24466a] via-[#1a3350] to-[#101f31] px-3 text-[13px] font-black tracking-wider text-white uppercase shadow-[0_2px_0_#060d17,0_6px_12px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.18)] hover:from-[#2a5078] hover:via-[#1e3a5b] hover:to-[#122539] active:translate-y-0.5 active:shadow-[0_1px_0_#060d17,inset_0_1px_0_rgba(255,255,255,0.18)]"
                                 title="Complete with exact cash"
                             >
-                                <Banknote className="size-4" />
+                                <Banknote className="size-4" strokeWidth={2.25} />
                                 {submitting ? 'Processing…' : 'Cash'}
                             </Button>
                             <Button
@@ -1500,10 +1620,10 @@ export default function Index({
                                     if (cart.length > 0) setPayOpen(true);
                                 }}
                                 disabled={cart.length === 0 || submitting}
-                                className="bg-primary text-primary-foreground hover:bg-primary/90 h-11 text-sm font-bold shadow-sm"
+                                className="h-12 rounded-xl border border-[#0f3f6b] bg-gradient-to-b from-[#3a7bc0] via-[#2a64a6] to-[#164e96] px-3 text-[13px] font-black tracking-wider text-white uppercase shadow-[0_2px_0_#0f3f6b,0_6px_12px_rgba(2,8,20,0.35),inset_0_1px_0_rgba(255,255,255,0.35)] hover:from-[#4a86cf] hover:via-[#2f6cb2] hover:to-[#1a5590] active:translate-y-0.5 active:shadow-[0_1px_0_#0f3f6b,inset_0_1px_0_rgba(255,255,255,0.35)]"
                                 title="Pay in full (F9)"
                             >
-                                <Wallet className="size-4" />
+                                <Wallet className="size-4" strokeWidth={2.5} />
                                 {submitting ? 'Processing…' : 'Pay All'}
                             </Button>
                         </div>
@@ -1517,7 +1637,7 @@ export default function Index({
                                     setOrderDiscount('');
                                     setSaleCount((n) => n + 1);
                                 }}
-                                className="flex items-center gap-1 text-[11px] font-semibold text-rose-600 hover:underline"
+                                className="flex h-7 items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-2 text-[11px] font-bold text-rose-600 transition-colors hover:border-rose-300 hover:bg-rose-100 hover:text-rose-700"
                             >
                                 <Trash2 className="size-3" /> Clear cart (F8)
                             </button>
@@ -1533,6 +1653,7 @@ export default function Index({
                     <PosProductGrid
                         branchId={branchId}
                         warehouseId={warehouseId}
+                        companyId={companyId}
                         priceList={priceList}
                         categoryOptions={categoryOptions ?? []}
                         cartQty={cartQty}
@@ -1562,7 +1683,7 @@ export default function Index({
                         method: 'DELETE',
                         headers: {},
                     });
-                    toast.success('Held sale voided');
+                    toast.success('Hold sale voided');
                     loadHeld();
                 }}
             />
@@ -1588,6 +1709,51 @@ export default function Index({
     );
 }
 
+export default function Index(props: PosProps) {
+    if (props.setup) {
+        return <PosSetupScreen setup={props.setup} />;
+    }
+
+    return <PosTill {...(props as PosReadyProps)} />;
+}
+
 Index.layout = PosLayout;
+
+/**
+ * Rendered only when the actor's account is not linked to any company —
+ * e.g. a platform-level IT account with no SUPER_ADMIN_COMPANY_ID pin and
+ * no company assignment. Company users always carry their company and so
+ * land directly on the till; they never see this screen.
+ */
+function PosSetupScreen({ setup }: { setup: NonNullable<PosSetupInfo> }) {
+    const message =
+        setup.status === 'company'
+            ? 'This platform account is not linked to a company yet. Ask your IT administrator to assign the account to a company (or pin SUPER_ADMIN_COMPANY_ID and re-seed) — then Add Sale opens directly.'
+            : setup.status === 'branch'
+              ? 'The branch you picked is no longer active. Reload this page to open the till on the company’s main branch.'
+              : 'The warehouse you picked is no longer active. Reload this page to open the till on the company’s default warehouse.';
+
+    return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-[#0b1220] px-4 py-10 text-white">
+            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] p-6 text-center shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
+                <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-sky-400/10 ring-1 ring-sky-300/30">
+                    <Building2 className="size-6 text-sky-300" />
+                </span>
+                <h1 className="mt-4 text-lg font-black tracking-wide text-white">
+                    Add Sale — not available yet
+                </h1>
+                <p className="mt-2 text-xs leading-relaxed text-white/55">
+                    {message}
+                </p>
+                <a
+                    href="/dashboard"
+                    className="mt-5 inline-flex h-11 items-center justify-center rounded-lg bg-[#1b5bb5] px-6 text-xs font-black tracking-widest text-white uppercase transition-colors outline-none hover:bg-[#2168c9]"
+                >
+                    Back to dashboard
+                </a>
+            </div>
+        </div>
+    );
+}
 
 export { lineGross };

@@ -46,6 +46,7 @@ export type SaleItemDetail = {
         name: string;
         code?: string | null;
         sku?: string | null;
+        tax_inclusive?: boolean | string | null;
     } | null;
     variant?: { id: number; name: string } | null;
     unit?: { id: number; name: string; short_code?: string | null } | null;
@@ -113,7 +114,12 @@ export type SalesReturnListItem = {
         sale_no: string;
         warehouse?: { id: number; name: string } | null;
     } | null;
-    customer?: { id: number; name: string } | null;
+    customer?: {
+        id: number;
+        name: string;
+        phone?: string | null;
+        address?: string | null;
+    } | null;
     returnReason?: { id: number; name: string } | null;
     creator?: { id: number; name: string } | null;
     lines_count?: number;
@@ -126,6 +132,9 @@ export type SalesReturnListItem = {
     is_full?: boolean | null;
     refund_method: string;
     status: string;
+    discount?: string | number | null;
+    restocking_fee?: string | number | null;
+    restocking_fee_rate?: string | number | null;
 };
 
 export type SalesReturnFilters = {
@@ -153,10 +162,41 @@ export type ReturnRefundRow = {
     paid_by?: { id: number; name: string } | null;
 };
 
+export type EditingReturn = {
+    id: number;
+    return_no: string;
+    reason?: string | null;
+    return_reason_id?: number | null;
+    refund_method?: string | null;
+    restocking_fee_rate?: string | number | null;
+    items: {
+        sale_item_id: number;
+        quantity: string | number;
+        reason?: string | null;
+        condition?: string | null;
+    }[];
+};
+
 export type SalesReturnPage = Paginated<SalesReturnListItem>;
 
 export type SalesReturnDetail = SalesReturnListItem & {
-    branch?: { id: number; name: string } | null;
+    company?: {
+        id: number;
+        name: string;
+        legal_name?: string | null;
+        vat_number?: string | null;
+        phone?: string | null;
+        phone_2?: string | null;
+        address?: unknown;
+        logo?: string | null;
+    } | null;
+    branch?: {
+        id: number;
+        name: string;
+        address?: unknown;
+        phone?: string | null;
+        tax_registration_number?: string | null;
+    } | null;
     customer_id: number | null;
     reason?: string | null;
     return_reason_id?: number | null;
@@ -207,7 +247,12 @@ export type QuotationListItem = {
     quote_no: string;
     quote_date: string;
     valid_until?: string | null;
-    customer?: { id: number; name: string } | null;
+    customer?: {
+        id: number;
+        name: string;
+        phone?: string | null;
+        address?: string | null;
+    } | null;
     branch?: { id: number; name: string } | null;
     warehouse?: { id: number; name: string } | null;
     creator?: { id: number; name: string } | null;

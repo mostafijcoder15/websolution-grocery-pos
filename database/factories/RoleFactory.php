@@ -3,7 +3,9 @@
 namespace Database\Factories;
 
 use App\Models\Company;
+use App\Models\Permission;
 use App\Models\Role;
+use App\Rbac\PermissionCatalog;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -11,6 +13,26 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class RoleFactory extends Factory
 {
+    public function configure(): static
+    {
+        return $this->afterCreating(function (Role $role): void {
+            if ($role->slug !== 'admin') {
+                return;
+            }
+
+            foreach (PermissionCatalog::groups() as $group) {
+                foreach ($group['permissions'] as $entry) {
+                    Permission::query()->updateOrCreate(
+                        ['slug' => $entry['slug']],
+                        ['name' => $entry['name'], 'group' => $group['group']],
+                    );
+                }
+            }
+
+            $role->permissions()->syncWithoutDetaching(Permission::query()->pluck('id'));
+        });
+    }
+
     /**
      * Define the model's default state.
      *

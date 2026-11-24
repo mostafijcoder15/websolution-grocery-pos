@@ -14,9 +14,9 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\PosService;
-use Illuminate\Support\Facades\DB;
 use App\Services\PurchaseService;
 use App\Services\SaleService;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Live dead stock report.
@@ -37,7 +37,7 @@ function dsReportUser(Company $company, string $roleSlug, ?Branch $branch = null
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     foreach (['pos.view', 'pos.view_sales', 'dead_stock.view', 'dead_stock.view_reports', 'dead_stock.export_reports'] as $slug) {
-        $role->permissions()->attach(
+        $role->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'dead_stock']),
         );
     }
@@ -426,7 +426,7 @@ test('the report requires its own permission', function () {
     $viewerRole = Role::factory()->create(['company_id' => $company->id, 'slug' => 'viewer']);
     $viewer->roles()->attach($viewerRole, ['company_id' => $company->id]);
     foreach (['pos.view', 'pos.view_sales', 'dead_stock.view'] as $slug) {
-        $viewerRole->permissions()->attach(
+        $viewerRole->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'dead_stock']),
         );
     }

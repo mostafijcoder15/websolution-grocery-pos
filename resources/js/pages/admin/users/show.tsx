@@ -230,7 +230,7 @@ export default function Show({
                     {permissions.canUpdate && !isDeleted && (
                         <Button
                             asChild
-                            className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             <Link href={`/admin/users/${user.id}/edit`}>
                                 <Pencil className="size-4" />
@@ -241,7 +241,7 @@ export default function Show({
                     {permissions.canRestore && isDeleted && (
                         <Button
                             onClick={() => setRestoreOpen(true)}
-                            className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             <RotateCcw className="size-4" />
                             Restore User
@@ -819,7 +819,7 @@ export default function Show({
                             disabled={confirmBusy}
                             className={cn(
                                 !user.is_active &&
-                                    'bg-[#1e3a5f] text-white hover:bg-[#17304f]',
+                                    'bg-[#1b5bb5] text-white hover:bg-[#164e96]',
                             )}
                         >
                             {confirmBusy
@@ -889,7 +889,7 @@ export default function Show({
                         <Button
                             onClick={submitRestore}
                             disabled={restoreBusy}
-                            className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             {restoreBusy ? 'Restoring...' : 'Restore User'}
                         </Button>

@@ -7,6 +7,7 @@ use App\Models\ExpenseCategory;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Hash;
 
 function userCompany(): Company
@@ -76,7 +77,7 @@ test('branch managers only see users from their own branch', function () {
 
     // Mirrors PermissionSeeder: managers hold the view grant; the route
     // middleware enforces it before the role-based policy runs.
-    $manager->roles()->first()->permissions()->attach(
+    $manager->roles()->first()->permissions()->syncWithoutDetaching(
         Permission::query()->firstOrCreate(['slug' => 'users.view'], ['name' => 'View Users', 'group' => 'users'])
     );
     $colleague = User::factory()->create(['company_id' => $company->id, 'branch_id' => $home->id, 'name' => 'Home Branch Colleague']);
@@ -235,6 +236,58 @@ test('authorized administrators can reset passwords and sessions are revoked', f
     ])->assertForbidden();
 });
 
+test('granular password-reset grantees can reset staff accounts but never administrators', function () {
+    (new PermissionSeeder)->run();
+    $company = userCompany();
+    $grant = Permission::query()->where('slug', 'users.reset_password')->firstOrFail();
+    $supportRole = companyRole($company, 'support', 'Support');
+    $supportRole->permissions()->sync([$grant->id]);
+    $support = userWithRole($company, 'support');
+    $cashier = userWithRole($company, 'cashier', ['email' => 'grantee-target@example.com']);
+    $admin = userWithRole($company, 'admin');
+
+    $this->actingAs($support)->post(route('admin.users.reset-password', $cashier), [
+        'password' => 'brand-new-secret',
+        'password_confirmation' => 'brand-new-secret',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(Hash::check('brand-new-secret', $cashier->refresh()->password))->toBeTrue();
+
+    $this->actingAs($support)->post(route('admin.users.reset-password', $admin), [
+        'password' => 'brand-new-secret',
+        'password_confirmation' => 'brand-new-secret',
+    ])->assertForbidden();
+});
+
+test('granular password-reset grantees cannot reset accounts in another company', function () {
+    (new PermissionSeeder)->run();
+    $company = userCompany();
+    $grant = Permission::query()->where('slug', 'users.reset_password')->firstOrFail();
+    $supportRole = companyRole($company, 'support', 'Support');
+    $supportRole->permissions()->sync([$grant->id]);
+    $support = userWithRole($company, 'support');
+    $otherCompany = userCompany();
+    $outsider = User::factory()->create(['company_id' => $otherCompany->id]);
+
+    $this->actingAs($support)->post(route('admin.users.reset-password', $outsider), [
+        'password' => 'brand-new-secret',
+        'password_confirmation' => 'brand-new-secret',
+    ])->assertForbidden();
+});
+
+test('users without the reset-password permission cannot reset passwords', function () {
+    $company = userCompany();
+    $actor = userWithRole($company, 'cashier', ['email' => 'reset-actor@example.com']);
+    $target = userWithRole($company, 'cashier', ['email' => 'reset-plain-target@example.com']);
+
+    $this->actingAs($actor)->post(route('admin.users.reset-password', $target), [
+        'password' => 'brand-new-secret',
+        'password_confirmation' => 'brand-new-secret',
+    ])->assertForbidden();
+
+    expect(Hash::check('brand-new-secret', $target->refresh()->password))->toBeFalse();
+});
+
 test('updating a user keeps the existing email valid and guards access assignment', function () {
     $company = userCompany();
     $branchA = Branch::factory()->create(['company_id' => $company->id]);
@@ -290,7 +343,7 @@ test('user details page renders profile, access and activity', function () {
         'slug' => 'sales.process',
         'group' => 'Sales',
     ]);
-    $role->permissions()->attach($permission);
+    $role->permissions()->syncWithoutDetaching($permission);
 
     $admin = userWithRole($company, 'admin', ['branch_id' => $branch->id]);
     $target = userWithRole($company, 'cashier', ['email' => 'detail@example.com', 'branch_id' => $branch->id]);

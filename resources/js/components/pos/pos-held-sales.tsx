@@ -22,12 +22,12 @@ export default function PosHeldSales({
         <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
             <DialogContent className="max-w-lg">
                 <DialogHeader>
-                    <DialogTitle>Held Sales ({sales.length})</DialogTitle>
+                    <DialogTitle>Hold Sales ({sales.length})</DialogTitle>
                 </DialogHeader>
                 <div className="max-h-[50vh] space-y-2 overflow-y-auto">
                     {loading && <p className="py-6 text-center text-sm text-slate-400">Loading…</p>}
                     {!loading && sales.length === 0 && (
-                        <p className="py-6 text-center text-sm text-slate-400">No held sales for this branch.</p>
+                        <p className="py-6 text-center text-sm text-slate-400">No hold sales for this branch.</p>
                     )}
                     {sales.map((s) => (
                         <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">

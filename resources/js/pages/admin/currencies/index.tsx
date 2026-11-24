@@ -181,7 +181,7 @@ export default function Index({
                 {canCreate && (
                     <Button
                         asChild
-                        className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                     >
                         <Link href="/admin/currencies/create">
                             <Plus className="size-4" />
@@ -308,7 +308,7 @@ export default function Index({
                                             <Button
                                                 size="sm"
                                                 asChild
-                                                className="mt-4 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                                className="mt-4 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                                             >
                                                 <Link href="/admin/currencies/create">
                                                     <Plus className="size-4" />
@@ -408,7 +408,7 @@ export default function Index({
                             className={
                                 confirm?.action === 'delete'
                                     ? undefined
-                                    : 'bg-[#1e3a5f] text-white hover:bg-[#17304f]'
+                                    : 'bg-[#1b5bb5] text-white hover:bg-[#164e96]'
                             }
                         >
                             {confirm?.action === 'base' && 'Set as Base Currency'}

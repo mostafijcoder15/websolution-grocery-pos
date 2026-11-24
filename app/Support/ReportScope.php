@@ -80,7 +80,9 @@ final class ReportScope
             return false;
         }
 
-        return ! $actor->isCompanyAdmin() && ! $actor->isPlatform();
+        // POS/report branch restrictions apply unless the IT firm granted
+        // the company-wide "Access All Branches" permission.
+        return ! $actor->hasPermission('company.access_all_branches');
     }
 
     private static function toBranchId(mixed $value): ?int

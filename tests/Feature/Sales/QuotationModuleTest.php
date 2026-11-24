@@ -33,7 +33,7 @@ function quoteStaff(Company $company, Branch $branch, array $slugs): User
         ['name' => $slug, 'group' => 'sales']
     )->id)->all();
 
-    $role->permissions()->attach($ids);
+    $role->permissions()->syncWithoutDetaching($ids);
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     return $user->refresh();

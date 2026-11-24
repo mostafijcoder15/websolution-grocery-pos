@@ -29,7 +29,7 @@ export default function AuthSimpleLayout({
                 >
                     <AppLogoIcon className="h-9 w-9 text-emerald-600" />
                     <span className="text-xl tracking-tight text-neutral-900">
-                        Smart POS
+                        WebBiz
                     </span>
                 </Link>
 
@@ -39,7 +39,7 @@ export default function AuthSimpleLayout({
 
                 <div className="z-10 space-y-2">
                     <h2 className="text-2xl font-semibold tracking-tight text-neutral-900">
-                        Smart POS
+                        WebBiz
                     </h2>
                     <p className="text-sm text-neutral-500">
                         Create by Websolution IT Ltd.
@@ -57,7 +57,7 @@ export default function AuthSimpleLayout({
                     >
                         <AppLogoIcon className="h-8 w-8 text-emerald-600" />
                         <span className="text-lg tracking-tight text-neutral-900">
-                            Smart POS
+                            WebBiz
                         </span>
                     </Link>
 

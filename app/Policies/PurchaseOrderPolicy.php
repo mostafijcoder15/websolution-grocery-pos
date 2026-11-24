@@ -9,7 +9,7 @@ class PurchaseOrderPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('purchase_orders.view');
+        return $user->isPlatform() || $user->hasPermission('purchase_orders.view');
     }
 
     public function view(User $user, PurchaseOrder $order): bool
@@ -19,7 +19,7 @@ class PurchaseOrderPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('purchase_orders.create');
+        return $user->isPlatform() || $user->hasPermission('purchase_orders.create');
     }
 
     public function update(User $user, PurchaseOrder $order): bool
@@ -42,7 +42,7 @@ class PurchaseOrderPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('purchase_orders.status');
+        return $user->hasPermission('purchase_orders.status');
     }
 
     private function canAccess(User $user, PurchaseOrder $order, string $permission): bool
@@ -55,6 +55,6 @@ class PurchaseOrderPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

@@ -9,7 +9,7 @@ class StockOutPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_out.view');
+        return $user->isPlatform() || $user->hasPermission('stock_out.view');
     }
 
     public function view(User $user, StockOut $stockOut): bool
@@ -19,7 +19,7 @@ class StockOutPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_out.create');
+        return $user->isPlatform() || $user->hasPermission('stock_out.create');
     }
 
     public function update(User $user, StockOut $stockOut): bool
@@ -52,6 +52,6 @@ class StockOutPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

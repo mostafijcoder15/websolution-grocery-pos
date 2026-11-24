@@ -9,7 +9,7 @@ class CustomerPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('customers.view');
+        return $user->isPlatform() || $user->hasPermission('customers.view');
     }
 
     public function view(User $user, Customer $customer): bool
@@ -19,7 +19,7 @@ class CustomerPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('customers.create');
+        return $user->isPlatform() || $user->hasPermission('customers.create');
     }
 
     public function update(User $user, Customer $customer): bool
@@ -42,7 +42,7 @@ class CustomerPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('customers.status') || $user->hasPermission('customers.update');
+        return $user->hasPermission('customers.status') || $user->hasPermission('customers.update');
     }
 
     /**
@@ -70,12 +70,12 @@ class CustomerPolicy
      */
     public function viewReports(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('customers.view_reports');
+        return $user->isPlatform() || $user->hasPermission('customers.view_reports');
     }
 
     public function export(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('customers.export');
+        return $user->isPlatform() || $user->hasPermission('customers.export');
     }
 
     private function canAccess(User $user, Customer $customer, string $permission): bool
@@ -88,6 +88,6 @@ class CustomerPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

@@ -9,7 +9,7 @@ class QuotationPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('pos.view_sales') || $user->hasPermission('sales.quotation');
     }
 
@@ -24,7 +24,7 @@ class QuotationPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('pos.create') || $user->hasPermission('sales.quotation');
     }
 
@@ -44,7 +44,7 @@ class QuotationPolicy
 
     public function discount(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('pos.discount');
+        return $user->isPlatform() || $user->hasPermission('pos.discount');
     }
 
     public function convert(User $user, Quotation $quotation): bool
@@ -53,7 +53,7 @@ class QuotationPolicy
             return false;
         }
 
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('sales.quotation_convert');
     }
 

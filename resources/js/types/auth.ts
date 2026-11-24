@@ -22,6 +22,8 @@ export type Company = {
     currency: string;
     timezone: string;
     date_format: string;
+    /** Path relative to the public storage disk (logos/...). */
+    logo?: string | null;
 };
 
 export type Auth = {

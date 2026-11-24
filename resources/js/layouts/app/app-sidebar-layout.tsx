@@ -9,17 +9,19 @@ export default function AppSidebarLayout({
     breadcrumbs = [],
 }: AppLayoutProps) {
     return (
-        <AppShell variant="sidebar">
-            <AppSidebar />
-            <AppContent
-                variant="sidebar"
-                className="min-w-0 overflow-x-clip bg-slate-100"
-            >
-                <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                <div className="flex-1 bg-slate-100">
-                    {children}
-                </div>
-            </AppContent>
+        <AppShell variant="sidebar" className="flex-col">
+            <AppSidebarHeader breadcrumbs={breadcrumbs} />
+            <div className="flex w-full flex-1">
+                <AppSidebar />
+                <AppContent
+                    variant="sidebar"
+                    className="min-w-0 overflow-x-clip bg-slate-100"
+                >
+                    <div className="flex-1 bg-slate-100">
+                        {children}
+                    </div>
+                </AppContent>
+            </div>
         </AppShell>
     );
 }

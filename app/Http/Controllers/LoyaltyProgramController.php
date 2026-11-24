@@ -51,8 +51,8 @@ class LoyaltyProgramController extends Controller
             'filters' => ['search' => $search, 'status' => $status],
             'members' => $this->members($request),
             'canCreate' => $user->can('create', LoyaltyProgram::class),
-            'canManage' => $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('loyalty.manage'),
-            'canAdjust' => $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('loyalty.adjust'),
+            'canManage' => $user->isPlatform() || $user->hasPermission('loyalty.manage'),
+            'canAdjust' => $user->isPlatform() || $user->hasPermission('loyalty.adjust'),
         ]);
     }
 
@@ -107,7 +107,7 @@ class LoyaltyProgramController extends Controller
             'transactions' => $transactions,
             'members' => $this->members($request, $loyaltyProgram),
             'canManage' => $request->user()->can('manage', $loyaltyProgram),
-            'canAdjust' => $request->user()->isPlatform() || $request->user()->isCompanyAdmin() || $request->user()->hasPermission('loyalty.adjust'),
+            'canAdjust' => $request->user()->isPlatform() || $request->user()->hasPermission('loyalty.adjust'),
         ]);
     }
 

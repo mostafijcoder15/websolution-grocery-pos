@@ -456,7 +456,7 @@ export function DiscountForm({
                 </Link>
                 <Button
                     type="submit"
-                    className="bg-[#1e3a5f] text-white hover:bg-[#17304f] disabled:opacity-70"
+                    className="bg-[#1b5bb5] text-white hover:bg-[#164e96] disabled:opacity-70"
                     disabled={submitting}
                 >
                     {submitting ? (

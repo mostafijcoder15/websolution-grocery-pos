@@ -13,7 +13,7 @@ class UserPolicy
      */
     public function viewAny(User $user): bool
     {
-        return $this->isPlatform($user) || $this->hasManagementRole($user);
+        return $this->isPlatform($user) || $user->hasPermission('users.view');
     }
 
     public function view(User $user, User $target): bool
@@ -30,7 +30,7 @@ class UserPolicy
             return false;
         }
 
-        if ($this->isCompanyAdmin($user)) {
+        if ($user->hasPermission('users.view')) {
             return true;
         }
 
@@ -39,7 +39,7 @@ class UserPolicy
 
     public function create(User $user): bool
     {
-        return $this->isPlatform($user) || $this->isCompanyAdmin($user);
+        return $this->isPlatform($user) || $user->hasPermission('users.create');
     }
 
     public function update(User $user, User $target): bool
@@ -52,7 +52,7 @@ class UserPolicy
             return false;
         }
 
-        if ($this->isCompanyAdmin($user)) {
+        if ($user->hasPermission('users.update')) {
             return true;
         }
 
@@ -74,7 +74,7 @@ class UserPolicy
             return true;
         }
 
-        return $this->isCompanyAdmin($user) && $this->isSameCompany($user, $target);
+        return $this->isSameCompany($user, $target) && $user->hasPermission('roles.assign_users');
     }
 
     public function toggleStatus(User $user, User $target): bool
@@ -82,13 +82,27 @@ class UserPolicy
         return $this->update($user, $target);
     }
 
+    /**
+     * Password resets set a brand-new credential without asking for the
+     * current one, so a non-admin grantee may never reset an active
+     * administrator's account. The gate and the middleware both honor the
+     * granular `users.reset_password` grant for staff accounts.
+     */
     public function resetPassword(User $user, User $target): bool
     {
-        if ($this->isPlatform($user)) {
+        if ($user->isPlatform()) {
             return true;
         }
 
-        return $this->isCompanyAdmin($user) && $this->isSameCompany($user, $target);
+        if (! $this->isSameCompany($user, $target)) {
+            return false;
+        }
+
+        if ($target->isCompanyAdmin() && ! $user->hasPermission('users.update')) {
+            return false;
+        }
+
+        return $user->hasPermission('users.reset_password');
     }
 
     public function delete(User $user, User $target): bool
@@ -101,7 +115,7 @@ class UserPolicy
             return true;
         }
 
-        return $this->isCompanyAdmin($user) && $this->isSameCompany($user, $target);
+        return $this->isPlatform($user) || ($this->isSameCompany($user, $target) && $user->hasPermission('users.delete'));
     }
 
     public function restore(User $user, User $target): bool
@@ -110,7 +124,7 @@ class UserPolicy
             return true;
         }
 
-        return $this->isCompanyAdmin($user) && $this->isSameCompany($user, $target);
+        return $this->isSameCompany($user, $target) && $user->hasPermission('users.delete');
     }
 
     public function isPlatform(User $user): bool
@@ -136,10 +150,5 @@ class UserPolicy
     private function isBranchManager(User $user): bool
     {
         return $user->roles()->where('slug', 'manager')->exists();
-    }
-
-    private function hasManagementRole(User $user): bool
-    {
-        return $user->roles()->whereIn('slug', ['admin', 'manager'])->exists();
     }
 }

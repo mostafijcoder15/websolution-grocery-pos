@@ -9,7 +9,7 @@ class SalePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('pos.view') || $user->hasPermission('pos.view_sales');
     }
 
@@ -19,34 +19,34 @@ class SalePolicy
             return false;
         }
 
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('pos.view') || $user->hasPermission('pos.view_sales');
     }
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('pos.create');
+        return $user->isPlatform() || $user->hasPermission('pos.create');
     }
 
     public function hold(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('pos.hold_sale') || $user->hasPermission('pos.create');
     }
 
     public function discount(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('pos.discount');
+        return $user->isPlatform() || $user->hasPermission('pos.discount');
     }
 
     public function changePrice(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('pos.change_price');
+        return $user->isPlatform() || $user->hasPermission('pos.change_price');
     }
 
     public function createDue(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('pos.create_due');
+        return $user->isPlatform() || $user->hasPermission('pos.create_due');
     }
 
     public function cancel(User $user, Sale $sale): bool
@@ -55,7 +55,7 @@ class SalePolicy
             return false;
         }
 
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('pos.cancel_sale') || $user->hasPermission('sales.cancel');
+        return $user->isPlatform() || $user->hasPermission('pos.cancel_sale') || $user->hasPermission('sales.cancel');
     }
 
     public function collectPayment(User $user, Sale $sale): bool
@@ -64,7 +64,7 @@ class SalePolicy
             return false;
         }
 
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('customers.pay') || $user->hasPermission('sales.payment');
     }
 
@@ -74,13 +74,13 @@ class SalePolicy
             return false;
         }
 
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('pos.refund') || $user->hasPermission('sales.return');
     }
 
     public function export(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin()
+        return $user->isPlatform()
             || $user->hasPermission('pos.view_sales') || $user->hasPermission('sales.export');
     }
 

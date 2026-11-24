@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Permission;
+use App\Models\Role;
+use App\Rbac\PermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -43,6 +46,39 @@ expect()->extend('toBeOne', function () {
 | global functions to help you to reduce the number of lines of code in your test files.
 |
 */
+
+/*
+| Permission helpers mirroring the production seeder: the system 'admin'
+| role holds the full catalog, so test helpers granting everything keep
+| admin behavior identical to production.
+*/
+
+/**
+ * Sync the permission catalog into the test database (idempotent).
+ * Always re-syncs: RefreshDatabase rolls the permissions table back
+ * per test, so caching in memory breaks every test after the first.
+ */
+function seedPermissionCatalog(): void
+{
+    foreach (PermissionCatalog::groups() as $group) {
+        foreach ($group['permissions'] as $entry) {
+            Permission::query()->updateOrCreate(
+                ['slug' => $entry['slug']],
+                ['name' => $entry['name'], 'group' => $group['group']],
+            );
+        }
+    }
+}
+
+/** Grant every catalog permission to the given role (production 'admin' behavior). */
+function grantAllPermissions(Role $role): Role
+{
+    seedPermissionCatalog();
+
+    $role->permissions()->syncWithoutDetaching(Permission::query()->pluck('id'));
+
+    return $role;
+}
 
 function something()
 {

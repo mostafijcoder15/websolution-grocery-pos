@@ -9,7 +9,7 @@ class StockTakePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_takes.view');
+        return $user->isPlatform() || $user->hasPermission('stock_takes.view');
     }
 
     public function view(User $user, StockTake $take): bool
@@ -19,7 +19,7 @@ class StockTakePolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_takes.create');
+        return $user->isPlatform() || $user->hasPermission('stock_takes.create');
     }
 
     public function count(User $user, StockTake $take): bool
@@ -52,6 +52,6 @@ class StockTakePolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

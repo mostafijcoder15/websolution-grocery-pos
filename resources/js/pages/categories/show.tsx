@@ -202,7 +202,7 @@ export default function Show({
                     {canUpdate && (
                         <Button
                             size="sm"
-                            className="h-9 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             asChild
                         >
                             <Link href={`/categories/${category.id}/edit`}>
@@ -557,7 +557,7 @@ export default function Show({
                             type="button"
                             disabled={busy}
                             onClick={toggleStatus}
-                            className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             {busy
                                 ? 'Please wait...'

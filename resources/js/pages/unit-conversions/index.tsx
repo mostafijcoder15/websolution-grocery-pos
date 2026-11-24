@@ -187,7 +187,7 @@ export default function Index({
                 {canCreate && (
                     <Button
                         asChild
-                        className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                     >
                         <Link href="/unit-conversions/create">
                             <Plus className="size-4" />
@@ -328,7 +328,7 @@ export default function Index({
                                                 <Button
                                                     size="sm"
                                                     asChild
-                                                    className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                                    className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                                                 >
                                                     <Link href="/unit-conversions/create">
                                                         <Plus className="size-4" />
@@ -589,7 +589,7 @@ function Page({
             aria-current={active ? 'page' : undefined}
             className={cn(
                 'size-8',
-                active && 'bg-[#1e3a5f] text-white hover:bg-[#17304f]',
+                active && 'bg-[#1b5bb5] text-white hover:bg-[#164e96]',
             )}
             disabled={disabled || active}
             asChild={!disabled && !active}

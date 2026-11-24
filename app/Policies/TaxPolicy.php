@@ -44,7 +44,7 @@ class TaxPolicy
 
     private function canGenerally(User $user, string $permission): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->isPlatform() || $user->hasPermission($permission);
     }
 
     private function canAccess(User $user, Tax $tax, string $permission): bool
@@ -55,6 +55,6 @@ class TaxPolicy
 
         return $user->company_id !== null
             && $user->company_id === $tax->company_id
-            && ($user->isCompanyAdmin() || $user->hasPermission($permission));
+            && ($user->hasPermission($permission));
     }
 }

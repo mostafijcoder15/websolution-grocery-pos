@@ -34,7 +34,7 @@ function suppliersReportUser(Company $company, string $roleSlug, ?Branch $branch
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     foreach (['purchases.view', 'purchases.view_reports', 'purchases.export', 'suppliers.view', 'suppliers.view_reports', 'suppliers.export'] as $slug) {
-        $role->permissions()->attach(
+        $role->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'suppliers']),
         );
     }
@@ -274,7 +274,7 @@ test('the report requires its own permission and honours the export permission',
     $viewerRole = Role::factory()->create(['company_id' => $company->id, 'slug' => 'viewer']);
     $viewer->roles()->attach($viewerRole, ['company_id' => $company->id]);
     foreach (['purchases.view', 'suppliers.view'] as $slug) {
-        $viewerRole->permissions()->attach(
+        $viewerRole->permissions()->syncWithoutDetaching(
             Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'suppliers']),
         );
     }

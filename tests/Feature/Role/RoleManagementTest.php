@@ -63,7 +63,7 @@ test('roles index renders search, filters and counts', function () {
     $company = roleCompany();
     $admin = roleAdmin($company);
     $role = roleWithSlug($company, 'inventory_manager', ['name' => 'Inventory Manager']);
-    $role->permissions()->attach(Permission::query()->where('slug', 'dashboard.view')->firstOrFail());
+    $role->permissions()->syncWithoutDetaching(Permission::query()->where('slug', 'dashboard.view')->firstOrFail());
 
     // NOTE: inertia-laravel v2 renders root views through a shared
     // SsrState, so only the first rendered Inertia page per test carries
@@ -197,7 +197,7 @@ test('roles with assigned users cannot be deleted', function () {
 
     // Without users, deletion succeeds and pivots are cleaned up.
     $plain = roleWithSlug($company, 'temp');
-    $plain->permissions()->attach(Permission::query()->where('slug', 'dashboard.view')->firstOrFail());
+    $plain->permissions()->syncWithoutDetaching(Permission::query()->where('slug', 'dashboard.view')->firstOrFail());
 
     $this->actingAs($admin)->delete(route('admin.roles.destroy', $plain))->assertRedirect();
 
@@ -210,7 +210,7 @@ test('duplicating a role copies permissions but never system status', function (
     $company = roleCompany();
     $admin = roleAdmin($company);
     $systemRole = roleWithSlug($company, 'manager', ['name' => 'Manager', 'is_system' => true, 'description' => 'Manages things.']);
-    $systemRole->permissions()->attach(
+    $systemRole->permissions()->syncWithoutDetaching(
         Permission::query()->whereIn('slug', ['dashboard.view', 'branches.view'])->pluck('id')->all()
     );
 

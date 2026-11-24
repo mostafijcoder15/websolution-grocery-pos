@@ -1,151 +1,115 @@
 import { Link } from '@inertiajs/react';
 import { ArrowLeft, Printer } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import {
+    buildReturnReceiptHtml,
+    type ReturnReceiptWidth,
+} from '@/components/sales-returns/return-receipt-doc';
 import { Button } from '@/components/ui/button';
 import type { BreadcrumbItem } from '@/types/navigation';
 import type { SalesReturnDetail } from '@/types/sales';
-
-function money(value: string | number | null | undefined): string {
-    return Number(value ?? 0).toLocaleString('en-US', {
-        maximumFractionDigits: 2,
-    });
-}
 
 export default function Receipt({
     return: salesReturn,
 }: {
     return: SalesReturnDetail;
 }) {
-    const items = salesReturn.items ?? [];
+    const [width, setWidth] = useState<ReturnReceiptWidth>(() =>
+        typeof window !== 'undefined' &&
+        window.localStorage.getItem('pos-receipt-width') === '58mm'
+            ? '58mm'
+            : '80mm',
+    );
+    const frameRef = useRef<HTMLIFrameElement>(null);
+    const autoPrint = useRef(
+        typeof window !== 'undefined' &&
+            new URLSearchParams(window.location.search).get('print') === '1',
+    );
+
+    const html = useMemo(
+        () => buildReturnReceiptHtml(salesReturn, width),
+        [salesReturn, width],
+    );
+
+    useEffect(() => {
+        window.localStorage.setItem('pos-receipt-width', width);
+    }, [width]);
+
+    const printSlip = (): void => {
+        const frame = frameRef.current;
+
+        if (!frame?.contentWindow) {
+            toast.error('Receipt preview is still loading.');
+            return;
+        }
+
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+    };
+
+    const handleFrameLoad = (): void => {
+        if (!autoPrint.current) {
+            return;
+        }
+
+        autoPrint.current = false;
+        window.setTimeout(() => {
+            frameRef.current?.contentWindow?.focus();
+            frameRef.current?.contentWindow?.print();
+        }, 150);
+    };
 
     return (
-        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 p-4 sm:p-6">
-            <div className="flex items-center gap-2 print:hidden">
+        <main className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center gap-4 p-4 sm:p-6">
+            <div className="flex w-full flex-wrap items-center gap-2">
                 <Button variant="outline" size="sm" className="h-9" asChild>
                     <Link href={`/sales-returns/${salesReturn.id}`}>
                         <ArrowLeft className="size-4" />
                         Back
                     </Link>
                 </Button>
-                <Button
-                    size="sm"
-                    className="h-9"
-                    onClick={() => window.print()}
-                >
+                <span className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
+                <span className="flex gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+                    {(['80mm', '58mm'] as const).map((option) => (
+                        <button
+                            key={option}
+                            type="button"
+                            onClick={() => setWidth(option)}
+                            className={`h-8 rounded-md px-3 text-xs font-bold transition-colors ${
+                                width === option
+                                    ? 'bg-[#1e3a5f] text-white shadow-sm'
+                                    : 'text-slate-600 hover:bg-slate-200'
+                            }`}
+                        >
+                            {option}
+                        </button>
+                    ))}
+                </span>
+                <span className="grow" />
+                <Button size="sm" className="h-9" onClick={printSlip}>
                     <Printer className="size-4" />
-                    Print Return Receipt
+                    Print Slip ({width})
                 </Button>
             </div>
 
-            <article className="rounded-xl border border-slate-200 bg-white p-6 font-mono text-sm shadow-sm print:border-0 print:shadow-none">
-                <div className="text-center">
-                    <h1 className="text-base font-bold">
-                        {
-                            (
-                                salesReturn as {
-                                    company?: { name?: string };
-                                }
-                            ).company?.name
-                        }
-                    </h1>
-                    <p className="mt-0.5">
-                        {
-                            (
-                                salesReturn as {
-                                    branch?: { name?: string };
-                                }
-                            ).branch?.name
-                        }
-                    </p>
-                    <p className="mt-2 text-xs tracking-widest uppercase">
-                        Sales Return Receipt
-                    </p>
-                </div>
+            <p className="w-full text-center text-xs text-slate-400">
+                Choose “Save as PDF” as the destination in the print dialog to
+                get a PDF file.
+            </p>
 
-                <hr className="my-3 border-dashed border-slate-300" />
-
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                    <dt className="text-slate-500">Return No</dt>
-                    <dd className="text-right font-bold">
-                        {salesReturn.return_no}
-                    </dd>
-                    <dt className="text-slate-500">Invoice</dt>
-                    <dd className="text-right">{salesReturn.sale?.sale_no}</dd>
-                    <dt className="text-slate-500">Date</dt>
-                    <dd className="text-right">
-                        {String(salesReturn.return_date).slice(0, 10)}
-                    </dd>
-                    <dt className="text-slate-500">Customer</dt>
-                    <dd className="text-right">
-                        {salesReturn.customer?.name ?? 'Walk-in'}
-                    </dd>
-                    <dt className="text-slate-500">Cashier</dt>
-                    <dd className="text-right">{salesReturn.creator?.name}</dd>
-                </dl>
-
-                <hr className="my-3 border-dashed border-slate-300" />
-
-                <table className="w-full text-xs">
-                    <thead>
-                        <tr className="text-left text-slate-500">
-                            <th className="pb-1 font-medium">Item</th>
-                            <th className="pb-1 text-right font-medium">Qty</th>
-                            <th className="pb-1 text-right font-medium">
-                                Price
-                            </th>
-                            <th className="pb-1 text-right font-medium">
-                                Total
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {items.map((item) => (
-                            <tr key={item.id}>
-                                <td className="py-0.5 pr-2">
-                                    {item.product?.name ??
-                                        `#${item.product_id}`}
-                                    {item.condition &&
-                                        item.condition !== 'resalable' && (
-                                            <span className="block text-slate-400">
-                                                [{item.condition}]
-                                            </span>
-                                        )}
-                                </td>
-                                <td className="py-0.5 text-right">
-                                    {money(item.quantity)}
-                                </td>
-                                <td className="py-0.5 text-right">
-                                    {money(item.unit_price)}
-                                </td>
-                                <td className="py-0.5 text-right">
-                                    {money(item.line_total)}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-
-                <hr className="my-3 border-dashed border-slate-300" />
-
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                    <dt className="text-slate-500">Return Amount</dt>
-                    <dd className="text-right font-bold">
-                        {money(salesReturn.total)}
-                    </dd>
-                    <dt className="text-slate-500">Due Reduced</dt>
-                    <dd className="text-right">
-                        {money(salesReturn.due_reduction)}
-                    </dd>
-                    <dt className="text-slate-500">Refunded</dt>
-                    <dd className="text-right">
-                        {money(salesReturn.refunded_amount)} (
-                        {salesReturn.refund_method})
-                    </dd>
-                </dl>
-
-                <p className="mt-4 text-center text-xs text-slate-400">
-                    Thank you for shopping with us
-                </p>
-            </article>
+            <iframe
+                key={width}
+                ref={frameRef}
+                title={`Return slip ${salesReturn.return_no}`}
+                srcDoc={html}
+                onLoad={handleFrameLoad}
+                style={{
+                    width: width === '80mm' ? '80mm' : '58mm',
+                    height: '76vh',
+                }}
+                className="rounded-lg border border-slate-200 bg-white shadow-sm"
+            />
         </main>
     );
 }

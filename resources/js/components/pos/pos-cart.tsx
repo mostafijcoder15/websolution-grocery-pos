@@ -1,7 +1,6 @@
 import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
-import { ListBody, ListCell, ListHead, ListHeadCell, ListRow } from '@/components/ui/list-card';
 import type { PosBatchOption, PosCartItem } from '@/types/pos';
 import { money } from '@/types/pos';
 
@@ -93,7 +92,7 @@ export default function PosCart({
     if (items.length === 0) {
         return (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 py-14 text-center">
-                <span className="flex size-16 items-center justify-center rounded-2xl bg-[#2f4f7a]/10 text-[#2f4f7a]">
+                <span className="flex size-16 items-center justify-center rounded-2xl bg-[#1b5bb5]/10 text-[#1b5bb5]">
                     <ShoppingCart className="size-8" />
                 </span>
                 <span>
@@ -114,27 +113,29 @@ export default function PosCart({
     }
 
     return (
-        <div className="min-h-0 flex-1 overflow-auto tabular-nums">
+        <div className="min-h-0 flex-1 overflow-auto bg-slate-50/60 tabular-nums">
             <table className="w-full min-w-[760px] border-collapse bg-white text-sm">
-                <ListHead className="sticky top-0 z-10">
-                    <ListHeadCell className="px-3">Product</ListHeadCell>
-                    <ListHeadCell className="px-2">Batch</ListHeadCell>
-                    <ListHeadCell className="px-2 text-center">Qty</ListHeadCell>
-                    <ListHeadCell className="px-2 text-right">MRP</ListHeadCell>
-                    <ListHeadCell className="px-2 text-right">Price</ListHeadCell>
-                    <ListHeadCell className="px-2 text-right">Disc</ListHeadCell>
-                    <ListHeadCell className="px-2 text-right">Total</ListHeadCell>
-                    <ListHeadCell className="w-10 px-2"><span className="sr-only">Remove</span></ListHeadCell>
-                </ListHead>
-                <ListBody>
-                    {items.map((item) => (
-                            <ListRow
+                <thead className="sticky top-0 z-10">
+                    <tr className="bg-[#1b5bb5] text-[10.5px] font-black tracking-[0.16em] text-white/90 uppercase shadow-[inset_0_-2px_0_#164e96,inset_0_1px_0_rgba(255,255,255,0.15)]">
+                        <th className="px-3 py-2.5 text-left">Product</th>
+                        <th className="border-l border-white/10 px-2 py-2.5 text-left">Batch</th>
+                        <th className="border-l border-white/10 px-2 py-2.5 text-center">Qty</th>
+                        <th className="border-l border-white/10 px-2 py-2.5 text-right">MRP</th>
+                        <th className="border-l border-white/10 px-2 py-2.5 text-right">Price</th>
+                        <th className="border-l border-white/10 px-2 py-2.5 text-right">Disc</th>
+                        <th className="border-l border-white/10 px-2 py-2.5 text-right">Total</th>
+                        <th className="w-10 border-l border-white/10 px-2 py-2.5"><span className="sr-only">Remove</span></th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/70">
+                    {items.map((item, index) => (
+                            <tr
                                 key={item.key}
-                                className={focusedKey === item.key ? 'bg-primary/5 [&>td:first-child]:shadow-[inset_3px_0_0_0_var(--primary)]' : ''}
+                                className={`transition-colors ${focusedKey === item.key ? 'bg-primary/[0.07] [&>td:first-child]:shadow-[inset_3px_0_0_0_var(--primary)]' : index % 2 === 1 ? 'bg-slate-50/70 hover:bg-sky-50/60' : 'bg-white hover:bg-sky-50/60'}`}
                             >
-                                <ListCell primary className="max-w-52 px-3 py-2">
+                                <td className="max-w-52 px-3 py-2 align-middle whitespace-nowrap">
                                     <span onClick={() => onFocusRow(item.key)} className="flex cursor-pointer items-center gap-2.5">
-                                        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[#2f4f7a]/10 text-base font-black text-[#2f4f7a]">
+                                        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200/80 bg-[#1b5bb5]/[0.07] text-base font-black text-[#1b5bb5]">
                                             {item.image ? (
                                                 <img src={item.image} alt="" className="size-10 object-cover" />
                                             ) : (
@@ -142,21 +143,21 @@ export default function PosCart({
                                             )}
                                         </span>
                                         <span className="min-w-0">
-                                            <p className="truncate" title={item.product_name}>{item.product_name}</p>
+                                            <p className="truncate font-semibold text-slate-900" title={item.product_name}>{item.product_name}</p>
                                             <span className={`mt-0.5 inline-block rounded-full px-1.5 py-px font-mono text-[10px] font-bold ${(Number(item.available) || 0) <= 0 || item.available === '?' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}`}>
                                                 Stock: {item.available}
                                             </span>
                                         </span>
                                     </span>
-                                </ListCell>
-                                <ListCell className="px-2 py-2">
+                                </td>
+                                <td className="border-l border-slate-100 px-2 py-2 align-middle whitespace-nowrap">
                                     <BatchCell item={item} onBatch={(id, no) => onBatch(item.key, id, no)} loadBatches={loadBatches} />
-                                </ListCell>
-                                <ListCell className="px-2 py-2">
+                                </td>
+                                <td className="border-l border-slate-100 px-2 py-2 align-middle whitespace-nowrap">
                                     <span className="flex items-center justify-center gap-1">
                                         <button
                                             type="button"
-                                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 active:bg-slate-100"
+                                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300/80 bg-white text-slate-500 shadow-[0_1px_0_rgba(15,23,42,0.12)] transition-all hover:border-[#1b5bb5] hover:text-[#1b5bb5] active:translate-y-px"
                                             onClick={() => onQty(item.key, String(Math.max(0, (Number(item.quantity) || 0) - 1)))}
                                             aria-label="Decrease quantity"
                                         >
@@ -166,44 +167,44 @@ export default function PosCart({
                                             value={item.quantity}
                                             onChange={(e) => onQty(item.key, e.target.value)}
                                             onFocus={() => onFocusRow(item.key)}
-                                            className="h-8 w-14 px-1 text-center font-mono text-sm font-bold"
+                                            className="h-8 w-14 border-slate-300/80 bg-white px-1 text-center font-mono text-sm font-bold text-slate-900 shadow-inner"
                                             inputMode="decimal"
                                             aria-label="Quantity"
                                         />
                                         <button
                                             type="button"
-                                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50 active:bg-slate-100"
+                                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300/80 bg-white text-slate-500 shadow-[0_1px_0_rgba(15,23,42,0.12)] transition-all hover:border-[#1b5bb5] hover:text-[#1b5bb5] active:translate-y-px"
                                             onClick={() => onQty(item.key, String((Number(item.quantity) || 0) + 1))}
                                             aria-label="Increase quantity"
                                         >
                                             <Plus className="size-3.5" />
                                         </button>
                                     </span>
-                                </ListCell>
-                                <ListCell className="px-2 py-2 text-right font-mono">
-                                    <span className={Number(item.unit_price) < Number(item.retail_price) ? 'text-slate-400 line-through' : ''}>
+                                </td>
+                                <td className="border-l border-slate-100 px-2 py-2 text-right align-middle font-mono whitespace-nowrap">
+                                    <span className={Number(item.unit_price) < Number(item.retail_price) ? 'text-slate-400 line-through' : 'text-slate-500'}>
                                         ৳{money(item.retail_price)}
                                     </span>
-                                </ListCell>
-                                <ListCell className="px-2 py-2">
+                                </td>
+                                <td className="border-l border-slate-100 px-2 py-2 align-middle whitespace-nowrap">
                                     <Input
                                         value={item.unit_price}
                                         onChange={(e) => onPrice(item.key, e.target.value)}
                                         onFocus={() => onFocusRow(item.key)}
                                         disabled={!canChangePrice}
-                                        className="h-8 w-20 px-1 text-right font-mono text-sm"
+                                        className="h-8 w-20 border-slate-300/80 bg-white px-1 text-right font-mono text-sm font-semibold text-slate-900 shadow-inner"
                                         inputMode="decimal"
                                         aria-label="Price"
                                         title={canChangePrice ? 'Selling price' : 'Price change not permitted'}
                                     />
-                                </ListCell>
-                                <ListCell className="px-2 py-2 text-right">
+                                </td>
+                                <td className="border-l border-slate-100 px-2 py-2 text-right align-middle whitespace-nowrap">
                                     {canDiscount ? (
                                         <span className="flex items-center justify-end gap-1">
                                             <select
                                                 value={item.discount_type ?? 'fixed'}
                                                 onChange={(e) => onDiscount(item.key, e.target.value as 'percent' | 'fixed', item.discount_value)}
-                                                className="h-8 rounded-md border border-slate-200 bg-white px-1 text-xs"
+                                                className="h-8 rounded-md border border-slate-300/80 bg-white px-1 text-xs font-semibold text-slate-600 shadow-inner"
                                                 aria-label="Discount type"
                                             >
                                                 <option value="fixed">৳</option>
@@ -213,7 +214,7 @@ export default function PosCart({
                                                 value={item.discount_type ? item.discount_value : '0'}
                                                 onChange={(e) => onDiscount(item.key, item.discount_type ?? 'fixed', e.target.value)}
                                                 onFocus={() => onFocusRow(item.key)}
-                                                className="h-8 w-16 px-1 text-right font-mono text-sm"
+                                                className="h-8 w-16 border-slate-300/80 bg-white px-1 text-right font-mono text-sm shadow-inner"
                                                 inputMode="decimal"
                                                 aria-label="Discount"
                                             />
@@ -221,21 +222,21 @@ export default function PosCart({
                                     ) : (
                                         <span className="font-mono text-sm text-slate-400">0</span>
                                     )}
-                                </ListCell>
-                                <ListCell primary className="px-2 py-2 text-right font-mono font-black text-primary">৳{money(lineGross(item))}</ListCell>
-                                <ListCell className="px-2 py-2 text-right">
+                                </td>
+                                <td className="border-l border-slate-100 px-2 py-2 text-right align-middle font-mono font-black whitespace-nowrap text-[#164e96]">৳{money(lineGross(item))}</td>
+                                <td className="border-l border-slate-100 px-2 py-2 text-right align-middle whitespace-nowrap">
                                     <button
                                         type="button"
                                         onClick={() => onRemove(item.key)}
-                                        className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                        className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
                                         aria-label={`Remove ${item.product_name}`}
                                     >
                                         <Trash2 className="size-4" />
                                     </button>
-                                </ListCell>
-                            </ListRow>
+                                </td>
+                            </tr>
                         ))}
-                </ListBody>
+                </tbody>
             </table>
         </div>
     );

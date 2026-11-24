@@ -19,11 +19,13 @@ export default function PosCustomerSelector({
     customer,
     branchId,
     warehouseId,
+    companyId,
     onSelect,
 }: {
     customer: PosCustomer | null;
     branchId: number;
     warehouseId: number;
+    companyId?: number | null;
     onSelect: (c: PosCustomer | null) => void;
 }) {
     const [open, setOpen] = useState(false);
@@ -42,7 +44,7 @@ export default function PosCustomerSelector({
         const t = window.setTimeout(async () => {
             setLoading(true);
             try {
-                const json = await fetchJson(`/pos/customers/search?q=${encodeURIComponent(q)}&branch_id=${branchId}&warehouse_id=${warehouseId}`);
+                const json = await fetchJson(`/pos/customers/search?q=${encodeURIComponent(q)}&branch_id=${branchId}&warehouse_id=${warehouseId}${companyId ? `&company_id=${companyId}` : ''}`);
                 const list = (json.data ?? []) as PosCustomer[];
                 setResults(list);
                 setActiveIdx(list.length > 0 ? 0 : -1);
@@ -54,7 +56,7 @@ export default function PosCustomerSelector({
             }
         }, 250);
         return () => window.clearTimeout(t);
-    }, [q, open, creating, branchId, warehouseId]);
+    }, [q, open, creating, branchId, warehouseId, companyId]);
 
     const choose = (c: PosCustomer | null) => {
         onSelect(c);
@@ -73,7 +75,7 @@ export default function PosCustomerSelector({
             const json = await fetchJson('/pos/customers', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: name.trim(), phone: phone.trim() || null, branch_id: branchId, warehouse_id: warehouseId }),
+                body: JSON.stringify({ name: name.trim(), phone: phone.trim() || null, branch_id: branchId, warehouse_id: warehouseId, company_id: companyId ?? undefined }),
             });
             onSelect(json.data as PosCustomer);
             setOpen(false);

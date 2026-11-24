@@ -9,7 +9,7 @@ class StockTransferPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_transfers.view');
+        return $user->isPlatform() || $user->hasPermission('stock_transfers.view');
     }
 
     public function view(User $user, StockTransfer $transfer): bool
@@ -19,7 +19,7 @@ class StockTransferPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('stock_transfers.create');
+        return $user->isPlatform() || $user->hasPermission('stock_transfers.create');
     }
 
     public function update(User $user, StockTransfer $transfer): bool
@@ -57,6 +57,6 @@ class StockTransferPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

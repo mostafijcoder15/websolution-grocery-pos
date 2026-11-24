@@ -15,6 +15,7 @@ import {
     Star,
     Trash2,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,17 +27,19 @@ import type { BreadcrumbItem } from '@/types/navigation';
 
 export default function Show({ company }: { company: Company }) {
     const address = company.address;
-    const logoUrl = company.logo ? `/storage/${company.logo}` : null;
 
     return (
         <main className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
             <header className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-4">
-                    <CompanyLogo company={company} large logoUrl={logoUrl} />
+                <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+                    <CompanyHeaderMark name={company.name} logo={company.logo} />
                     <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                            <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">{company.name}</h1>
+                            {!company.logo && (
+                                <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">{company.name}</h1>
+                            )}
                             <StatusBadge active={company.is_active} />
+                            {company.logo && <h1 className="sr-only">{company.name}</h1>}
                         </div>
                         <p className="mt-1 truncate text-sm text-slate-500">{company.legal_name || `/${company.slug}`}</p>
                         <p className="mt-1 text-xs text-slate-400">Company ID #{company.id} · /{company.slug}</p>
@@ -115,6 +118,37 @@ export default function Show({ company }: { company: Company }) {
     );
 }
 
+function CompanyHeaderMark({ name, logo }: { name: string; logo?: string | null }) {
+    const [failed, setFailed] = useState(false);
+
+    if (logo && !failed) {
+        return (
+            <div className="flex h-20 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-xs sm:w-56">
+                <img
+                    src={`/media/${logo}`}
+                    alt={`${name} logo`}
+                    onError={() => setFailed(true)}
+                    className="max-h-full w-full object-contain"
+                />
+            </div>
+        );
+    }
+
+    const initials = name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word[0])
+        .join('')
+        .toUpperCase();
+
+    return (
+        <div aria-hidden="true" className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1e3a5f] to-[#1b5bb5] text-2xl font-bold text-white shadow-sm ring-1 ring-[#16294a]/30">
+            {initials}
+        </div>
+    );
+}
+
 function Metric({ icon: Icon, label, value, detail }: { icon: typeof Globe2; label: string; value: string; detail: string }) {
     return <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-xs"><div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1e3a5f]/10 text-[#1e3a5f]"><Icon className="size-4" /></div><div className="min-w-0"><p className="text-xs font-semibold tracking-wide text-slate-400 uppercase">{label}</p><p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{value}</p><p className="truncate text-xs text-slate-400">{detail}</p></div></div>;
 }
@@ -127,17 +161,12 @@ function Info({ icon: Icon, label, value, link, mono, external }: { icon?: typeo
 function DomainCard({ company }: { company: Company }) {
     return <Card id="domains">
         <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-slate-100 pb-5"><div><CardTitle className="flex items-center gap-2"><Globe2 className="size-4 text-[#1e3a5f]" />Domains</CardTitle><CardDescription>Web addresses connected to this company.</CardDescription></div><Button variant="outline" size="sm" asChild><a href="#add-domain"><Plus className="size-4" />Add domain</a></Button></CardHeader>
-        <CardContent className="pt-2"><div className="divide-y divide-slate-100">{(company.domains ?? []).length === 0 ? <EmptyState icon={Globe2} title="No domains connected" description="Add a website or subdomain to give this company a dedicated online address." action={<a href="#add-domain" className="inline-flex items-center gap-2 text-sm font-semibold text-[#1e3a5f] hover:underline"><Plus className="size-4" />Connect a domain</a>} /> : (company.domains ?? []).map((domain) => <DomainRow key={domain.id} company={company} domain={domain} />)}</div><div className="mt-5 rounded-xl border border-[#d9e3ee] bg-[#f6f9fc] p-4"><div className="mb-4 flex items-start gap-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1e3a5f]/10 text-[#1e3a5f]"><Globe2 className="size-4" /></div><div><h3 className="text-sm font-semibold text-slate-800">Connect a domain</h3><p className="mt-0.5 text-xs leading-5 text-slate-500">Add a website or subdomain used to access this company.</p></div></div><Form id="add-domain" action={`/admin/company/${company.id}/domains`} method="post" options={{ preserveScroll: true }} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><div className="grid gap-2"><Label htmlFor="domain">Domain address</Label><Input id="domain" name="domain" placeholder="pos.example.com" className="border-slate-200 bg-white" /><p className="text-xs text-slate-400">Examples: company.com, www.company.com, pos.company.com</p></div><div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end"><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="is_primary" value="1" className="size-4 rounded border-slate-300 text-[#1e3a5f] focus:ring-[#1e3a5f]" />Set as primary</label><Button type="submit" className="bg-[#1e3a5f] text-white hover:bg-[#17304f]"><Plus className="size-4" />Add domain</Button></div></Form></div></CardContent>
+        <CardContent className="pt-2"><div className="divide-y divide-slate-100">{(company.domains ?? []).length === 0 ? <EmptyState icon={Globe2} title="No domains connected" description="Add a website or subdomain to give this company a dedicated online address." action={<a href="#add-domain" className="inline-flex items-center gap-2 text-sm font-semibold text-[#1e3a5f] hover:underline"><Plus className="size-4" />Connect a domain</a>} /> : (company.domains ?? []).map((domain) => <DomainRow key={domain.id} company={company} domain={domain} />)}</div><div className="mt-5 rounded-xl border border-[#d9e3ee] bg-[#f6f9fc] p-4"><div className="mb-4 flex items-start gap-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1e3a5f]/10 text-[#1e3a5f]"><Globe2 className="size-4" /></div><div><h3 className="text-sm font-semibold text-slate-800">Connect a domain</h3><p className="mt-0.5 text-xs leading-5 text-slate-500">Add a website or subdomain used to access this company.</p></div></div><Form id="add-domain" action={`/admin/company/${company.id}/domains`} method="post" options={{ preserveScroll: true }} className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><div className="grid gap-2"><Label htmlFor="domain">Domain address</Label><Input id="domain" name="domain" placeholder="pos.example.com" className="border-slate-200 bg-white" /><p className="text-xs text-slate-400">Examples: company.com, www.company.com, pos.company.com</p></div><div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end"><label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="is_primary" value="1" className="size-4 rounded border-slate-300 text-[#1e3a5f] focus:ring-[#1e3a5f]" />Set as primary</label><Button type="submit" className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"><Plus className="size-4" />Add domain</Button></div></Form></div></CardContent>
     </Card>;
 }
 
 function DomainRow({ company, domain }: { company: Company; domain: CompanyDomain }) {
     return <div className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="flex min-w-0 items-center gap-3"><div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500"><Globe2 className="size-4" /></div><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-800">{domain.domain}</p><div className="mt-1 flex flex-wrap items-center gap-2"><Badge variant={domain.is_active ? 'default' : 'secondary'}>{domain.is_active ? 'Active' : 'Inactive'}</Badge>{domain.is_primary && <Badge variant="outline"><Star className="size-3" />Primary</Badge>}</div></div></div><div className="flex items-center gap-1">{!domain.is_primary && <Form action={`/admin/company/${company.id}/domains/${domain.id}/primary`} method="post"><Button variant="ghost" size="sm">Make primary</Button></Form>}<Form action={`/admin/company/${company.id}/domains/${domain.id}`} method="delete"><Button variant="ghost" size="icon" aria-label={`Remove ${domain.domain}`}><Trash2 className="size-4 text-red-500" /></Button></Form></div></div>;
-}
-
-function CompanyLogo({ company, large, logoUrl }: { company: Company; large?: boolean; logoUrl: string | null }) {
-    const initials = company.name.split(/\s+/).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
-    return logoUrl ? <img src={logoUrl} alt="" className={`${large ? 'size-16' : 'size-9'} rounded-xl border border-slate-200 object-cover`} /> : <div className={`flex ${large ? 'size-16 text-lg' : 'size-9 text-xs'} shrink-0 items-center justify-center rounded-xl bg-[#1e3a5f]/10 font-bold text-[#1e3a5f]`}>{initials || <Building2 className="size-5" />}</div>;
 }
 
 function StatusBadge({ active }: { active: boolean }) {

@@ -9,7 +9,7 @@ class BrandPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('brands.view');
+        return $user->isPlatform() || $user->hasPermission('brands.view');
     }
 
     public function view(User $user, Brand $brand): bool
@@ -19,7 +19,7 @@ class BrandPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('brands.create');
+        return $user->isPlatform() || $user->hasPermission('brands.create');
     }
 
     public function update(User $user, Brand $brand): bool
@@ -42,7 +42,7 @@ class BrandPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('brands.status') || $user->hasPermission('brands.update');
+        return $user->hasPermission('brands.status') || $user->hasPermission('brands.update');
     }
 
     private function canAccess(User $user, Brand $brand, string $permission): bool
@@ -55,6 +55,6 @@ class BrandPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

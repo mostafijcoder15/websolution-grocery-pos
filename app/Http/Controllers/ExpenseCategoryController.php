@@ -178,6 +178,6 @@ class ExpenseCategoryController extends Controller
 
     private function canGenerally(User $user, string $permission): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->isPlatform() || $user->hasPermission($permission);
     }
 }

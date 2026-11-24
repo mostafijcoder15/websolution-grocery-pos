@@ -15,7 +15,6 @@ import {
     ClipboardList,
     Coins,
     Boxes,
-    CalendarCheck,
     CalendarClock,
     CreditCard,
     Factory,
@@ -123,7 +122,7 @@ export const navigationGroups: SidebarNavGroup[] = [
                 roles: allStaff,
                 items: [
                     {
-                        title: 'New Sale (POS)',
+                        title: 'Add Sale (POS)',
                         href: '/pos',
                         icon: ShoppingCart,
                         roles: allStaff,
@@ -169,20 +168,6 @@ export const navigationGroups: SidebarNavGroup[] = [
                         href: '/quotations/report',
                         icon: BarChart3,
                         roles: managers,
-                    },
-                    {
-                        title: 'Pre-Orders',
-                        href: '/pre-orders',
-                        icon: CalendarCheck,
-                        roles: allStaff,
-                        ...soon,
-                    },
-                    {
-                        title: 'Deliveries',
-                        href: '/deliveries',
-                        icon: Truck,
-                        roles: allStaff,
-                        ...soon,
                     },
                     {
                         title: 'Cash Registers',
@@ -664,6 +649,12 @@ export const navigationGroups: SidebarNavGroup[] = [
                         title: 'Branches',
                         href: '/admin/branches',
                         icon: Store,
+                        roles: managers,
+                    },
+                    {
+                        title: 'Return Reasons',
+                        href: '/return-reasons',
+                        icon: Undo2,
                         roles: managers,
                     },
                     {

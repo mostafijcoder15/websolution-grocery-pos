@@ -9,22 +9,22 @@ class WarehousePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->company_id === null || $this->hasManagementRole($user);
+        return $user->company_id === null || $user->hasPermission('warehouses.view');
     }
 
     public function view(User $user, Warehouse $warehouse): bool
     {
-        return $this->canManageCompany($user, $warehouse->company_id);
+        return $this->canManageCompany($user, $warehouse->company_id, 'warehouses.view');
     }
 
     public function create(User $user): bool
     {
-        return $user->company_id === null || $this->hasManagementRole($user);
+        return $user->company_id === null || $user->hasPermission('warehouses.create');
     }
 
     public function update(User $user, Warehouse $warehouse): bool
     {
-        return $this->canManageCompany($user, $warehouse->company_id);
+        return $this->canManageCompany($user, $warehouse->company_id, 'warehouses.update');
     }
 
     public function manageStatus(User $user, Warehouse $warehouse): bool
@@ -37,13 +37,9 @@ class WarehousePolicy
         return $this->update($user, $warehouse);
     }
 
-    private function canManageCompany(User $user, int $companyId): bool
+    private function canManageCompany(User $user, int $companyId, string $permission): bool
     {
-        return $user->company_id === null || ($user->company_id === $companyId && $this->hasManagementRole($user));
-    }
-
-    private function hasManagementRole(User $user): bool
-    {
-        return $user->roles()->whereIn('slug', ['admin', 'manager'])->exists();
+        return $user->company_id === null
+            || ($user->company_id === $companyId && $user->hasPermission($permission));
     }
 }

@@ -7,10 +7,12 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\CustomerLedger;
 use App\Models\Payment;
+use App\Models\Permission;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SalesReturn;
+use App\Models\SalesReturnItem;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\Unit;
@@ -21,6 +23,40 @@ use App\Services\PosService;
 use App\Services\QuotationService;
 use App\Services\SaleService;
 use App\Services\SalesReturnService;
+
+function salesCashier(Company $company, Branch $branch): User
+{
+    $user = User::factory()->create([
+        'company_id' => $company->id,
+        'branch_id' => $branch->id,
+        'is_active' => true,
+    ]);
+    $role = Role::factory()->create(['company_id' => $company->id, 'slug' => 'cashier-'.uniqid()]);
+    $user->roles()->attach($role, ['company_id' => $company->id]);
+
+    foreach (['sales.return'] as $slug) {
+        $role->permissions()->syncWithoutDetaching(
+            Permission::query()->firstOrCreate(['slug' => $slug], ['name' => $slug, 'group' => 'sales']),
+        );
+    }
+
+    return $user;
+}
+
+function salesDraftReturn(User $admin, User $creator, array $deps): SalesReturn
+{
+    $sale = checkoutSale($admin, $deps, [
+        'items' => [['product_id' => $deps['product']->id, 'quantity' => '20']],
+        'payments' => [['method' => 'cash', 'amount' => '2000.00']],
+    ]);
+    $item = $sale->items()->firstOrFail();
+
+    return app(SalesReturnService::class)->create($creator, $sale, [
+        'items' => [['sale_item_id' => $item->id, 'quantity' => '20']],
+        'refund_method' => 'cash',
+        'reason' => 'Bulk return',
+    ]);
+}
 
 function salesAdmin(Company $company): User
 {
@@ -559,4 +595,140 @@ test('return search report receipt and export pages render', function () {
     $this->actingAs($admin)->get(route('sales-returns.receipt', $return))->assertOk();
     $this->actingAs($admin)->get(route('sales-returns.report'))->assertOk();
     $this->actingAs($admin)->get(route('sales-returns.export'))->assertOk();
+});
+
+test('return create page exposes tax inclusive flag for frontend estimate', function () {
+    $company = Company::factory()->create();
+    $admin = salesAdmin($company);
+    $deps = salesDeps($company);
+    $deps['product']->update(['tax_inclusive' => true]);
+    $sale = checkoutSale($admin, $deps);
+
+    $this->actingAs($admin)
+        ->get(route('sales.returns.create', $sale))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('sales-returns/create')
+            ->where('sale.items.0.product.tax_inclusive', true));
+});
+
+test('draft return can be edited via patch and stays a draft', function () {
+    $company = Company::factory()->create();
+    $admin = salesAdmin($company);
+    $deps = salesDeps($company);
+    $cashier = salesCashier($company, $deps['branch']);
+
+    $return = salesDraftReturn($admin, $cashier, $deps);
+    $item = $return->sale->items()->firstOrFail();
+
+    expect($return->status)->toBe('draft');
+
+    $this->actingAs($cashier)
+        ->patch(route('sales-returns.update', $return), [
+            'items' => [['sale_item_id' => $item->id, 'quantity' => '10', 'condition' => 'damaged']],
+            'refund_method' => 'cash',
+            'reason' => 'Bulk return',
+        ])
+        ->assertRedirect(route('sales-returns.show', $return));
+
+    $return->refresh();
+    $line = $return->items()->firstOrFail();
+
+    expect($return->status)->toBe('draft')
+        ->and((string) $return->total)->toBe('1000.00')
+        ->and($return->items()->count())->toBe(1)
+        ->and((string) $line->quantity)->toBe('10.000')
+        ->and($line->condition)->toBe('damaged')
+        // Still a draft: no stock, payment or ledger effects applied.
+        ->and((string) $item->refresh()->returned_quantity)->toBe('0.000')
+        ->and(Payment::where('reference_no', $return->return_no)->count())->toBe(0);
+});
+
+test('draft edit page renders pre-filled for the draft', function () {
+    $company = Company::factory()->create();
+    $admin = salesAdmin($company);
+    $deps = salesDeps($company);
+    $cashier = salesCashier($company, $deps['branch']);
+
+    $return = salesDraftReturn($admin, $cashier, $deps);
+
+    $this->actingAs($cashier)
+        ->get(route('sales-returns.edit', $return))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('sales-returns/create')
+            ->where('editingReturn.return_no', $return->return_no)
+            ->where('editingReturn.items.0.quantity', '20.000'));
+});
+
+test('completed return cannot be edited or deleted', function () {
+    $company = Company::factory()->create();
+    $admin = salesAdmin($company);
+    $deps = salesDeps($company);
+
+    $sale = checkoutSale($admin, $deps);
+    $item = $sale->items()->firstOrFail();
+
+    $return = app(SalesReturnService::class)->create($admin, $sale, [
+        'items' => [['sale_item_id' => $item->id, 'quantity' => '2']],
+        'refund_method' => 'cash',
+        'reason' => 'Completed return',
+    ]);
+
+    expect($return->status)->toBe('completed');
+
+    $this->actingAs($admin)
+        ->get(route('sales-returns.edit', $return))
+        ->assertForbidden();
+
+    $this->actingAs($admin)
+        ->patch(route('sales-returns.update', $return), [
+            'items' => [['sale_item_id' => $item->id, 'quantity' => '1']],
+            'refund_method' => 'cash',
+            'reason' => 'Too late',
+        ])
+        ->assertForbidden();
+
+    $this->actingAs($admin)
+        ->delete(route('sales-returns.destroy', $return))
+        ->assertForbidden();
+
+    expect(SalesReturn::query()->whereKey($return->id)->exists())->toBeTrue();
+});
+
+test('draft return can be deleted and leaves no items behind', function () {
+    $company = Company::factory()->create();
+    $admin = salesAdmin($company);
+    $deps = salesDeps($company);
+    $cashier = salesCashier($company, $deps['branch']);
+
+    $return = salesDraftReturn($admin, $cashier, $deps);
+    $returnId = $return->id;
+
+    $this->actingAs($cashier)
+        ->delete(route('sales-returns.destroy', $return))
+        ->assertRedirect(route('sales-returns.index'));
+
+    expect(SalesReturn::query()->whereKey($returnId)->exists())->toBeFalse()
+        ->and(SalesReturn::withTrashed()->whereKey($returnId)->exists())->toBeTrue()
+        ->and(SalesReturnItem::query()->where('sales_return_id', $returnId)->count())->toBe(0);
+});
+
+test('draft edit revalidates quantities against current returnable stock', function () {
+    $company = Company::factory()->create();
+    $admin = salesAdmin($company);
+    $deps = salesDeps($company);
+    $cashier = salesCashier($company, $deps['branch']);
+
+    $return = salesDraftReturn($admin, $cashier, $deps);
+    $item = $return->sale->items()->firstOrFail();
+
+    expect(fn () => app(SalesReturnService::class)->updateDraft($cashier, $return->refresh(), [
+        'items' => [['sale_item_id' => $item->id, 'quantity' => '21']],
+        'refund_method' => 'cash',
+        'reason' => 'Too many',
+    ]))->toThrow(Exception::class);
+
+    // Still a draft with the original quantities after the failed edit.
+    expect((string) $return->refresh()->items()->firstOrFail()->quantity)->toBe('20.000');
 });

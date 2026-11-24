@@ -415,7 +415,7 @@ export default function Show({
                                 onClick={() => setReview(value)}
                                 className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                                     review === value
-                                        ? 'bg-[#1e3a5f] text-white'
+                                        ? 'bg-[#1b5bb5] text-white'
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                                 }`}
                             >
@@ -427,7 +427,7 @@ export default function Show({
                 <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                         <thead>
-                            <tr className="bg-[#1e3a5f] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
+                            <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
                                 <th className="w-10 px-3 py-2.5 font-semibold">#</th>
                                 <th className="min-w-48 px-3 py-2.5 font-semibold">Product</th>
                                 <th className="min-w-28 px-3 py-2.5 font-semibold">Batch</th>
@@ -587,7 +587,7 @@ export default function Show({
                         <Button
                             onClick={saveCounts}
                             disabled={busy}
-                            className="h-9 bg-[#1e3a5f] text-white shadow-xs hover:bg-[#17304f]"
+                            className="h-9 bg-[#1b5bb5] text-white shadow-xs hover:bg-[#164e96]"
                         >
                             {busy ? 'Saving...' : 'Save Counts'}
                         </Button>

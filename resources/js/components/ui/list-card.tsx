@@ -99,7 +99,7 @@ export function ListTable({ children }: { children: ReactNode }) {
 export function ListHead({ className, children }: { className?: string; children: ReactNode }) {
     return (
         <thead className={className}>
-            <tr className="border-b border-[#17304f] bg-[#1e3a5f]">
+            <tr className="border-b border-[#164e96] bg-[#1b5bb5]">
                 {children}
             </tr>
         </thead>

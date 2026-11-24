@@ -21,6 +21,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(CurrencySeeder::class);
+        $this->call(ReturnReasonSeeder::class);
+        $this->call(SuperAdminSeeder::class);
 
         // Create company
         $company = Company::factory()->create([

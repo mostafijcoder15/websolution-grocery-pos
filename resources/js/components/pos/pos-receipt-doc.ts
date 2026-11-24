@@ -29,7 +29,7 @@ function addressLines(address: unknown): string[] {
 function logoUrl(logo: string | null | undefined): string | null {
     if (!logo) return null;
     if (/^https?:\/\//.test(logo)) return logo;
-    return `/storage/${logo.replace(/^\//, '')}`;
+    return `/media/${logo.replace(/^\//, '')}`;
 }
 
 function methodTotals(sale: PosSaleResult): { label: string; amount: string }[] {

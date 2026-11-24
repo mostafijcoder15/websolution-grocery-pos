@@ -26,14 +26,6 @@ import {
     focusFirstError,
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type {
     Expense,
@@ -148,13 +140,10 @@ export function ExpenseForm({
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
-    const [showLeaveDialog, setShowLeaveDialog] = useState(false);
 
     const fileRef = useRef<HTMLInputElement | null>(null);
     const submittedRef = useRef(false);
     const submitAttemptedRef = useRef(false);
-    const bypassLeaveRef = useRef(false);
-    const pendingUrlRef = useRef<string | null>(null);
 
     const availableCategories = useMemo(
         () =>
@@ -186,65 +175,6 @@ export function ExpenseForm({
         setReceiptPreview(url);
         return () => URL.revokeObjectURL(url);
     }, [receiptFile]);
-
-    const initialSnapshot = useRef(
-        JSON.stringify({
-            companyId: expense ? String(expense.company_id) : '',
-            branchId: expense?.branch_id ? String(expense.branch_id) : '',
-            categoryId: expense?.category_id ? String(expense.category_id) : '',
-            expenseDate:
-                typeof expense?.expense_date === 'string'
-                    ? expense.expense_date.slice(0, 10)
-                    : today,
-            amount:
-                expense?.amount !== null && expense?.amount !== undefined
-                    ? String(expense.amount)
-                    : '',
-            paymentMethod: expense?.payment_method ?? 'cash',
-            sessionId: expense?.register_session_id
-                ? String(expense.register_session_id)
-                : '',
-            reference: expense?.reference ?? '',
-            note: expense?.note ?? '',
-            recurring: expense?.recurring ?? false,
-        }),
-    );
-
-    const snapshot = useMemo(
-        () =>
-            JSON.stringify({
-                companyId,
-                branchId,
-                categoryId,
-                expenseDate,
-                amount,
-                paymentMethod,
-                sessionId,
-                reference,
-                note,
-                recurring,
-                receiptFile: receiptFile?.name ?? null,
-                removeReceipt,
-            }),
-        [
-            companyId,
-            branchId,
-            categoryId,
-            expenseDate,
-            amount,
-            paymentMethod,
-            sessionId,
-            reference,
-            note,
-            recurring,
-            receiptFile,
-            removeReceipt,
-        ],
-    );
-
-    const isDirty = snapshot !== initialSnapshot.current;
-    const dirtyRef = useRef(isDirty);
-    dirtyRef.current = isDirty;
 
     const clientErrors = useMemo<Record<string, string>>(() => {
         const result: Record<string, string> = {};
@@ -300,38 +230,6 @@ export function ExpenseForm({
         return undefined;
     };
 
-    useEffect(() => {
-        if (!isDirty || submittedRef.current) {
-            return;
-        }
-        const handler = (event: BeforeUnloadEvent): void => {
-            event.preventDefault();
-        };
-        window.addEventListener('beforeunload', handler);
-        return () => window.removeEventListener('beforeunload', handler);
-    }, [isDirty]);
-
-    useEffect(() => {
-        const remove = router.on('before', (event) => {
-            const visit = event.detail.visit;
-            if (submittedRef.current || bypassLeaveRef.current) {
-                return;
-            }
-            if (!dirtyRef.current) {
-                return;
-            }
-            if (visit.method !== 'get') {
-                return;
-            }
-            pendingUrlRef.current = `${visit.url.pathname}${visit.url.search}`;
-            setShowLeaveDialog(true);
-            return false;
-        });
-        return () => {
-            remove();
-        };
-    }, []);
-
     const handleSubmitClick = (
         event: ReactMouseEvent<HTMLButtonElement>,
     ): void => {
@@ -347,20 +245,7 @@ export function ExpenseForm({
     };
 
     const handleCancel = (): void => {
-        if (!isDirty) {
-            router.visit(isEdit ? `/expenses/${expense?.id}` : '/expenses');
-            return;
-        }
-        pendingUrlRef.current = isEdit
-            ? `/expenses/${expense?.id}`
-            : '/expenses';
-        setShowLeaveDialog(true);
-    };
-
-    const confirmLeave = (): void => {
-        bypassLeaveRef.current = true;
-        setShowLeaveDialog(false);
-        router.visit(pendingUrlRef.current ?? '/expenses');
+        router.visit(isEdit ? `/expenses/${expense?.id}` : '/expenses');
     };
 
     const handleReceiptSelect = (file: File | undefined): void => {
@@ -965,7 +850,7 @@ export function ExpenseForm({
                                 type="submit"
                                 disabled={processing}
                                 onClick={handleSubmitClick}
-                                className="h-9 min-w-36 bg-[#1e3a5f] text-white hover:bg-[#17304f]"
+                                className="h-9 min-w-36 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                             >
                                 {processing && (
                                     <LoaderCircle className="size-4 animate-spin" />
@@ -981,32 +866,6 @@ export function ExpenseForm({
                         </div>
                     </div>
 
-                    <Dialog
-                        open={showLeaveDialog}
-                        onOpenChange={setShowLeaveDialog}
-                    >
-                        <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle>Unsaved changes</DialogTitle>
-                                <DialogDescription>
-                                    You have unsaved changes. Are you sure you
-                                    want to leave?
-                                </DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setShowLeaveDialog(false)}
-                                >
-                                    Stay
-                                </Button>
-                                <Button type="button" onClick={confirmLeave}>
-                                    Leave
-                                </Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </>
             )}
         </Form>

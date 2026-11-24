@@ -9,7 +9,7 @@ class CouponPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('coupons.view');
+        return $user->isPlatform() || $user->hasPermission('coupons.view');
     }
 
     public function view(User $user, Coupon $coupon): bool
@@ -19,7 +19,7 @@ class CouponPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('coupons.create');
+        return $user->isPlatform() || $user->hasPermission('coupons.create');
     }
 
     public function update(User $user, Coupon $coupon): bool
@@ -42,6 +42,6 @@ class CouponPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }

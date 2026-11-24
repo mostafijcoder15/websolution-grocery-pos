@@ -9,7 +9,7 @@ class PromotionPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('promotions.view');
+        return $user->isPlatform() || $user->hasPermission('promotions.view');
     }
 
     public function view(User $user, Promotion $promotion): bool
@@ -19,7 +19,7 @@ class PromotionPolicy
 
     public function create(User $user): bool
     {
-        return $user->isPlatform() || $user->isCompanyAdmin() || $user->hasPermission('promotions.create');
+        return $user->isPlatform() || $user->hasPermission('promotions.create');
     }
 
     public function update(User $user, Promotion $promotion): bool
@@ -42,7 +42,7 @@ class PromotionPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission('promotions.status') || $user->hasPermission('promotions.update');
+        return $user->hasPermission('promotions.status') || $user->hasPermission('promotions.update');
     }
 
     private function canAccess(User $user, Promotion $promotion, string $permission): bool
@@ -55,6 +55,6 @@ class PromotionPolicy
             return false;
         }
 
-        return $user->isCompanyAdmin() || $user->hasPermission($permission);
+        return $user->hasPermission($permission);
     }
 }
