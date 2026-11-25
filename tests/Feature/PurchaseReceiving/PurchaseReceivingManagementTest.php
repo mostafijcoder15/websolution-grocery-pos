@@ -241,6 +241,69 @@ test('receiving listing is company scoped with filters', function () {
         ->assertInertia(fn ($page) => $page->where('receivings.total', 1)->component('purchase-receivings/index'));
 });
 
+test('purchase receiving register can be downloaded as a printable pdf', function () {
+    $company = Company::factory()->create();
+    $admin = receivingAdmin($company);
+    $deps = receivingDeps($company);
+
+    $this->actingAs($admin)->post(route('purchase-receivings.store'), receivingPayload($deps))->assertSessionHasNoErrors();
+    $completed = PurchaseReceiving::query()->firstOrFail();
+
+    PurchaseReceiving::query()->create([
+        'company_id' => $company->id,
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'purchase_id' => $deps['purchase']->id,
+        'received_date' => today()->toDateString(),
+        'received_by' => $admin->id,
+        'status' => 'completed',
+    ]);
+
+    $foreignCompany = Company::factory()->create();
+    $foreignBranch = Branch::factory()->create(['company_id' => $foreignCompany->id]);
+    $foreignWarehouse = Warehouse::factory()->create(['company_id' => $foreignCompany->id, 'branch_id' => $foreignBranch->id]);
+    $foreignSupplier = Supplier::factory()->create(['company_id' => $foreignCompany->id]);
+    $foreignPurchase = Purchase::factory()->create([
+        'company_id' => $foreignCompany->id,
+        'branch_id' => $foreignBranch->id,
+        'warehouse_id' => $foreignWarehouse->id,
+        'supplier_id' => $foreignSupplier->id,
+    ]);
+    $foreignUser = User::factory()->create(['company_id' => $foreignCompany->id]);
+    PurchaseReceiving::query()->create([
+        'company_id' => $foreignCompany->id,
+        'branch_id' => $foreignBranch->id,
+        'warehouse_id' => $foreignWarehouse->id,
+        'purchase_id' => $foreignPurchase->id,
+        'received_date' => today()->toDateString(),
+        'received_by' => $foreignUser->id,
+        'status' => 'completed',
+    ]);
+
+    $this->actingAs($admin)->get(route('purchase-receivings.export'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-receivings/export')
+            ->has('receivings', 2)
+            ->where('summary.total', 2)
+            ->where('summary.completed', 1)
+            ->where('summary.inProgress', 1)
+            ->where('summary.truncated', false)
+            ->where('filters.search', ''));
+
+    // The file is built from the same filters as the list on screen.
+    $this->actingAs($admin)->get(route('purchase-receivings.export', ['status' => 'completed']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-receivings/export')
+            ->has('receivings', 1)
+            ->where('receivings.0.status', 'completed')
+            ->where('receivings.0.purchase.purchase_no', $completed->purchase->purchase_no)
+            ->where('summary.total', 1)
+            ->where('summary.completed', 1)
+            ->where('filters.status', 'completed'));
+});
+
 test('company users cannot access another company receiving', function () {
     $company = Company::factory()->create();
     $admin = receivingAdmin($company);
@@ -276,5 +339,6 @@ test('users without receive permission are blocked', function () {
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     $this->actingAs($user)->get(route('purchase-receivings.index'))->assertForbidden();
+    $this->actingAs($user)->get(route('purchase-receivings.export'))->assertForbidden();
     $this->actingAs($user)->post(route('purchase-receivings.store'), ['purchase_id' => 1])->assertForbidden();
 });

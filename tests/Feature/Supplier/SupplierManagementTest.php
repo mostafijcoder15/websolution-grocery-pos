@@ -3,6 +3,7 @@
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\Permission;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\Supplier;
@@ -190,6 +191,56 @@ test('supplier listing is company scoped and supports search and filters', funct
         ->assertInertia(fn ($page) => $page->where('suppliers.total', 1));
     $this->actingAs($admin)->get(route('suppliers.index', ['branch' => $branch->id]))
         ->assertInertia(fn ($page) => $page->where('suppliers.total', 1));
+});
+
+test('supplier register can be downloaded as a printable pdf', function () {
+    $company = Company::factory()->create();
+    $admin = supplierAdmin($company);
+    $branch = Branch::factory()->create(['company_id' => $company->id]);
+
+    $fresh = Supplier::factory()->create(['company_id' => $company->id, 'name' => 'Fresh Foods Ltd.', 'branch_id' => $branch->id, 'current_balance' => 1500]);
+    Supplier::factory()->inactive()->create(['company_id' => $company->id, 'name' => 'Dry Goods Co.']);
+    Supplier::factory()->create(); // foreign company
+
+    $this->actingAs($admin)->get(route('suppliers.export'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('suppliers/export')
+            ->has('suppliers', 2)
+            ->where('summary.total', 2)
+            ->where('summary.payable', '1500.00')
+            ->where('summary.truncated', false)
+            ->where('filters.search', ''));
+
+    // The file is built from the same filters as the list on screen.
+    $this->actingAs($admin)->get(route('suppliers.export', ['status' => 'active']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('suppliers/export')
+            ->has('suppliers', 1)
+            ->where('suppliers.0.name', $fresh->name)
+            ->where('summary.total', 1)
+            ->where('filters.status', 'active'));
+});
+
+test('supplier register export follows the list view permission', function () {
+    $company = Company::factory()->create();
+    $role = Role::factory()->create(['company_id' => $company->id, 'slug' => 'supplier-viewer']);
+    $role->permissions()->attach(
+        Permission::query()->firstOrCreate(
+            ['slug' => 'suppliers.view'],
+            ['name' => 'View Suppliers', 'group' => 'suppliers'],
+        ),
+    );
+    $viewer = User::factory()->create(['company_id' => $company->id]);
+    $viewer->roles()->attach($role, ['company_id' => $company->id]);
+
+    $this->actingAs($viewer)->get(route('suppliers.index'))->assertOk();
+    $this->actingAs($viewer)->get(route('suppliers.export'))->assertOk();
+
+    $blocked = User::factory()->create(['company_id' => $company->id]);
+    $this->actingAs($blocked)->get(route('suppliers.index'))->assertForbidden();
+    $this->actingAs($blocked)->get(route('suppliers.export'))->assertForbidden();
 });
 
 test('company users cannot access another company supplier', function () {

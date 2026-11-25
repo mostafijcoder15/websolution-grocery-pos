@@ -14,6 +14,7 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Services\PurchaseOrderService;
 use App\Support\FlashToast;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PurchaseOrderController extends Controller
 {
+    /** Maximum rows printed in one PDF export. */
+    private const EXPORT_LIMIT = 5000;
+
     public function __construct(private readonly PurchaseOrderService $orderService) {}
 
     public function index(Request $request): Response
@@ -31,24 +35,9 @@ class PurchaseOrderController extends Controller
         Gate::authorize('viewAny', PurchaseOrder::class);
 
         $user = $request->user();
-        $search = trim((string) $request->query('search', ''));
-        $status = $request->query('status');
-        $supplierId = $request->query('supplier');
-        $branchId = $request->query('branch');
+        $filters = $this->listingFilters($request);
 
-        $orders = PurchaseOrder::query()
-            ->with(['supplier:id,name', 'branch:id,name'])
-            ->withCount('items')
-            ->when($user->company_id !== null, fn ($query) => $query->where('purchase_orders.company_id', $user->company_id))
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
-                $query->where('purchase_orders.po_no', 'like', "%{$search}%")
-                    ->orWhereHas('supplier', fn ($q) => $q->where('suppliers.name', 'like', "%{$search}%"));
-            }))
-            ->when(in_array($status, PurchaseOrderService::STATUSES, true), fn ($query) => $query->where('purchase_orders.status', $status))
-            ->when(is_numeric($supplierId), fn ($query) => $query->where('purchase_orders.supplier_id', (int) $supplierId))
-            ->when(is_numeric($branchId), fn ($query) => $query->where('purchase_orders.branch_id', (int) $branchId))
-            ->orderByDesc('purchase_orders.order_date')
-            ->orderByDesc('purchase_orders.id')
+        $orders = $this->listingQuery($user, $filters)
             ->paginate(15)
             ->withQueryString();
 
@@ -57,7 +46,7 @@ class PurchaseOrderController extends Controller
 
         return Inertia::render('purchase-orders/index', [
             'orders' => $orders,
-            'filters' => ['search' => $search, 'status' => $status, 'supplier' => $supplierId, 'branch' => $branchId],
+            'filters' => $filters,
             'summary' => [
                 'total' => (clone $statsBase)->count(),
                 'draft' => (clone $statsBase)->where('status', 'draft')->count(),
@@ -226,7 +215,64 @@ class PurchaseOrderController extends Controller
         return back();
     }
 
-    public function export(Request $request, PurchaseOrder $order): StreamedResponse
+    public function print(Request $request, PurchaseOrder $order): Response
+    {
+        Gate::authorize('view', $order);
+        $this->ensureScoped($request, $order);
+
+        $order->load([
+            'company:id,name,legal_name,phone,email,website,address,vat_number,tax_id,logo,currency',
+            'branch:id,name,code,address,phone',
+            'supplier:id,name,contact_name,phone,email,tax_id,address',
+            'creator:id,name',
+            'approver:id,name',
+            'items.product:id,name,code,sku',
+        ]);
+
+        return Inertia::render('purchase-orders/print', [
+            'order' => $order,
+        ]);
+    }
+
+    /**
+     * Printable purchase order register that matches the on-screen filters.
+     *
+     * The browser's print dialog is the PDF destination, so no PDF
+     * dependency is needed and the file is always identical to the list
+     * the user was looking at.
+     */
+    public function export(Request $request): Response
+    {
+        Gate::authorize('viewAny', PurchaseOrder::class);
+
+        $user = $request->user();
+        $filters = $this->listingFilters($request);
+
+        $query = $this->listingQuery($user, $filters);
+        $total = (clone $query)->count();
+        $totalValue = (clone $query)->sum('purchase_orders.total');
+
+        return Inertia::render('purchase-orders/export', [
+            'orders' => $query->limit(self::EXPORT_LIMIT)->get(),
+            'filters' => [
+                'search' => $filters['search'],
+                'status' => $filters['status'],
+                'supplier' => $this->supplierName($user, $filters['supplier']),
+                'branch' => $this->branchName($user, $filters['branch']),
+            ],
+            'summary' => [
+                'total' => $total,
+                'totalValue' => (string) $totalValue,
+                'truncated' => $total > self::EXPORT_LIMIT,
+            ],
+            'company' => $user->company_id === null ? null : Company::query()
+                ->whereKey($user->company_id)
+                ->first(['id', 'name', 'legal_name', 'email', 'phone', 'website', 'address', 'logo', 'currency', 'vat_number', 'tax_id']),
+            'generatedAt' => now()->toIso8601String(),
+        ]);
+    }
+
+    public function download(Request $request, PurchaseOrder $order): StreamedResponse
     {
         Gate::authorize('view', $order);
         $this->ensureScoped($request, $order);
@@ -263,6 +309,78 @@ class PurchaseOrderController extends Controller
             fputcsv($out, ['Total', $order->total]);
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    /**
+     * @return array{search: string, status: string|null, supplier: string|null, branch: string|null}
+     */
+    private function listingFilters(Request $request): array
+    {
+        return [
+            'search' => trim((string) $request->query('search', '')),
+            'status' => $this->queryString($request, 'status'),
+            'supplier' => $this->queryString($request, 'supplier'),
+            'branch' => $this->queryString($request, 'branch'),
+        ];
+    }
+
+    /**
+     * Shared query so the screen and the PDF always show the same rows.
+     *
+     * @param  array{search: string, status: string|null, supplier: string|null, branch: string|null}  $filters
+     * @return Builder<PurchaseOrder>
+     */
+    private function listingQuery(User $user, array $filters): Builder
+    {
+        $search = $filters['search'];
+        $status = $filters['status'];
+        $supplierId = $filters['supplier'];
+        $branchId = $filters['branch'];
+
+        return PurchaseOrder::query()
+            ->with(['supplier:id,name', 'branch:id,name'])
+            ->withCount('items')
+            ->when($user->company_id !== null, fn ($query) => $query->where('purchase_orders.company_id', $user->company_id))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->where('purchase_orders.po_no', 'like', "%{$search}%")
+                    ->orWhereHas('supplier', fn ($q) => $q->where('suppliers.name', 'like', "%{$search}%"));
+            }))
+            ->when(in_array($status, PurchaseOrderService::STATUSES, true), fn ($query) => $query->where('purchase_orders.status', $status))
+            ->when(is_numeric($supplierId), fn ($query) => $query->where('purchase_orders.supplier_id', (int) $supplierId))
+            ->when(is_numeric($branchId), fn ($query) => $query->where('purchase_orders.branch_id', (int) $branchId))
+            ->orderByDesc('purchase_orders.order_date')
+            ->orderByDesc('purchase_orders.id');
+    }
+
+    private function queryString(Request $request, string $key): ?string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function supplierName(User $user, ?string $supplierId): ?string
+    {
+        if (! is_numeric($supplierId)) {
+            return null;
+        }
+
+        return Supplier::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->whereKey((int) $supplierId)
+            ->value('name');
+    }
+
+    private function branchName(User $user, ?string $branchId): ?string
+    {
+        if (! is_numeric($branchId)) {
+            return null;
+        }
+
+        return Branch::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->whereKey((int) $branchId)
+            ->value('name');
     }
 
     /** @return array<string, mixed> */

@@ -12,6 +12,7 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Services\SupplierService;
 use App\Support\FlashToast;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +21,9 @@ use Inertia\Response;
 
 class SupplierController extends Controller
 {
+    /** Maximum rows printed in one PDF export. */
+    private const EXPORT_LIMIT = 5000;
+
     public function __construct(private readonly SupplierService $supplierService) {}
 
     public function index(Request $request): Response
@@ -27,23 +31,9 @@ class SupplierController extends Controller
         Gate::authorize('viewAny', Supplier::class);
 
         $user = $request->user();
-        $search = trim((string) $request->query('search', ''));
-        $status = $request->query('status');
-        $branchId = $request->query('branch');
+        $filters = $this->listingFilters($request);
 
-        $suppliers = Supplier::query()
-            ->with(['company:id,name', 'branch:id,name'])
-            ->withCount('products')
-            ->when($user->company_id !== null, fn ($query) => $query->forCompany($user->company_id))
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
-                $query->where('suppliers.name', 'like', "%{$search}%")
-                    ->orWhere('suppliers.contact_name', 'like', "%{$search}%")
-                    ->orWhere('suppliers.phone', 'like', "%{$search}%")
-                    ->orWhere('suppliers.email', 'like', "%{$search}%");
-            }))
-            ->when(in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('suppliers.is_active', $status === 'active'))
-            ->when(is_numeric($branchId), fn ($query) => $query->where('suppliers.branch_id', (int) $branchId))
-            ->orderBy('suppliers.name')
+        $suppliers = $this->listingQuery($user, $filters)
             ->paginate(15)
             ->withQueryString();
 
@@ -52,7 +42,7 @@ class SupplierController extends Controller
 
         return Inertia::render('suppliers/index', [
             'suppliers' => $suppliers,
-            'filters' => ['search' => $search, 'status' => $status, 'branch' => $branchId],
+            'filters' => $filters,
             'summary' => [
                 'total' => (clone $statsBase)->count(),
                 'active' => (clone $statsBase)->where('is_active', true)->count(),
@@ -64,6 +54,43 @@ class SupplierController extends Controller
             'canUpdate' => $this->canGenerally($user, 'suppliers.update'),
             'canDelete' => $this->canGenerally($user, 'suppliers.delete'),
             'canStatus' => $this->canGenerally($user, 'suppliers.status'),
+        ]);
+    }
+
+    /**
+     * Printable supplier register that matches the on-screen filters.
+     *
+     * The browser's print dialog is the PDF destination, so no PDF
+     * dependency is needed and the file is always identical to the list
+     * the user was looking at.
+     */
+    public function export(Request $request): Response
+    {
+        Gate::authorize('viewAny', Supplier::class);
+
+        $user = $request->user();
+        $filters = $this->listingFilters($request);
+
+        $query = $this->listingQuery($user, $filters);
+        $total = (clone $query)->count();
+        $payable = (clone $query)->sum('suppliers.current_balance');
+
+        return Inertia::render('suppliers/export', [
+            'suppliers' => $query->limit(self::EXPORT_LIMIT)->get(),
+            'filters' => [
+                'search' => $filters['search'],
+                'status' => $filters['status'],
+                'branch' => $this->branchName($user, $filters['branch']),
+            ],
+            'summary' => [
+                'total' => $total,
+                'payable' => (string) $payable,
+                'truncated' => $total > self::EXPORT_LIMIT,
+            ],
+            'company' => $user->company_id === null ? null : Company::query()
+                ->whereKey($user->company_id)
+                ->first(['id', 'name', 'legal_name', 'email', 'phone', 'website', 'address', 'logo', 'currency', 'vat_number', 'tax_id']),
+            'generatedAt' => now()->toIso8601String(),
         ]);
     }
 
@@ -160,6 +187,64 @@ class SupplierController extends Controller
         FlashToast::success($active ? 'Supplier activated successfully.' : 'Supplier deactivated successfully.');
 
         return back();
+    }
+
+    /**
+     * @return array{search: string, status: string|null, branch: string|null}
+     */
+    private function listingFilters(Request $request): array
+    {
+        return [
+            'search' => trim((string) $request->query('search', '')),
+            'status' => $this->queryString($request, 'status'),
+            'branch' => $this->queryString($request, 'branch'),
+        ];
+    }
+
+    /**
+     * Shared query so the screen and the PDF always show the same rows.
+     *
+     * @param  array{search: string, status: string|null, branch: string|null}  $filters
+     * @return Builder<Supplier>
+     */
+    private function listingQuery(User $user, array $filters): Builder
+    {
+        $search = $filters['search'];
+        $status = $filters['status'];
+        $branchId = $filters['branch'];
+
+        return Supplier::query()
+            ->with(['company:id,name', 'branch:id,name'])
+            ->withCount('products')
+            ->when($user->company_id !== null, fn ($query) => $query->forCompany($user->company_id))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->where('suppliers.name', 'like', "%{$search}%")
+                    ->orWhere('suppliers.contact_name', 'like', "%{$search}%")
+                    ->orWhere('suppliers.phone', 'like', "%{$search}%")
+                    ->orWhere('suppliers.email', 'like', "%{$search}%");
+            }))
+            ->when(in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('suppliers.is_active', $status === 'active'))
+            ->when(is_numeric($branchId), fn ($query) => $query->where('suppliers.branch_id', (int) $branchId))
+            ->orderBy('suppliers.name');
+    }
+
+    private function queryString(Request $request, string $key): ?string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function branchName(User $user, ?string $branchId): ?string
+    {
+        if (! is_numeric($branchId)) {
+            return null;
+        }
+
+        return Branch::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->whereKey((int) $branchId)
+            ->value('name');
     }
 
     /** @return array<string, mixed> */

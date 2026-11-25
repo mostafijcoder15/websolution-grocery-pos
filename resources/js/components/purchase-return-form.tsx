@@ -20,6 +20,7 @@ type ReturnBatchOption = {
     product_id: number;
     warehouse_id: number;
     remaining_qty: string | number;
+    warehouse?: string | null;
 };
 
 type ReturnRow = {
@@ -478,6 +479,9 @@ export function PurchaseReturnForm({
                                                                             {
                                                                                 batch.remaining_qty
                                                                             }
+                                                                            {batch.warehouse
+                                                                                ? ` · ${batch.warehouse}`
+                                                                                : ''}
                                                                         </option>
                                                                     ),
                                                                 )}

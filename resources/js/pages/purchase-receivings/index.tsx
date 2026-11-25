@@ -7,7 +7,8 @@ import {
     Search,
     X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { DownloadPdfButton } from '@/components/download-pdf-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -99,6 +100,14 @@ export default function Index({
         }, 350);
         return () => window.clearTimeout(timer);
     }, [search]);
+    const exportHref = useMemo(() => {
+        const params = new URLSearchParams();
+        if (search) params.set('search', search);
+        if (filters.status) params.set('status', String(filters.status));
+        if (filters.branch) params.set('branch', String(filters.branch));
+        params.set('print', '1');
+        return `/purchase-receivings/export?${params.toString()}`;
+    }, [search, filters.status, filters.branch]);
     const pageHref = (page: number) =>
         `/purchase-receivings?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value)), page: String(page) }).toString()}`;
     return (
@@ -116,13 +125,20 @@ export default function Index({
                         tracking.
                     </p>
                 </div>
-                {canCreate && (
-                    <Button size="sm" className="h-9" asChild>
-                        <Link href="/purchase-receivings/create">
-                            <Plus className="size-4" /> New Receiving
-                        </Link>
-                    </Button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                    <DownloadPdfButton
+                        href={exportHref}
+                        title="Download the filtered purchase receiving list as PDF"
+                        className="h-9"
+                    />
+                    {canCreate && (
+                        <Button size="sm" className="h-9" asChild>
+                            <Link href="/purchase-receivings/create">
+                                <Plus className="size-4" /> New Receiving
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             </header>
             <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row">
                 <div className="relative min-w-0 flex-1">

@@ -8,6 +8,7 @@ type BatchOption = {
     product_id: number;
     warehouse_id: number;
     remaining_qty: string | number;
+    warehouse?: string | null;
 };
 
 export default function Create({

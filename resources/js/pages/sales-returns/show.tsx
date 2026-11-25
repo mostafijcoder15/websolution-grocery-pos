@@ -3,7 +3,6 @@ import {
     AlertTriangle,
     ArrowLeft,
     CheckCircle2,
-    Download,
     Pencil,
     Printer,
     Undo2,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { DownloadPdfButton } from '@/components/download-pdf-button';
 import { InfoItem } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
 import {
@@ -196,16 +196,11 @@ export default function Show({
                             Return Slip
                         </Link>
                     </Button>
-                    <Button variant="outline" size="sm" className="h-9" asChild>
-                        <a
-                            href={`/sales-returns/${salesReturn.id}/receipt?print=1`}
-                            target="_blank"
-                            rel="noreferrer"
-                        >
-                            <Download className="size-4" />
-                            Download PDF
-                        </a>
-                    </Button>
+                    <DownloadPdfButton
+                        href={`/sales-returns/${salesReturn.id}/receipt?print=1`}
+                        title="Download this sales return receipt as PDF"
+                        className="h-9"
+                    />
                     {can.edit && (
                         <Button
                             variant="outline"

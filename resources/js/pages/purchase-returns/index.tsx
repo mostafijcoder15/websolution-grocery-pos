@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Eye, Search, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { DownloadPdfButton } from '@/components/download-pdf-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -29,9 +30,11 @@ function money(value: string | number | null | undefined): string {
 export default function Index({
     returns,
     filters,
+    canExport,
 }: {
     returns: PurchaseReturnPage;
     filters: PurchaseReturnFilters;
+    canExport: boolean;
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
     const apply = (patch: Record<string, string | undefined>) =>
@@ -51,6 +54,13 @@ export default function Index({
         }, 350);
         return () => window.clearTimeout(timer);
     }, [search]);
+    const exportHref = useMemo(() => {
+        const params = new URLSearchParams();
+        if (search) params.set('search', search);
+        if (filters.status) params.set('status', String(filters.status));
+        params.set('print', '1');
+        return `/purchase-returns/export?${params.toString()}`;
+    }, [search, filters.status]);
     const pageHref = (page: number) =>
         `/purchase-returns?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value)), page: String(page) }).toString()}`;
     return (
@@ -67,6 +77,13 @@ export default function Index({
                         Returns to suppliers start from a purchase invoice.
                     </p>
                 </div>
+                {canExport && (
+                    <DownloadPdfButton
+                        href={exportHref}
+                        title="Download the filtered purchase return list as PDF"
+                        className="h-10"
+                    />
+                )}
             </header>
             <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row">
                 <div className="relative min-w-0 flex-1">

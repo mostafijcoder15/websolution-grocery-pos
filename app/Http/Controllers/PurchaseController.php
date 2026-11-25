@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\PurchaseService;
 use App\Support\FlashToast;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,32 +28,17 @@ class PurchaseController extends Controller
 {
     public function __construct(private readonly PurchaseService $purchaseService) {}
 
+    /** Maximum rows printed in one PDF export. */
+    private const EXPORT_LIMIT = 5000;
+
     public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Purchase::class);
 
         $user = $request->user();
-        $search = trim((string) $request->query('search', ''));
-        $payment = $request->query('payment');
-        $supplierId = $request->query('supplier');
-        $branchId = $request->query('branch');
+        $filters = $this->listingFilters($request);
 
-        $purchases = Purchase::query()
-            ->with(['supplier:id,name', 'branch:id,name'])
-            ->withCount('items')
-            ->when($user->company_id !== null, fn ($query) => $query->where('purchases.company_id', $user->company_id))
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
-                $query->where('purchases.purchase_no', 'like', "%{$search}%")
-                    ->orWhere('purchases.reference_no', 'like', "%{$search}%")
-                    ->orWhereHas('supplier', fn ($q) => $q->where('suppliers.name', 'like', "%{$search}%"));
-            }))
-            ->when($payment === 'unpaid', fn ($query) => $query->where('purchases.paid_amount', '<=', 0))
-            ->when($payment === 'partial', fn ($query) => $query->where('purchases.paid_amount', '>', 0)->where('purchases.due_amount', '>', 0))
-            ->when($payment === 'paid', fn ($query) => $query->where('purchases.due_amount', '<=', 0))
-            ->when(is_numeric($supplierId), fn ($query) => $query->where('purchases.supplier_id', (int) $supplierId))
-            ->when(is_numeric($branchId), fn ($query) => $query->where('purchases.branch_id', (int) $branchId))
-            ->orderByDesc('purchases.purchase_date')
-            ->orderByDesc('purchases.id')
+        $purchases = $this->listingQuery($user, $filters)
             ->paginate(15)
             ->withQueryString();
 
@@ -61,7 +47,7 @@ class PurchaseController extends Controller
 
         return Inertia::render('purchases/index', [
             'purchases' => $purchases,
-            'filters' => ['search' => $search, 'payment' => $payment, 'supplier' => $supplierId, 'branch' => $branchId],
+            'filters' => $filters,
             'summary' => [
                 'total' => (clone $statsBase)->count(),
                 'totalValue' => (string) (clone $statsBase)->sum('total'),
@@ -75,6 +61,49 @@ class PurchaseController extends Controller
             'canDelete' => $this->canGenerally($user, 'purchases.delete'),
             'canPay' => $this->canGenerally($user, 'purchases.pay'),
             'canReturn' => $this->canGenerally($user, 'purchases.returns'),
+            'canExport' => $user->can('export', Purchase::class),
+        ]);
+    }
+
+    /**
+     * Printable purchase register that matches the on-screen filters.
+     *
+     * The browser's print dialog is the PDF destination, so no PDF
+     * dependency is needed and the file is always identical to the list
+     * the user was looking at.
+     */
+    public function export(Request $request): Response
+    {
+        Gate::authorize('export', Purchase::class);
+
+        $user = $request->user();
+        $filters = $this->listingFilters($request);
+
+        $query = $this->listingQuery($user, $filters);
+        $total = (clone $query)->count();
+        $totalValue = (clone $query)->sum('purchases.total');
+        $totalPaid = (clone $query)->sum('purchases.paid_amount');
+        $totalDue = (clone $query)->sum('purchases.due_amount');
+
+        return Inertia::render('purchases/print', [
+            'purchases' => $query->limit(self::EXPORT_LIMIT)->get(),
+            'filters' => [
+                'search' => $filters['search'],
+                'payment' => $filters['payment'],
+                'supplier' => $this->supplierName($user, $filters['supplier']),
+                'branch' => $this->branchName($user, $filters['branch']),
+            ],
+            'summary' => [
+                'total' => $total,
+                'totalValue' => (string) $totalValue,
+                'totalPaid' => (string) $totalPaid,
+                'totalDue' => (string) $totalDue,
+                'truncated' => $total > self::EXPORT_LIMIT,
+            ],
+            'company' => $user->company_id === null ? null : Company::query()
+                ->whereKey($user->company_id)
+                ->first(['id', 'name', 'legal_name', 'email', 'phone', 'website', 'address', 'logo', 'currency', 'vat_number', 'tax_id']),
+            'generatedAt' => now()->toIso8601String(),
         ]);
     }
 
@@ -273,6 +302,81 @@ class PurchaseController extends Controller
             ->get(['id', 'po_no', 'supplier_id', 'branch_id'])
             ->map(fn (PurchaseOrder $order) => ['id' => $order->id, 'po_no' => $order->po_no, 'supplier_id' => $order->supplier_id, 'branch_id' => $order->branch_id])
             ->all();
+    }
+
+    /**
+     * @return array{search: string, payment: string|null, supplier: string|null, branch: string|null}
+     */
+    private function listingFilters(Request $request): array
+    {
+        return [
+            'search' => trim((string) $request->query('search', '')),
+            'payment' => $this->queryString($request, 'payment'),
+            'supplier' => $this->queryString($request, 'supplier'),
+            'branch' => $this->queryString($request, 'branch'),
+        ];
+    }
+
+    /**
+     * Shared query so the screen and the PDF always show the same rows.
+     *
+     * @param  array{search: string, payment: string|null, supplier: string|null, branch: string|null}  $filters
+     * @return Builder<Purchase>
+     */
+    private function listingQuery(User $user, array $filters): Builder
+    {
+        $search = $filters['search'];
+        $payment = $filters['payment'];
+        $supplierId = $filters['supplier'];
+        $branchId = $filters['branch'];
+
+        return Purchase::query()
+            ->with(['supplier:id,name', 'branch:id,name'])
+            ->withCount('items')
+            ->when($user->company_id !== null, fn ($query) => $query->where('purchases.company_id', $user->company_id))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->where('purchases.purchase_no', 'like', "%{$search}%")
+                    ->orWhere('purchases.reference_no', 'like', "%{$search}%")
+                    ->orWhereHas('supplier', fn ($q) => $q->where('suppliers.name', 'like', "%{$search}%"));
+            }))
+            ->when($payment === 'unpaid', fn ($query) => $query->where('purchases.paid_amount', '<=', 0))
+            ->when($payment === 'partial', fn ($query) => $query->where('purchases.paid_amount', '>', 0)->where('purchases.due_amount', '>', 0))
+            ->when($payment === 'paid', fn ($query) => $query->where('purchases.due_amount', '<=', 0))
+            ->when(is_numeric($supplierId), fn ($query) => $query->where('purchases.supplier_id', (int) $supplierId))
+            ->when(is_numeric($branchId), fn ($query) => $query->where('purchases.branch_id', (int) $branchId))
+            ->orderByDesc('purchases.purchase_date')
+            ->orderByDesc('purchases.id');
+    }
+
+    private function queryString(Request $request, string $key): ?string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function supplierName(User $user, ?string $supplierId): ?string
+    {
+        if (! is_numeric($supplierId)) {
+            return null;
+        }
+
+        return Supplier::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->whereKey((int) $supplierId)
+            ->value('name');
+    }
+
+    private function branchName(User $user, ?string $branchId): ?string
+    {
+        if (! is_numeric($branchId)) {
+            return null;
+        }
+
+        return Branch::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->whereKey((int) $branchId)
+            ->value('name');
     }
 
     private function ensureScoped(Request $request, Purchase $purchase): void

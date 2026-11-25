@@ -342,13 +342,14 @@ export default function Show({
                             </Link>
                         </Button>
                     )}
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-9"
-                        onClick={() => window.print()}
-                    >
-                        <Printer className="size-4" /> Print
+                    <Button size="sm" variant="outline" className="h-9" asChild>
+                        <a
+                            href={`/purchase-orders/${order.id}/print`}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <Printer className="size-4" /> Print
+                        </a>
                     </Button>
                     <Button size="sm" variant="outline" className="h-9" asChild>
                         <a href={`/purchase-orders/${order.id}/export`}>

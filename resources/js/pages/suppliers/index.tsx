@@ -11,8 +11,9 @@ import {
     TriangleAlert,
     X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { DownloadPdfButton } from '@/components/download-pdf-button';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -87,6 +88,14 @@ export default function Index({
         }, 350);
         return () => window.clearTimeout(timer);
     }, [search]);
+    const exportHref = useMemo(() => {
+        const params = new URLSearchParams();
+        if (search) params.set('search', search);
+        if (filters.status) params.set('status', String(filters.status));
+        if (filters.branch) params.set('branch', String(filters.branch));
+        params.set('print', '1');
+        return `/suppliers/export?${params.toString()}`;
+    }, [search, filters.status, filters.branch]);
     const pageHref = (page: number) =>
         `/suppliers?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value)), page: String(page) }).toString()}`;
     const confirmDelete = () => {
@@ -116,16 +125,22 @@ export default function Index({
                         Manage supplier contacts, products and payable balances.
                     </p>
                 </div>
-                {canCreate && (
-                    <Button
-                        asChild
-                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
-                    >
-                        <Link href="/suppliers/create">
-                            <Plus className="size-4" /> Add Supplier
-                        </Link>
-                    </Button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                    <DownloadPdfButton
+                        href={exportHref}
+                        title="Download the filtered supplier list as PDF"
+                    />
+                    {canCreate && (
+                        <Button
+                            asChild
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
+                        >
+                            <Link href="/suppliers/create">
+                                <Plus className="size-4" /> Add Supplier
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             </header>
             <section className="grid gap-3 sm:grid-cols-4">
                 <Summary label="Total Suppliers" value={summary.total} />

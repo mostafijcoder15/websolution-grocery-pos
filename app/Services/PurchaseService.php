@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseReturn;
 use App\Models\PurchaseReturnItem;
@@ -296,7 +297,7 @@ class PurchaseService
                 throw ValidationException::withMessages(['refund_amount' => 'Refund cannot exceed the return total.']);
             }
 
-            if (bccomp((string) $return->refund_amount, (string) $purchase->paid_amount, 2) === 1) {
+            if (bccomp((string) $return->refund_amount, (string) $locked->paid_amount, 2) === 1) {
                 throw ValidationException::withMessages(['refund_amount' => 'Refund cannot exceed the paid amount.']);
             }
 
@@ -466,6 +467,13 @@ class PurchaseService
             throw ValidationException::withMessages(['items' => 'A return needs at least one item.']);
         }
 
+        $lines = [];
+        $seen = [];
+
+        // Pass one validates every line and resolves the batches. The
+        // warehouse of the return is settled here (the goods may have been
+        // received into a different warehouse than the purchase) so pass two
+        // can deduct against the right stock levels.
         foreach ($items as $index => $item) {
             $purchaseItem = $purchase->items()->whereKey((int) ($item['purchase_item_id'] ?? 0))->lockForUpdate()->first();
 
@@ -473,7 +481,15 @@ class PurchaseService
                 throw ValidationException::withMessages(["items.{$index}.purchase_item_id" => 'The selected purchase item is invalid.']);
             }
 
-            $alreadyReturned = (string) $purchaseItem->returnItems()->sum('quantity');
+            if (isset($seen[$purchaseItem->id])) {
+                throw ValidationException::withMessages(["items.{$index}.purchase_item_id" => 'Each purchase item may appear only once per return.']);
+            }
+
+            $seen[$purchaseItem->id] = true;
+
+            // A cancelled return put the goods back, so it must not count as
+            // already returned.
+            $alreadyReturned = (string) $purchaseItem->activeReturnItems()->sum('quantity');
             $received = (string) ($purchaseItem->received_quantity ?? 0);
 
             // Only received goods can leave the warehouse again.
@@ -489,41 +505,82 @@ class PurchaseService
                 throw ValidationException::withMessages(["items.{$index}.quantity" => "Return quantity exceeds the returnable {$returnable} for {$purchaseItem->product?->name}."]);
             }
 
-            $batch = $this->resolveReturnBatch($purchase, $return, $purchaseItem->product_id, $item['batch_id'] ?? null, $index);
+            $lines[] = [
+                'index' => $index,
+                'item' => $item,
+                'purchaseItem' => $purchaseItem,
+                'batch' => $this->resolveReturnBatch($purchase, $return, $purchaseItem->product_id, $item['batch_id'] ?? null, $index),
+                'quantity' => $quantity,
+            ];
+        }
 
-            $this->assertReturnAvailable($purchase, $return, $purchaseItem->product_id, $batch, $quantity, $index);
+        foreach ($lines as $line) {
+            $this->postReturnLine($actor, $purchase, $return, $line);
+        }
+    }
 
-            $unitCost = (string) ($item['unit_cost'] ?? $purchaseItem->unit_cost ?? 0);
-            $taxRate = (string) ($item['tax_rate'] ?? $purchaseItem->tax_rate ?? 0);
-            $taxAmount = bcdiv(bcmul(bcmul($quantity, $unitCost, 6), $taxRate, 6), '100', 2);
+    /**
+     * @param  array{index: int, item: array<string, mixed>, purchaseItem: PurchaseItem, batch: ?Batch, quantity: string}  $line
+     */
+    private function postReturnLine(User $actor, Purchase $purchase, PurchaseReturn $return, array $line): void
+    {
+        $purchaseItem = $line['purchaseItem'];
+        $quantity = $line['quantity'];
+        $index = $line['index'];
+        $product = Product::query()->where('company_id', $purchase->company_id)->whereKey($purchaseItem->product_id)->firstOrFail();
+
+        if ($line['batch'] !== null) {
+            $this->assertReturnAvailable($purchase, $return, $purchaseItem->product_id, $line['batch'], $quantity, $index);
+            $allocations = [['batch' => $line['batch'], 'quantity' => $quantity]];
+        } elseif ((bool) ($product->track_batch ?? false)) {
+            throw ValidationException::withMessages(["items.{$index}.batch_id" => "A batch must be selected to return {$product->name}."]);
+        } else {
+            // Products without batch tracking still sit on batch-keyed stock
+            // levels, so the return is spread over the batches that actually
+            // hold the goods instead of forcing the operator to pick one.
+            $allocations = $this->allocateReturnStock($purchase, $return, $product, $quantity, $index);
+        }
+
+        $unitCost = (string) ($line['item']['unit_cost'] ?? $purchaseItem->unit_cost ?? 0);
+        $taxRate = (string) ($line['item']['tax_rate'] ?? $purchaseItem->tax_rate ?? 0);
+        $taxAmount = bcdiv(bcmul(bcmul($quantity, $unitCost, 6), $taxRate, 6), '100', 2);
+        $lineTotal = bcadd(bcmul($quantity, $unitCost, 2), $taxAmount, 2);
+
+        $allocatedTotal = '0';
+        $lastPosition = count($allocations) - 1;
+
+        foreach ($allocations as $position => $allocation) {
+            // The residual lands on the last row so the split always adds up
+            // to the single-line total the operator was shown.
+            $share = $position === $lastPosition
+                ? bcsub($lineTotal, $allocatedTotal, 2)
+                : bcdiv(bcmul($lineTotal, $allocation['quantity'], 6), $quantity, 2);
+
+            $allocatedTotal = bcadd($allocatedTotal, $share, 2);
 
             $returnItem = $return->items()->create([
                 'company_id' => $purchase->company_id,
                 'purchase_item_id' => $purchaseItem->id,
                 'product_id' => $purchaseItem->product_id,
-                'batch_id' => $batch?->id,
-                'quantity' => $quantity,
+                'batch_id' => $allocation['batch']?->id,
+                'quantity' => $allocation['quantity'],
                 'unit_cost' => $unitCost,
                 'tax_rate' => $taxRate,
-                'line_total' => bcadd(bcmul($quantity, $unitCost, 2), $taxAmount, 2),
-                'reason' => $item['reason'] ?? null,
+                'line_total' => $share,
+                'reason' => $line['item']['reason'] ?? null,
             ]);
 
-            $this->deductReturnStock($actor, $purchase, $return, $returnItem, $batch, $quantity, $unitCost);
+            $this->deductReturnStock($actor, $purchase, $return, $returnItem, $allocation['batch'], $allocation['quantity'], $unitCost);
         }
     }
 
     private function resolveReturnBatch(Purchase $purchase, PurchaseReturn $return, int $productId, mixed $batchId, int $index): ?Batch
     {
-        $product = Product::query()->where('company_id', $purchase->company_id)->whereKey($productId)->firstOrFail();
-
         if ($batchId === null || $batchId === '') {
-            if ((bool) ($product->track_batch ?? false)) {
-                throw ValidationException::withMessages(["items.{$index}.batch_id" => "A batch must be selected to return {$product->name}."]);
-            }
-
             return null;
         }
+
+        $product = Product::query()->where('company_id', $purchase->company_id)->whereKey($productId)->firstOrFail();
 
         $batch = Batch::query()
             ->where('company_id', $purchase->company_id)
@@ -535,15 +592,94 @@ class PurchaseService
             throw ValidationException::withMessages(["items.{$index}.batch_id" => 'One of the selected batches is invalid.']);
         }
 
-        if ($batch->product_id !== $productId) {
+        if ((int) $batch->product_id !== $productId) {
             throw ValidationException::withMessages(["items.{$index}.batch_id" => "Batch {$batch->batch_no} does not belong to {$product->name}."]);
         }
 
-        if ((int) $batch->warehouse_id !== (int) $return->warehouse_id) {
-            throw ValidationException::withMessages(["items.{$index}.batch_id" => "Batch {$batch->batch_no} is stored in a different warehouse."]);
+        $inBranch = Warehouse::query()
+            ->where('company_id', $purchase->company_id)
+            ->where('branch_id', $purchase->branch_id)
+            ->whereKey((int) $batch->warehouse_id)
+            ->exists();
+
+        if (! $inBranch) {
+            throw ValidationException::withMessages(["items.{$index}.batch_id" => "Batch {$batch->batch_no} is stored in a different branch."]);
+        }
+
+        if ((int) $return->warehouse_id !== (int) $batch->warehouse_id) {
+            // Goods are often received into a different warehouse than the
+            // one the purchase was booked against. Follow the goods, but keep
+            // one return to a single warehouse so stock and movements stay
+            // coherent.
+            if ($return->items()->exists()) {
+                throw ValidationException::withMessages(["items.{$index}.batch_id" => 'All returned items must leave the same warehouse.']);
+            }
+
+            $return->warehouse_id = $batch->warehouse_id;
+            $return->save();
         }
 
         return $batch;
+    }
+
+    /**
+     * Spread a return of an untracked product over the stock levels that hold
+     * it (first expiry first out), because stock is always batch-keyed even
+     * when the product is not.
+     *
+     * @return array<int, array{batch: ?Batch, quantity: string}>
+     */
+    private function allocateReturnStock(Purchase $purchase, PurchaseReturn $return, Product $product, string $quantity, int $index): array
+    {
+        $levels = StockLevel::query()
+            ->where('company_id', $purchase->company_id)
+            ->where('warehouse_id', $return->warehouse_id)
+            ->where('product_id', $product->id)
+            ->with('batch')
+            ->lockForUpdate()
+            ->get()
+            ->sortBy(fn (StockLevel $level): array => [
+                $level->batch_id === null ? 1 : 0,
+                $level->batch?->expiry_date?->timestamp ?? PHP_INT_MAX,
+                (int) ($level->batch_id ?? 0),
+            ]);
+
+        $remaining = $quantity;
+        $allocations = [];
+
+        foreach ($levels as $level) {
+            if (bccomp($remaining, '0', 3) !== 1) {
+                break;
+            }
+
+            $available = bcsub((string) ($level->quantity ?? 0), (string) ($level->reserved_quantity ?? 0), 3);
+
+            if ($level->batch !== null) {
+                $batchAvailable = (string) ($level->batch->remaining_qty ?? 0);
+
+                if (bccomp($available, $batchAvailable, 3) === 1) {
+                    $available = $batchAvailable;
+                }
+            }
+
+            if (bccomp($available, '0', 3) !== 1) {
+                continue;
+            }
+
+            $take = bccomp($available, $remaining, 3) === -1 ? $available : $remaining;
+
+            $allocations[] = ['batch' => $level->batch, 'quantity' => $take];
+            $remaining = bcsub($remaining, $take, 3);
+        }
+
+        if (bccomp($remaining, '0', 3) === 1) {
+            $available = bcsub($quantity, $remaining, 3);
+            $label = $return->warehouse?->name ? "in {$return->warehouse->name}" : 'in the warehouse';
+
+            throw ValidationException::withMessages(["items.{$index}.quantity" => "Only {$available} is available {$label}; cannot return {$quantity}."]);
+        }
+
+        return $allocations;
     }
 
     private function assertReturnAvailable(Purchase $purchase, PurchaseReturn $return, int $productId, ?Batch $batch, string $quantity, int $index): void
@@ -692,7 +828,9 @@ class PurchaseService
     {
         abort_unless($purchase->trashed() === false, 422, 'Cancelled purchases cannot be changed.');
 
-        if ($purchase->returns()->exists()) {
+        // A cancelled return no longer holds stock or money, so it must not
+        // keep the purchase locked.
+        if ($purchase->returns()->where('status', '!=', 'cancelled')->exists()) {
             throw ValidationException::withMessages(['purchase' => $message ?? 'Purchases with returns cannot be edited.']);
         }
 

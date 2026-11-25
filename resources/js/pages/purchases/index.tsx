@@ -12,8 +12,9 @@ import {
     Undo2,
     X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { DownloadPdfButton } from '@/components/download-pdf-button';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -83,6 +84,7 @@ export default function Index({
     canUpdate,
     canDelete,
     canReturn,
+    canExport,
 }: {
     purchases: PurchasePage;
     filters: PurchaseFilters;
@@ -93,6 +95,7 @@ export default function Index({
     canUpdate: boolean;
     canDelete: boolean;
     canReturn: boolean;
+    canExport: boolean;
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [deleting, setDeleting] = useState<Purchase | null>(null);
@@ -107,6 +110,15 @@ export default function Index({
             },
             { preserveState: true, preserveScroll: true, replace: true },
         );
+    const exportHref = useMemo(() => {
+        const params = new URLSearchParams();
+        if (search) params.set('search', search);
+        if (filters.payment) params.set('payment', String(filters.payment));
+        if (filters.supplier) params.set('supplier', String(filters.supplier));
+        if (filters.branch) params.set('branch', String(filters.branch));
+        params.set('print', '1');
+        return `/purchases/export?${params.toString()}`;
+    }, [search, filters.payment, filters.supplier, filters.branch]);
     useEffect(() => {
         const timer = window.setTimeout(() => {
             if (search !== (filters.search ?? '')) apply({});
@@ -142,16 +154,25 @@ export default function Index({
                         Supplier invoices with paid, due and return tracking.
                     </p>
                 </div>
-                {canCreate && (
-                    <Button
-                        asChild
-                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
-                    >
-                        <Link href="/purchases/create">
-                            <Plus className="size-4" /> New Purchase
-                        </Link>
-                    </Button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                    {canExport && (
+                        <DownloadPdfButton
+                            href={exportHref}
+                            title="Download the filtered purchase list as PDF"
+                            className="h-10"
+                        />
+                    )}
+                    {canCreate && (
+                        <Button
+                            asChild
+                            className="h-10 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
+                        >
+                            <Link href="/purchases/create">
+                                <Plus className="size-4" /> New Purchase
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             </header>
             <section className="grid gap-3 sm:grid-cols-4">
                 <Summary label="Total Purchases" value={summary.total} />

@@ -11,9 +11,9 @@ import {
     TriangleAlert,
     X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
+import { DownloadPdfButton } from '@/components/download-pdf-button';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -112,6 +112,15 @@ export default function Index({
         }, 350);
         return () => window.clearTimeout(timer);
     }, [search]);
+    const exportHref = useMemo(() => {
+        const params = new URLSearchParams();
+        if (search) params.set('search', search);
+        if (filters.status) params.set('status', String(filters.status));
+        if (filters.supplier) params.set('supplier', String(filters.supplier));
+        if (filters.branch) params.set('branch', String(filters.branch));
+        params.set('print', '1');
+        return `/purchase-orders/export?${params.toString()}`;
+    }, [search, filters.status, filters.supplier, filters.branch]);
     const pageHref = (page: number) =>
         `/purchase-orders?${new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...filters, search }).filter(([, value]) => value)), page: String(page) }).toString()}`;
     const confirmDelete = () => {
@@ -141,16 +150,23 @@ export default function Index({
                         Draft, send and confirm supplier purchase orders.
                     </p>
                 </div>
-                {canCreate && (
-                    <Button
-                        asChild
-                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
-                    >
-                        <Link href="/purchase-orders/create">
-                            <Plus className="size-4" /> New Order
-                        </Link>
-                    </Button>
-                )}
+                <div className="flex flex-wrap items-center gap-2">
+                    <DownloadPdfButton
+                        href={exportHref}
+                        title="Download the filtered purchase order list as PDF"
+                        className="h-10"
+                    />
+                    {canCreate && (
+                        <Button
+                            asChild
+                            className="h-10 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
+                        >
+                            <Link href="/purchase-orders/create">
+                                <Plus className="size-4" /> New Order
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             </header>
             <section className="grid gap-3 sm:grid-cols-4">
                 <Summary label="Total Orders" value={summary.total} />

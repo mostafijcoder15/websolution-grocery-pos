@@ -221,3 +221,22 @@
         background: rgb(27 91 181 / 0.08);
     }
 }
+
+/* Printed documents must never include the application chrome. */
+@media print {
+    [data-slot='sidebar'],
+    [data-slot='sidebar-trigger'],
+    .app-print-hidden {
+        display: none !important;
+    }
+
+    html,
+    body {
+        background: #fff !important;
+    }
+
+    body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

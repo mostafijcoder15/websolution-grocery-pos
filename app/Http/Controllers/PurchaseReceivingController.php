@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Purchase\StorePurchaseReceivingRequest;
 use App\Models\Branch;
+use App\Models\Company;
 use App\Models\Purchase;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseReceiving;
@@ -13,6 +14,7 @@ use App\Services\PurchaseReceivingService;
 use App\Services\PurchaseService;
 use App\Support\FlashToast;
 use App\Support\Idempotency;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,6 +23,9 @@ use Inertia\Response;
 
 class PurchaseReceivingController extends Controller
 {
+    /** Maximum rows printed in one PDF export. */
+    private const EXPORT_LIMIT = 5000;
+
     public function __construct(private readonly PurchaseReceivingService $receivingService) {}
 
     public function index(Request $request): Response
@@ -28,28 +33,15 @@ class PurchaseReceivingController extends Controller
         Gate::authorize('viewAny', PurchaseReceiving::class);
 
         $user = $request->user();
-        $search = trim((string) $request->query('search', ''));
-        $status = $request->query('status');
-        $branchId = $request->query('branch');
+        $filters = $this->listingFilters($request);
 
-        $receivings = PurchaseReceiving::query()
-            ->with(['purchase:id,purchase_no', 'warehouse:id,name', 'branch:id,name', 'receivedBy:id,name'])
-            ->withCount('items')
-            ->when($user->company_id !== null, fn ($query) => $query->where('purchase_receivings.company_id', $user->company_id))
-            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
-                $query->whereHas('purchase', fn ($q) => $q->where('purchases.purchase_no', 'like', "%{$search}%"))
-                    ->orWhereHas('warehouse', fn ($q) => $q->where('warehouses.name', 'like', "%{$search}%"));
-            }))
-            ->when(in_array($status, ['in_progress', 'completed'], true), fn ($query) => $query->where('purchase_receivings.status', $status))
-            ->when(is_numeric($branchId), fn ($query) => $query->where('purchase_receivings.branch_id', (int) $branchId))
-            ->orderByDesc('purchase_receivings.received_date')
-            ->orderByDesc('purchase_receivings.id')
+        $receivings = $this->listingQuery($user, $filters)
             ->paginate(15)
             ->withQueryString();
 
         return Inertia::render('purchase-receivings/index', [
             'receivings' => $receivings,
-            'filters' => ['search' => $search, 'status' => $status, 'branch' => $branchId],
+            'filters' => $filters,
             'branchOptions' => $this->branchOptions($user),
             'canCreate' => $user->can('create', PurchaseReceiving::class),
         ]);
@@ -173,6 +165,45 @@ class PurchaseReceivingController extends Controller
         ]);
     }
 
+    /**
+     * Printable goods received register that matches the on-screen filters.
+     *
+     * The browser's print dialog is the PDF destination, so no PDF
+     * dependency is needed and the file is always identical to the list
+     * the user was looking at.
+     */
+    public function export(Request $request): Response
+    {
+        Gate::authorize('viewAny', PurchaseReceiving::class);
+
+        $user = $request->user();
+        $filters = $this->listingFilters($request);
+
+        $query = $this->listingQuery($user, $filters);
+        $total = (clone $query)->count();
+        $completed = (clone $query)->where('purchase_receivings.status', 'completed')->count();
+        $inProgress = (clone $query)->where('purchase_receivings.status', 'in_progress')->count();
+
+        return Inertia::render('purchase-receivings/export', [
+            'receivings' => $query->limit(self::EXPORT_LIMIT)->get(),
+            'filters' => [
+                'search' => $filters['search'],
+                'status' => $filters['status'],
+                'branch' => $this->branchName($user, $filters['branch']),
+            ],
+            'summary' => [
+                'total' => $total,
+                'completed' => $completed,
+                'inProgress' => $inProgress,
+                'truncated' => $total > self::EXPORT_LIMIT,
+            ],
+            'company' => $user->company_id === null ? null : Company::query()
+                ->whereKey($user->company_id)
+                ->first(['id', 'name', 'legal_name', 'email', 'phone', 'website', 'address', 'logo', 'currency', 'vat_number', 'tax_id']),
+            'generatedAt' => now()->toIso8601String(),
+        ]);
+    }
+
     public function complete(Request $request, PurchaseReceiving $receiving): RedirectResponse
     {
         Gate::authorize('complete', $receiving);
@@ -182,6 +213,69 @@ class PurchaseReceivingController extends Controller
         FlashToast::success('Receiving marked as completed.');
 
         return back();
+    }
+
+    /**
+     * @return array{search: string, status: string|null, branch: string|null}
+     */
+    private function listingFilters(Request $request): array
+    {
+        return [
+            'search' => trim((string) $request->query('search', '')),
+            'status' => $this->queryString($request, 'status'),
+            'branch' => $this->queryString($request, 'branch'),
+        ];
+    }
+
+    /**
+     * Shared query so the screen and the PDF always show the same rows.
+     *
+     * @param  array{search: string, status: string|null, branch: string|null}  $filters
+     * @return Builder<PurchaseReceiving>
+     */
+    private function listingQuery(User $user, array $filters): Builder
+    {
+        $search = $filters['search'];
+        $status = $filters['status'];
+        $branchId = $filters['branch'];
+
+        return PurchaseReceiving::query()
+            ->with([
+                'purchase:id,purchase_no,supplier_id',
+                'purchase.supplier:id,name',
+                'warehouse:id,name',
+                'branch:id,name',
+                'receivedBy:id,name',
+            ])
+            ->withCount('items')
+            ->when($user->company_id !== null, fn ($query) => $query->where('purchase_receivings.company_id', $user->company_id))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->whereHas('purchase', fn ($q) => $q->where('purchases.purchase_no', 'like', "%{$search}%"))
+                    ->orWhereHas('warehouse', fn ($q) => $q->where('warehouses.name', 'like', "%{$search}%"));
+            }))
+            ->when(in_array($status, ['in_progress', 'completed'], true), fn ($query) => $query->where('purchase_receivings.status', $status))
+            ->when(is_numeric($branchId), fn ($query) => $query->where('purchase_receivings.branch_id', (int) $branchId))
+            ->orderByDesc('purchase_receivings.received_date')
+            ->orderByDesc('purchase_receivings.id');
+    }
+
+    private function queryString(Request $request, string $key): ?string
+    {
+        $value = $request->query($key);
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    private function branchName(User $user, ?string $branchId): ?string
+    {
+        if (! is_numeric($branchId)) {
+            return null;
+        }
+
+        return Branch::query()
+            ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+            ->whereKey((int) $branchId)
+            ->value('name');
     }
 
     /** @return array<int, array{id: int, name: string}> */

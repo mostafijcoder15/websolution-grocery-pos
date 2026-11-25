@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { AlertTriangle, ArrowLeft, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { DownloadPdfButton } from '@/components/download-pdf-button';
 import { InfoItem } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
 import {
@@ -132,6 +133,11 @@ export default function Show({
                             Back to Returns
                         </Link>
                     </Button>
+                    <DownloadPdfButton
+                        href={`/purchase-returns/${purchaseReturn.id}/print?print=1`}
+                        title="Download this purchase return as PDF"
+                        className="h-9"
+                    />
                     {canCancel && (
                         <Button
                             size="sm"

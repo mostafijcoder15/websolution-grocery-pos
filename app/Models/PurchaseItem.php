@@ -80,4 +80,15 @@ class PurchaseItem extends Model
     {
         return $this->hasMany(PurchaseReturnItem::class, 'purchase_item_id');
     }
+
+    /**
+     * Return lines that still consume the received quantity. Cancelling a
+     * return puts the goods back on the shelf, so those rows must stop
+     * counting towards "already returned".
+     */
+    public function activeReturnItems(): HasMany
+    {
+        return $this->returnItems()
+            ->whereHas('purchaseReturn', fn ($query) => $query->where('status', '!=', 'cancelled'));
+    }
 }

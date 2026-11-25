@@ -307,6 +307,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/create', 'create')->name('create')->middleware('permission:purchase_orders.create');
         Route::get('/next-number', 'nextNumber')->name('next-number')->middleware('permission:purchase_orders.create');
         Route::post('/', 'store')->name('store')->middleware('permission:purchase_orders.create');
+        Route::get('/export', 'export')->name('export')->middleware('permission:purchase_orders.view');
         Route::get('/{order}', 'show')->name('show')->middleware('permission:purchase_orders.view');
         Route::get('/{order}/edit', 'edit')->name('edit')->middleware('permission:purchase_orders.update');
         Route::patch('/{order}', 'update')->name('update')->middleware('permission:purchase_orders.update');
@@ -314,11 +315,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/{order}/send', 'send')->name('send')->middleware('permission:purchase_orders.status');
         Route::patch('/{order}/confirm', 'confirm')->name('confirm')->middleware('permission:purchase_orders.status');
         Route::patch('/{order}/cancel', 'cancel')->name('cancel')->middleware('permission:purchase_orders.status');
-        Route::get('/{order}/export', 'export')->name('export')->middleware('permission:purchase_orders.view');
+        Route::get('/{order}/print', 'print')->name('print')->middleware('permission:purchase_orders.view');
+        Route::get('/{order}/export', 'download')->name('download')->middleware('permission:purchase_orders.view');
     });
 
     Route::prefix('purchases')->name('purchases.')->controller(PurchaseController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('permission:purchases.view');
+        Route::get('/export', 'export')->name('export')->middleware('permission:purchases.export');
         Route::get('/create', 'create')->name('create')->middleware('permission:purchases.create');
         Route::post('/', 'store')->name('store')->middleware('permission:purchases.create');
         Route::get('/{purchase}', 'show')->name('show')->middleware('permission:purchases.view');
@@ -335,12 +338,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('purchase-returns')->name('purchase-returns.')->controller(PurchaseReturnController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('permission:purchases.view');
+        Route::get('/export', 'export')->name('export')->middleware('permission:purchases.export');
         Route::get('/{return}', 'show')->name('show')->middleware('permission:purchases.view');
+        Route::get('/{return}/print', 'print')->name('print')->middleware('permission:purchases.view');
         Route::patch('/{return}/cancel', 'cancel')->name('cancel')->middleware('permission:purchases.returns');
     });
 
     Route::prefix('purchase-receivings')->name('purchase-receivings.')->controller(PurchaseReceivingController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('permission:purchases.view');
+        Route::get('/export', 'export')->name('export')->middleware('permission:purchases.view');
         Route::get('/create', 'create')->name('create')->middleware('permission:purchases.receive');
         Route::post('/', 'store')->name('store')->middleware('permission:purchases.receive');
         Route::get('/{receiving}', 'show')->name('show')->middleware('permission:purchases.view');
@@ -350,6 +356,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::prefix('suppliers')->name('suppliers.')->controller(SupplierController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('permission:suppliers.view');
+        Route::get('/export', 'export')->name('export')->middleware('permission:suppliers.view');
         Route::get('/create', 'create')->name('create')->middleware('permission:suppliers.create');
         Route::post('/', 'store')->name('store')->middleware('permission:suppliers.create');
         Route::get('/{supplier}', 'show')->name('show')->middleware('permission:suppliers.view');

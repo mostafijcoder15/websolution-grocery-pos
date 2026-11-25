@@ -16,6 +16,7 @@ use App\Models\SupplierLedger;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use Tests\TestCase;
 
 function purchaseAdmin(Company $company): User
 {
@@ -53,6 +54,35 @@ function purchasePayload(array $deps, array $overrides = []): array
             ['product_id' => $deps['product']->id, 'unit_id' => $deps['unit']->id, 'quantity' => '10', 'unit_cost' => '350.25', 'tax_rate' => '5'],
         ],
     ], $overrides);
+}
+
+/**
+ * Creates a purchase, receives it and records one completed return against it.
+ */
+function recordedPurchaseReturn(TestCase $test, Company $company, User $admin, string $batchNo = 'PRN-B1'): PurchaseReturn
+{
+    $deps = purchaseDeps($company);
+
+    $test->actingAs($admin)->post(route('purchases.store'), purchasePayload($deps, ['paid_amount' => '1000']))->assertSessionHasNoErrors();
+    $purchase = Purchase::query()->latest('id')->firstOrFail();
+    $item = $purchase->items()->first();
+
+    $test->actingAs($admin)->post(route('purchase-receivings.store'), [
+        'purchase_id' => $purchase->id,
+        'received_date' => today()->toDateString(),
+        'items' => [['purchase_item_id' => $item->id, 'received_quantity' => '10', 'batch_no' => $batchNo]],
+    ])->assertSessionHasNoErrors();
+
+    $batch = Batch::query()->where('batch_no', $batchNo)->firstOrFail();
+
+    $test->actingAs($admin)->post(route('purchases.returns.store', $purchase), [
+        'return_date' => today()->toDateString(),
+        'reason' => 'Damaged on arrival',
+        'refund_amount' => '300',
+        'items' => [['purchase_item_id' => $item->id, 'batch_id' => $batch->id, 'quantity' => '2']],
+    ])->assertSessionHasNoErrors();
+
+    return PurchaseReturn::query()->latest('id')->firstOrFail();
 }
 
 test('company administrators can create a purchase with computed totals and ledger', function () {
@@ -248,6 +278,130 @@ test('purchase listing is company scoped and supports filters', function () {
         ->assertInertia(fn ($page) => $page->where('purchases.total', 2));
     $this->actingAs($admin)->get(route('purchase-returns.index'))
         ->assertInertia(fn ($page) => $page->component('purchase-returns/index'));
+});
+
+test('purchase register can be downloaded as a printable pdf', function () {
+    $company = Company::factory()->create();
+    $admin = purchaseAdmin($company);
+    $deps = purchaseDeps($company);
+
+    $this->actingAs($admin)->post(route('purchases.store'), purchasePayload($deps))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('purchases.store'), purchasePayload($deps, ['paid_amount' => '10']))->assertSessionHasNoErrors();
+
+    $partial = Purchase::query()->latest('id')->firstOrFail();
+    Purchase::factory()->create(); // foreign company
+
+    $this->actingAs($admin)->get(route('purchases.export'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchases/print')
+            ->has('purchases', 2)
+            ->where('summary.total', 2)
+            ->where('summary.truncated', false)
+            ->where('filters.search', '')
+        );
+
+    // The file is built from the same filters as the list on screen.
+    $this->actingAs($admin)->get(route('purchases.export', ['payment' => 'partial']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchases/print')
+            ->has('purchases', 1)
+            ->where('summary.total', 1)
+            ->where('purchases.0.purchase_no', $partial->purchase_no)
+        );
+});
+
+test('purchase register export requires the export permission', function () {
+    $company = Company::factory()->create();
+    $role = Role::factory()->create(['company_id' => $company->id, 'slug' => 'purchase-viewer']);
+    $role->permissions()->attach(
+        Permission::query()->firstOrCreate(
+            ['slug' => 'purchases.view'],
+            ['name' => 'View Purchases', 'group' => 'purchases'],
+        ),
+    );
+    $viewer = User::factory()->create(['company_id' => $company->id]);
+    $viewer->roles()->attach($role, ['company_id' => $company->id]);
+
+    $this->actingAs($viewer)->get(route('purchases.index'))->assertOk();
+    $this->actingAs($viewer)->get(route('purchases.export'))->assertForbidden();
+});
+
+test('purchase returns register can be downloaded as a printable pdf', function () {
+    $company = Company::factory()->create();
+    $admin = purchaseAdmin($company);
+    $return = recordedPurchaseReturn($this, $company, $admin);
+
+    PurchaseReturn::factory()->create(); // foreign company
+
+    $this->actingAs($admin)->get(route('purchase-returns.index'))
+        ->assertInertia(fn ($page) => $page->where('canExport', true));
+
+    $this->actingAs($admin)->get(route('purchase-returns.export'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-returns/print')
+            ->has('returns', 1)
+            ->where('returns.0.return_no', $return->return_no)
+            ->where('summary.total', 1)
+            ->where('summary.totalValue', (string) $return->total)
+            ->where('summary.totalRefund', (string) $return->refund_amount)
+            ->where('summary.truncated', false)
+            ->where('filters.search', '')
+            ->where('filters.status', null)
+        );
+
+    // The file is built from the same filters as the list on screen.
+    $this->actingAs($admin)->get(route('purchase-returns.export', ['status' => 'cancelled']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-returns/print')
+            ->has('returns', 0)
+            ->where('summary.total', 0)
+            ->where('filters.status', 'cancelled')
+        );
+});
+
+test('purchase return details can be downloaded as a printable pdf', function () {
+    $company = Company::factory()->create();
+    $admin = purchaseAdmin($company);
+    $return = recordedPurchaseReturn($this, $company, $admin);
+
+    $this->actingAs($admin)->get(route('purchase-returns.print', $return))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-returns/print-detail')
+            ->where('return.return_no', $return->return_no)
+            ->where('return.status', 'completed')
+            ->where('return.reason', 'Damaged on arrival')
+            ->where('return.company.name', $company->name)
+            ->where('return.purchase.purchase_no', $return->purchase->purchase_no)
+            ->has('return.items', 1)
+            ->where('return.items.0.batch.batch_no', 'PRN-B1')
+        );
+
+    // Another company cannot open the printable return note.
+    $foreignAdmin = purchaseAdmin(Company::factory()->create());
+    $this->actingAs($foreignAdmin)->get(route('purchase-returns.print', $return))->assertForbidden();
+});
+
+test('purchase returns export requires the export permission', function () {
+    $company = Company::factory()->create();
+    $role = Role::factory()->create(['company_id' => $company->id, 'slug' => 'purchase-return-viewer']);
+    $role->permissions()->attach(
+        Permission::query()->firstOrCreate(
+            ['slug' => 'purchases.view'],
+            ['name' => 'View Purchases', 'group' => 'purchases'],
+        ),
+    );
+    $viewer = User::factory()->create(['company_id' => $company->id]);
+    $viewer->roles()->attach($role, ['company_id' => $company->id]);
+
+    $this->actingAs($viewer)->get(route('purchase-returns.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('canExport', false));
+    $this->actingAs($viewer)->get(route('purchase-returns.export'))->assertForbidden();
 });
 
 test('purchase listing exposes the purchase return action to permitted users only', function () {

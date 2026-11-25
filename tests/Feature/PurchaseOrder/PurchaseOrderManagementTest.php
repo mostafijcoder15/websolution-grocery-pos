@@ -302,12 +302,46 @@ test('purchase order listing is company scoped and supports filters', function (
         ->assertInertia(fn ($page) => $page->where('orders.total', 1));
 });
 
+test('purchase order register can be downloaded as a printable pdf', function () {
+    $company = Company::factory()->create();
+    $admin = poAdmin($company);
+    $deps = poDeps($company);
+
+    $this->actingAs($admin)->post(route('purchase-orders.store'), poPayload($deps))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('purchase-orders.store'), poPayload($deps))->assertSessionHasNoErrors();
+
+    $first = PurchaseOrder::query()->oldest('id')->firstOrFail();
+    $this->actingAs($admin)->patch(route('purchase-orders.send', $first))->assertSessionHasNoErrors();
+    PurchaseOrder::factory()->create(); // foreign company
+
+    $this->actingAs($admin)->get(route('purchase-orders.export'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-orders/export')
+            ->has('orders', 2)
+            ->where('summary.total', 2)
+            ->where('summary.totalValue', '8005.00')
+            ->where('summary.truncated', false)
+            ->where('filters.search', ''));
+
+    // The file is built from the same filters as the list on screen.
+    $this->actingAs($admin)->get(route('purchase-orders.export', ['status' => 'sent']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-orders/export')
+            ->has('orders', 1)
+            ->where('orders.0.po_no', $first->po_no)
+            ->where('summary.total', 1)
+            ->where('filters.status', 'sent'));
+});
+
 test('company users cannot access another company order', function () {
     $company = Company::factory()->create();
     $admin = poAdmin($company);
     $order = PurchaseOrder::factory()->create();
 
     $this->actingAs($admin)->get(route('purchase-orders.show', $order))->assertForbidden();
+    $this->actingAs($admin)->get(route('purchase-orders.print', $order))->assertForbidden();
     $this->actingAs($admin)->patch(route('purchase-orders.update', $order), ['note' => 'Hijack'])->assertForbidden();
     $this->actingAs($admin)->patch(route('purchase-orders.send', $order))->assertForbidden();
     $this->actingAs($admin)->delete(route('purchase-orders.destroy', $order))->assertForbidden();
@@ -320,7 +354,29 @@ test('users without purchase order permission are blocked', function () {
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     $this->actingAs($user)->get(route('purchase-orders.index'))->assertForbidden();
+    $this->actingAs($user)->get(route('purchase-orders.export'))->assertForbidden();
     $this->actingAs($user)->post(route('purchase-orders.store'), ['branch_id' => 1])->assertForbidden();
+});
+
+test('the print page renders the purchase order document with signature details', function () {
+    $company = Company::factory()->create(['name' => 'Acme Supply Co.']);
+    $admin = poAdmin($company);
+    $deps = poDeps($company);
+
+    $this->actingAs($admin)->post(route('purchase-orders.store'), poPayload($deps))->assertSessionHasNoErrors();
+    $order = PurchaseOrder::first();
+
+    $this->actingAs($admin)->get(route('purchase-orders.print', $order))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-orders/print')
+            ->where('order.po_no', $order->po_no)
+            ->where('order.company.name', 'Acme Supply Co.')
+            ->where('order.creator.name', $admin->name)
+            ->has('order.supplier')
+            ->has('order.branch')
+            ->has('order.items', 2)
+            ->where('order.total', '4002.50'));
 });
 
 test('order export downloads a csv', function () {
@@ -331,7 +387,7 @@ test('order export downloads a csv', function () {
     $this->actingAs($admin)->post(route('purchase-orders.store'), poPayload($deps))->assertSessionHasNoErrors();
     $order = PurchaseOrder::first();
 
-    $response = $this->actingAs($admin)->get(route('purchase-orders.export', $order));
+    $response = $this->actingAs($admin)->get(route('purchase-orders.download', $order));
     $response->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
     expect($response->streamedContent())->toContain($order->po_no);
 });
