@@ -77,11 +77,29 @@ export function PurchaseOrderForm({
     const action = isEdit ? `/purchase-orders/${order.id}` : '/purchase-orders';
     const isPlatform = companies.length > 0;
 
+    // A company with a single branch has nothing to choose from, so the
+    // branch is displayed as a fixed, readable value instead of a dropdown.
+    const onlyBranch =
+        branchOptions.length === 1 &&
+        (!isEdit || String(order?.branch_id) === String(branchOptions[0].id))
+            ? branchOptions[0]
+            : null;
+
+    // With several branches the main branch is preselected; the user can
+    // still pick another one.
+    const mainBranch = branchOptions.find((option) => option.is_main) ?? null;
+
     const [companyId, setCompanyId] = useState(
         order ? String(order.company_id) : '',
     );
     const [branchId, setBranchId] = useState(
-        order ? String(order.branch_id) : '',
+        order
+            ? String(order.branch_id)
+            : onlyBranch
+              ? String(onlyBranch.id)
+              : mainBranch
+                ? String(mainBranch.id)
+                : '',
     );
     const [supplierId, setSupplierId] = useState(
         order ? String(order.supplier_id) : '',
@@ -505,34 +523,66 @@ export function PurchaseOrderForm({
                                     )}
                                     hint="Receiving destination."
                                 >
-                                    <select
-                                        id="branch_id"
-                                        name="branch_id"
-                                        value={branchId}
-                                        onChange={(event) => {
-                                            setBranchId(event.target.value);
-                                            markTouched('branch_id');
-                                        }}
-                                        aria-invalid={
-                                            !!visibleError(
-                                                'branch_id',
-                                                errors.branch_id as
-                                                    | string
-                                                    | undefined,
-                                            )
-                                        }
-                                        className={selectClassName}
-                                    >
-                                        <option value="">Select branch</option>
-                                        {branchOptions.map((option) => (
-                                            <option
-                                                key={option.id}
-                                                value={String(option.id)}
-                                            >
-                                                {option.name}
+                                    {onlyBranch ? (
+                                        <>
+                                            <Input
+                                                id="branch_id"
+                                                value={onlyBranch.name}
+                                                readOnly
+                                                autoComplete="off"
+                                                tabIndex={-1}
+                                                aria-readonly
+                                                aria-invalid={
+                                                    !!visibleError(
+                                                        'branch_id',
+                                                        errors.branch_id as
+                                                            | string
+                                                            | undefined,
+                                                    )
+                                                }
+                                                className="h-9 bg-slate-50 font-medium text-slate-800"
+                                            />
+                                            <input
+                                                type="hidden"
+                                                name="branch_id"
+                                                value={String(onlyBranch.id)}
+                                            />
+                                        </>
+                                    ) : (
+                                        <select
+                                            id="branch_id"
+                                            name="branch_id"
+                                            value={branchId}
+                                            onChange={(event) => {
+                                                setBranchId(event.target.value);
+                                                markTouched('branch_id');
+                                            }}
+                                            aria-invalid={
+                                                !!visibleError(
+                                                    'branch_id',
+                                                    errors.branch_id as
+                                                        | string
+                                                        | undefined,
+                                                )
+                                            }
+                                            className={selectClassName}
+                                        >
+                                            <option value="">
+                                                Select branch
                                             </option>
-                                        ))}
-                                    </select>
+                                            {branchOptions.map((option) => (
+                                                <option
+                                                    key={option.id}
+                                                    value={String(option.id)}
+                                                >
+                                                    {option.name}
+                                                    {option.is_main
+                                                        ? ' (Main)'
+                                                        : ''}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
                                 </FormField>
                             </div>
                             <div className="grid gap-4 sm:grid-cols-3">

@@ -8,6 +8,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+/**
+ * @property-read Company|null $company
+ * @property-read Branch|null $branch
+ * @property-read Supplier|null $supplier
+ * @property-read User|null $creator
+ * @property-read User|null $approver
+ */
 class PurchaseOrder extends Model
 {
     use HasFactory, SoftDeletes;

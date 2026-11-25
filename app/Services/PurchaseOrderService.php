@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\PurchaseOrderSentMail;
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
@@ -10,7 +11,9 @@ use App\Models\SupplierProduct;
 use App\Models\User;
 use App\Support\AuditLogger;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class PurchaseOrderService
 {
@@ -110,9 +113,46 @@ class PurchaseOrderService
         });
     }
 
-    public function send(User $actor, PurchaseOrder $order): PurchaseOrder
+    /**
+     * Mark a draft order as sent and email the supplier when possible.
+     *
+     * The status change always commits; a missing address or a mail
+     * transport failure only changes the notification outcome.
+     *
+     * @return array{order: PurchaseOrder, email: 'sent'|'missing'|'failed'}
+     */
+    public function send(User $actor, PurchaseOrder $order): array
     {
-        return $this->transition($actor, $order, 'sent', 'draft', 'Purchase Order Sent');
+        $order = $this->transition($actor, $order, 'sent', 'draft', 'Purchase Order Sent');
+
+        return ['order' => $order, 'email' => $this->emailSupplier($order)];
+    }
+
+    /** @return 'sent'|'missing'|'failed' */
+    private function emailSupplier(PurchaseOrder $order): string
+    {
+        $order->loadMissing([
+            'company:id,name,currency',
+            'branch:id,name',
+            'supplier:id,name,contact_name,email',
+            'items.product:id,name,code',
+        ]);
+
+        $email = trim((string) $order->supplier()->value('email'));
+
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return 'missing';
+        }
+
+        try {
+            Mail::to($email)->send(new PurchaseOrderSentMail($order));
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return 'failed';
+        }
+
+        return 'sent';
     }
 
     public function confirm(User $actor, PurchaseOrder $order): PurchaseOrder

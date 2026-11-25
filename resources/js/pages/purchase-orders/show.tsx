@@ -2,21 +2,22 @@ import { Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
     ArrowLeft,
-    BookOpenText,
     Building2,
+    CalendarClock,
+    CheckCircle2,
+    Download,
     MoreHorizontal,
     Package,
     Pencil,
     Printer,
-    Download,
+    Receipt,
     Send,
-    CheckCircle2,
     ShoppingBag,
     Trash2,
     Truck,
     XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { InfoItem } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
@@ -89,8 +90,46 @@ function formatDateTime(value: string | null): string | null {
 
 function money(value: string | number | null | undefined): string {
     return Number(value ?? 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     });
+}
+
+function qty(value: string | number | null | undefined): string {
+    return Number(value ?? 0).toLocaleString('en-US', {
+        maximumFractionDigits: 3,
+    });
+}
+
+function SummaryStat({
+    label,
+    value,
+    hint,
+    icon,
+}: {
+    label: string;
+    value: ReactNode;
+    hint?: ReactNode;
+    icon: ReactNode;
+}) {
+    return (
+        <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1e3a5f]/10 text-[#1e3a5f]">
+                {icon}
+            </span>
+            <div className="min-w-0">
+                <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
+                    {label}
+                </p>
+                <p className="mt-0.5 truncate text-base font-bold text-slate-900">
+                    {value}
+                </p>
+                {hint && (
+                    <p className="mt-0.5 text-xs text-slate-500">{hint}</p>
+                )}
+            </div>
+        </div>
+    );
 }
 
 export default function Show({
@@ -112,14 +151,29 @@ export default function Show({
     const style = STATUS_STYLES[order.status];
     const items = order.items ?? [];
 
-    const patch = (action: 'send' | 'confirm', success: string): void => {
+    const orderedQuantity = items.reduce(
+        (sum, item) => sum + Number(item.quantity ?? 0),
+        0,
+    );
+    const receivedQuantity = items.reduce(
+        (sum, item) => sum + Number(item.received_quantity ?? 0),
+        0,
+    );
+
+    const patch = (action: 'send' | 'confirm', success?: string): void => {
         setBusy(true);
         router.patch(
             `/purchase-orders/${order.id}/${action}`,
             {},
             {
                 preserveScroll: true,
-                onSuccess: () => toast.success(success),
+                onSuccess: () => {
+                    // The server flashes the exact send outcome: email sent,
+                    // no supplier address, or delivery failure.
+                    if (success) {
+                        toast.success(success);
+                    }
+                },
                 onError: (errors) =>
                     toast.error(
                         (Object.values(errors)[0] as string | undefined) ??
@@ -210,12 +264,10 @@ export default function Show({
                         <Button
                             size="sm"
                             disabled={busy}
-                            onClick={() =>
-                                patch('send', 'Order sent to supplier.')
-                            }
+                            onClick={() => patch('send')}
                             className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
-                            <Send className="size-4" /> Send
+                            <Send className="size-4" /> Send to Supplier
                         </Button>
                     )}
                     {canTransition && order.status === 'sent' && (
@@ -225,7 +277,7 @@ export default function Show({
                             onClick={() => patch('confirm', 'Order confirmed.')}
                             className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
                         >
-                            <CheckCircle2 className="size-4" /> Confirm
+                            <CheckCircle2 className="size-4" /> Confirm Order
                         </Button>
                     )}
                     {canTransition &&
@@ -295,6 +347,31 @@ export default function Show({
                 </div>
             </header>
 
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 print:hidden">
+                <SummaryStat
+                    label="Order Total"
+                    value={money(order.total)}
+                    hint={`${items.length} line${items.length === 1 ? '' : 's'} on this order`}
+                    icon={<Receipt className="size-4" />}
+                />
+                <SummaryStat
+                    label="Ordered Qty"
+                    value={qty(orderedQuantity)}
+                    hint={`${qty(receivedQuantity)} received so far`}
+                    icon={<Package className="size-4" />}
+                />
+                <SummaryStat
+                    label="Expected Date"
+                    value={
+                        order.expected_date
+                            ? String(order.expected_date).slice(0, 10)
+                            : 'Not set'
+                    }
+                    hint={`Ordered ${String(order.order_date).slice(0, 10)}`}
+                    icon={<CalendarClock className="size-4" />}
+                />
+            </div>
+
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <div className="grid min-w-0 gap-4">
                     <Card>
@@ -307,8 +384,12 @@ export default function Show({
                                 Supplier, destination and schedule.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="grid gap-5 sm:grid-cols-2">
-                            <InfoItem label="PO Number" value={order.po_no} />
+                        <CardContent className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                            <InfoItem
+                                label="PO Number"
+                                value={order.po_no}
+                                mono
+                            />
                             <InfoItem label="Status" value={style.label} />
                             <InfoItem
                                 label="Supplier"
@@ -365,95 +446,173 @@ export default function Show({
                                     className="py-6"
                                 />
                             ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead>
-                                            <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                                <th className="py-2 pr-3 font-medium">
-                                                    Product
-                                                </th>
-                                                <th className="py-2 pr-3 text-right font-medium">
-                                                    Qty
-                                                </th>
-                                                <th className="py-2 pr-3 text-right font-medium">
-                                                    Received
-                                                </th>
-                                                <th className="py-2 pr-3 text-right font-medium">
-                                                    Unit Cost
-                                                </th>
-                                                <th className="py-2 text-right font-medium">
-                                                    Line Total
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {items.map((item) => (
-                                                <tr
-                                                    key={item.id}
-                                                    className="border-b border-slate-50 last:border-0"
-                                                >
-                                                    <td className="py-2 pr-3">
-                                                        <span className="font-medium text-slate-900">
-                                                            {item.product
-                                                                ?.name ??
-                                                                `#${item.product_id}`}
-                                                        </span>
-                                                        {item.product?.code && (
-                                                            <code className="block text-xs text-slate-400">
-                                                                {
-                                                                    item.product
-                                                                        .code
-                                                                }
-                                                            </code>
-                                                        )}
-                                                    </td>
-                                                    <td className="py-2 pr-3 text-right font-mono">
-                                                        {money(item.quantity)}
-                                                    </td>
-                                                    <td className="py-2 pr-3 text-right font-mono">
-                                                        {money(
-                                                            item.received_quantity,
-                                                        )}
-                                                    </td>
-                                                    <td className="py-2 pr-3 text-right font-mono">
-                                                        {money(item.unit_cost)}
-                                                    </td>
-                                                    <td className="py-2 text-right font-mono">
-                                                        {money(item.line_total)}
-                                                    </td>
+                                <>
+                                    <div className="overflow-x-auto rounded-lg border border-slate-200">
+                                        <table className="w-full min-w-[560px] text-sm">
+                                            <thead>
+                                                <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white uppercase">
+                                                    <th className="w-10 px-3 py-2.5 font-semibold">
+                                                        #
+                                                    </th>
+                                                    <th className="px-3 py-2.5 font-semibold">
+                                                        Product
+                                                    </th>
+                                                    <th className="w-20 px-3 py-2.5 text-right font-semibold">
+                                                        Qty
+                                                    </th>
+                                                    <th className="w-24 px-3 py-2.5 text-right font-semibold">
+                                                        Received
+                                                    </th>
+                                                    <th className="w-28 px-3 py-2.5 text-right font-semibold">
+                                                        Unit Cost
+                                                    </th>
+                                                    <th className="w-32 px-3 py-2.5 text-right font-semibold">
+                                                        Line Total
+                                                    </th>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                            </thead>
+                                            <tbody>
+                                                {items.map((item, index) => {
+                                                    const quantity = Number(
+                                                        item.quantity ?? 0,
+                                                    );
+                                                    const received = Number(
+                                                        item.received_quantity ??
+                                                            0,
+                                                    );
+                                                    const linePercent =
+                                                        quantity > 0
+                                                            ? Math.min(
+                                                                  100,
+                                                                  Math.round(
+                                                                      (received /
+                                                                          quantity) *
+                                                                          100,
+                                                                  ),
+                                                              )
+                                                            : 0;
+                                                    return (
+                                                        <tr
+                                                            key={item.id}
+                                                            className="border-t border-slate-100 bg-white transition-colors first:border-t-0 hover:bg-slate-50/70"
+                                                        >
+                                                            <td className="px-3 py-2.5 align-middle">
+                                                                <span className="inline-flex size-6 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-500">
+                                                                    {index + 1}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-3 py-2.5">
+                                                                <span className="font-medium text-slate-900">
+                                                                    {item
+                                                                        .product
+                                                                        ?.name ??
+                                                                        `#${item.product_id}`}
+                                                                </span>
+                                                                {item.product
+                                                                    ?.code && (
+                                                                    <code className="mt-0.5 block text-xs text-slate-400">
+                                                                        {
+                                                                            item
+                                                                                .product
+                                                                                .code
+                                                                        }
+                                                                    </code>
+                                                                )}
+                                                            </td>
+                                                            <td className="px-3 py-2.5 text-right font-mono text-slate-700">
+                                                                {qty(
+                                                                    item.quantity,
+                                                                )}
+                                                            </td>
+                                                            <td className="px-3 py-2.5 text-right">
+                                                                <span className="font-mono text-slate-700">
+                                                                    {qty(
+                                                                        item.received_quantity,
+                                                                    )}
+                                                                </span>
+                                                                <span className="mt-0.5 block text-xs text-slate-400">
+                                                                    {
+                                                                        linePercent
+                                                                    }
+                                                                    % received
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-3 py-2.5 text-right font-mono text-slate-700">
+                                                                {money(
+                                                                    item.unit_cost,
+                                                                )}
+                                                            </td>
+                                                            <td className="px-3 py-2.5 text-right font-mono font-semibold text-slate-900">
+                                                                {money(
+                                                                    item.line_total,
+                                                                )}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <div className="mt-4 flex justify-end">
+                                        <dl className="w-full max-w-sm rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                                            <div className="flex items-center justify-between gap-4 py-1">
+                                                <dt className="text-sm text-slate-500">
+                                                    Subtotal
+                                                </dt>
+                                                <dd className="font-mono text-sm font-medium text-slate-700">
+                                                    {money(order.subtotal)}
+                                                </dd>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-4 py-1">
+                                                <dt className="text-sm text-slate-500">
+                                                    Discount
+                                                </dt>
+                                                <dd className="font-mono text-sm font-medium text-emerald-600">
+                                                    −{money(order.discount)}
+                                                </dd>
+                                            </div>
+                                            <div className="flex items-center justify-between gap-4 py-1">
+                                                <dt className="text-sm text-slate-500">
+                                                    Tax
+                                                </dt>
+                                                <dd className="font-mono text-sm font-medium text-slate-700">
+                                                    +{money(order.tax)}
+                                                </dd>
+                                            </div>
+                                            <div className="mt-2 flex items-center justify-between gap-4 border-t border-slate-200 pt-3">
+                                                <dt className="text-sm font-semibold text-slate-900">
+                                                    Total
+                                                </dt>
+                                                <dd className="font-mono text-lg font-bold text-[#1b5bb5]">
+                                                    {money(order.total)}
+                                                </dd>
+                                            </div>
+                                        </dl>
+                                    </div>
+                                </>
                             )}
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <BookOpenText className="size-4 text-[#1e3a5f]" />
-                                Totals & Notes
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid gap-5 sm:grid-cols-2">
-                            <InfoItem
-                                label="Subtotal"
-                                value={money(order.subtotal)}
-                            />
-                            <InfoItem
-                                label="Discount"
-                                value={money(order.discount)}
-                            />
-                            <InfoItem label="Tax" value={money(order.tax)} />
-                            <InfoItem
-                                label="Total"
-                                value={money(order.total)}
-                            />
-                            <InfoItem label="Notes" value={order.note} />
-                        </CardContent>
-                    </Card>
+                    {order.note && (
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <Receipt className="size-4 text-[#1e3a5f]" />
+                                    Notes
+                                </CardTitle>
+                                <CardDescription>
+                                    Internal notes for this order.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <p className="text-sm leading-6 whitespace-pre-line text-slate-600">
+                                    {order.note}
+                                </p>
+                            </CardContent>
+                        </Card>
+                    )}
                 </div>
 
                 <aside className="grid min-w-0 gap-4 print:hidden">

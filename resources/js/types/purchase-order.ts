@@ -63,7 +63,11 @@ export type PurchaseOrderOption = {
     phone?: string | null;
 };
 
-export type BranchOption = { id: number; name: string };
+export type BranchOption = {
+    id: number;
+    name: string;
+    is_main: boolean;
+};
 
 export type OrderableProduct = {
     id: number;

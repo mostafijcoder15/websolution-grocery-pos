@@ -123,6 +123,9 @@ class DatabaseSeeder extends Seeder
         // Runs last so company roles already exist.
         $this->call(PermissionSeeder::class);
 
+        // Demo grocery catalogue (units, categories, brands, taxes, products, stock).
+        $this->call(DemoProductSeeder::class);
+
         // Demo promotions for the company.
         $products = Product::where('company_id', $company->id)->limit(6)->get();
         if ($products->count() > 0) {

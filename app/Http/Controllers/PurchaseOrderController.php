@@ -172,8 +172,15 @@ class PurchaseOrderController extends Controller
         Gate::authorize('transition', $order);
         $this->ensureScoped($request, $order);
 
-        $this->orderService->send($request->user(), $order);
-        FlashToast::success('Purchase order sent to supplier.');
+        $result = $this->orderService->send($request->user(), $order);
+
+        if ($result['email'] === 'sent') {
+            FlashToast::success('Purchase order sent to supplier by email.');
+        } elseif ($result['email'] === 'failed') {
+            FlashToast::warning('Purchase order marked as sent, but the email could not be delivered.');
+        } else {
+            FlashToast::info('Purchase order marked as sent. The supplier has no email address on file.');
+        }
 
         return back();
     }
@@ -268,16 +275,17 @@ class PurchaseOrderController extends Controller
             ->all();
     }
 
-    /** @return array<int, array{id: int, name: string}> */
+    /** @return array<int, array{id: int, name: string, is_main: bool}> */
     private function branchOptions(User $user): array
     {
         return Branch::query()
             ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
             ->where('is_active', true)
+            ->orderByDesc('is_main')
             ->orderBy('name')
             ->limit(200)
-            ->get(['id', 'name'])
-            ->map(fn (Branch $branch) => ['id' => $branch->id, 'name' => $branch->name])
+            ->get(['id', 'name', 'is_main'])
+            ->map(fn (Branch $branch) => ['id' => $branch->id, 'name' => $branch->name, 'is_main' => (bool) $branch->is_main])
             ->all();
     }
 

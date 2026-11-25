@@ -1,5 +1,6 @@
 <?php
 
+use App\Mail\PurchaseOrderSentMail;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
@@ -9,6 +10,7 @@ use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 
 function poAdmin(Company $company): User
 {
@@ -65,7 +67,14 @@ test('company administrators can create a purchase order with computed totals', 
 
     $this->actingAs($admin)->get(route('purchase-orders.show', $order))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('purchase-orders/show')->where('order.po_no', $order->po_no));
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-orders/show')
+            ->where('order.po_no', $order->po_no)
+            ->where('order.subtotal', '4002.50')
+            ->where('order.total', '3952.50')
+            ->has('order.items', 2)
+            ->has('order.discount')
+            ->has('order.tax'));
 });
 
 test('purchase order validation rejects bad input and foreign relations', function () {
@@ -138,6 +147,48 @@ test('next po number preview returns a readonly suggestion per branch', function
     $this->actingAs($admin)->getJson(route('purchase-orders.next-number', ['branch_id' => 999999]))->assertNotFound();
 });
 
+test('the new purchase order page exposes the branch choices for the form', function () {
+    $company = Company::factory()->create();
+    $admin = poAdmin($company);
+
+    $branch = Branch::factory()->create(['company_id' => $company->id, 'name' => 'Only Branch']);
+
+    $this->actingAs($admin)->get(route('purchase-orders.create'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-orders/create')
+            ->where('branchOptions', fn ($options) => collect($options)->count() === 1
+                && collect($options)->first()['id'] === $branch->id
+                && collect($options)->first()['name'] === 'Only Branch'
+                && collect($options)->first()['is_main'] === false)
+        );
+
+    Branch::factory()->create(['company_id' => $company->id]);
+
+    $this->actingAs($admin)->get(route('purchase-orders.create'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-orders/create')
+            ->where('branchOptions', fn ($options) => collect($options)->count() === 2)
+        );
+});
+
+test('the new purchase order page lists the main branch first and flags it', function () {
+    $company = Company::factory()->create();
+    $admin = poAdmin($company);
+
+    $regular = Branch::factory()->create(['company_id' => $company->id, 'name' => 'Uptown Branch']);
+    $main = Branch::factory()->main()->create(['company_id' => $company->id]);
+
+    $this->actingAs($admin)->get(route('purchase-orders.create'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-orders/create')
+            ->where('branchOptions', fn ($options) => collect($options)->pluck('id')->all() === [$main->id, $regular->id]
+                && collect($options)->first()['is_main'] === true)
+        );
+});
+
 test('status flows draft to sent to confirmed to cancel with guards', function () {
     $company = Company::factory()->create();
     $admin = poAdmin($company);
@@ -170,6 +221,43 @@ test('status flows draft to sent to confirmed to cancel with guards', function (
     // Cancelled orders are terminal.
     $this->actingAs($admin)->patch(route('purchase-orders.send', $order))->assertStatus(422);
     $this->actingAs($admin)->patch(route('purchase-orders.cancel', $order))->assertStatus(422);
+});
+
+test('sending a purchase order emails the supplier when an address exists', function () {
+    Mail::fake();
+
+    $company = Company::factory()->create();
+    $admin = poAdmin($company);
+    $deps = poDeps($company);
+    $deps['supplier']->update(['email' => 'orders@supplier.test']);
+
+    $this->actingAs($admin)->post(route('purchase-orders.store'), poPayload($deps))->assertSessionHasNoErrors();
+    $order = PurchaseOrder::first();
+
+    $this->actingAs($admin)->patch(route('purchase-orders.send', $order))->assertSessionHasNoErrors();
+
+    expect($order->refresh()->status)->toBe('sent');
+
+    Mail::assertSent(PurchaseOrderSentMail::class, fn (PurchaseOrderSentMail $mail) => $mail->hasTo('orders@supplier.test')
+        && $mail->order->is($order)
+        && str_contains($mail->render(), $order->po_no));
+});
+
+test('sending a purchase order without a supplier email only changes the status', function () {
+    Mail::fake();
+
+    $company = Company::factory()->create();
+    $admin = poAdmin($company);
+    $deps = poDeps($company);
+    $deps['supplier']->update(['email' => null]);
+
+    $this->actingAs($admin)->post(route('purchase-orders.store'), poPayload($deps))->assertSessionHasNoErrors();
+    $order = PurchaseOrder::first();
+
+    $this->actingAs($admin)->patch(route('purchase-orders.send', $order))->assertSessionHasNoErrors();
+
+    expect($order->refresh()->status)->toBe('sent');
+    Mail::assertNothingSent();
 });
 
 test('draft orders can be edited and deleted', function () {
