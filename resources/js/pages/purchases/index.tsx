@@ -9,6 +9,7 @@ import {
     Search,
     Trash2,
     TriangleAlert,
+    Undo2,
     X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -81,6 +82,7 @@ export default function Index({
     canCreate,
     canUpdate,
     canDelete,
+    canReturn,
 }: {
     purchases: PurchasePage;
     filters: PurchaseFilters;
@@ -90,6 +92,7 @@ export default function Index({
     canCreate: boolean;
     canUpdate: boolean;
     canDelete: boolean;
+    canReturn: boolean;
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [deleting, setDeleting] = useState<Purchase | null>(null);
@@ -326,6 +329,18 @@ export default function Index({
                                                             View details
                                                         </Link>
                                                     </DropdownMenuItem>
+                                                    {canReturn && (
+                                                        <DropdownMenuItem
+                                                            asChild
+                                                        >
+                                                            <Link
+                                                                href={`/purchases/${purchase.id}/returns/create`}
+                                                            >
+                                                                <Undo2 className="size-4" />{' '}
+                                                                Purchase return
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                    )}
                                                     {canUpdate && (
                                                         <DropdownMenuItem
                                                             asChild

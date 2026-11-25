@@ -24,7 +24,7 @@ final class StockMovementMeta
             'stock_adjustment' => 'Stock Adjustment',
             'stock_take' => 'Stock Take',
             'purchase' => 'Purchase',
-            'purchase_receiving' => 'Goods Receiving',
+            'purchase_receiving' => 'Purchase Receiving',
             'purchase_return' => 'Purchase Return',
             // Written by PosService and SaleService.
             'sale' => 'Sale',

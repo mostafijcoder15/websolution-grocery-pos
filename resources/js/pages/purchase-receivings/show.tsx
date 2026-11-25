@@ -1,5 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, CheckCircle2, PackageCheck, Truck } from 'lucide-react';
+import {
+    ArrowLeft,
+    CheckCircle2,
+    PackageCheck,
+    Printer,
+    Truck,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { InfoItem } from '@/components/form-controls';
@@ -15,6 +21,20 @@ import { StatusDot } from '@/components/ui/list-card';
 import type { BreadcrumbItem } from '@/types/navigation';
 import type { PurchaseReceiving } from '@/types/purchase-receiving';
 
+function quantity(value: string | number | null | undefined): string {
+    return Number(value ?? 0).toLocaleString('en-US', {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3,
+    });
+}
+
+function money(value: string | number | null | undefined): string {
+    return Number(value ?? 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
+}
+
 export default function Show({
     receiving,
     canComplete,
@@ -25,6 +45,17 @@ export default function Show({
     const [busy, setBusy] = useState(false);
     const items = receiving.items ?? [];
     const completed = receiving.status === 'completed';
+
+    const totalQuantity = items.reduce(
+        (sum, item) => sum + Number(item.received_quantity ?? 0),
+        0,
+    );
+    const totalCost = items.reduce(
+        (sum, item) =>
+            sum +
+            Number(item.received_quantity ?? 0) * Number(item.unit_cost ?? 0),
+        0,
+    );
 
     const confirmComplete = () => {
         setBusy(true);
@@ -53,7 +84,7 @@ export default function Show({
                     </div>
                     <div>
                         <p className="text-[11px] font-semibold tracking-[0.16em] text-slate-400 uppercase">
-                            Purchases · Goods Receiving
+                            Purchases · Purchase Receiving
                         </p>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2">
                             <h1 className="font-mono text-xl font-bold text-slate-900">
@@ -88,6 +119,15 @@ export default function Show({
                             <ArrowLeft className="size-4" /> Back
                         </Link>
                     </Button>
+                    <Button variant="outline" size="sm" className="h-9" asChild>
+                        <a
+                            href={`/purchase-receivings/${receiving.id}/print`}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <Printer className="size-4" /> Print
+                        </a>
+                    </Button>
                     {canComplete && (
                         <Button
                             size="sm"
@@ -111,63 +151,85 @@ export default function Show({
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                        <th className="py-2 pr-3 font-medium">
-                                            Product
-                                        </th>
-                                        <th className="py-2 pr-3 font-medium">
-                                            Batch
-                                        </th>
-                                        <th className="py-2 pr-3 text-right font-medium">
-                                            Qty
-                                        </th>
-                                        <th className="py-2 text-right font-medium">
-                                            Unit Cost
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {items.map((item) => (
-                                        <tr
-                                            key={item.id}
-                                            className="border-b border-slate-50 last:border-0"
-                                        >
-                                            <td className="py-2 pr-3">
-                                                <span className="font-medium text-slate-900">
-                                                    {item.product?.name ??
-                                                        `#${item.product_id}`}
-                                                </span>
-                                                {item.product?.code && (
-                                                    <code className="block text-xs text-slate-400">
-                                                        {item.product.code}
-                                                    </code>
-                                                )}
-                                            </td>
-                                            <td className="py-2 pr-3 font-mono text-xs">
-                                                {item.batch?.batch_no ?? '—'}
-                                                {item.batch?.expiry_date && (
-                                                    <span className="block text-slate-400">
-                                                        exp{' '}
-                                                        {String(
-                                                            item.batch
-                                                                .expiry_date,
-                                                        ).slice(0, 10)}
+                        <div className="overflow-hidden rounded-xl border border-slate-200">
+                            <div className="overflow-x-auto">
+                                <table className="w-full min-w-[560px] text-sm">
+                                    <thead>
+                                        <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white/90 uppercase">
+                                            <th className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                                                Product
+                                            </th>
+                                            <th className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                                                Batch
+                                            </th>
+                                            <th className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">
+                                                Qty
+                                            </th>
+                                            <th className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">
+                                                Unit Cost
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-100 bg-white">
+                                        {items.map((item) => (
+                                            <tr
+                                                key={item.id}
+                                                className="transition-colors hover:bg-slate-50/70"
+                                            >
+                                                <td className="px-4 py-3">
+                                                    <span className="font-medium text-slate-900">
+                                                        {item.product?.name ??
+                                                            `#${item.product_id}`}
                                                     </span>
-                                                )}
+                                                    {item.product?.code && (
+                                                        <code className="block text-xs text-slate-400">
+                                                            {item.product.code}
+                                                        </code>
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-3 font-mono text-xs whitespace-nowrap">
+                                                    {item.batch?.batch_no ??
+                                                        '—'}
+                                                    {item.batch
+                                                        ?.expiry_date && (
+                                                        <span className="block text-slate-400">
+                                                            exp{' '}
+                                                            {String(
+                                                                item.batch
+                                                                    .expiry_date,
+                                                            ).slice(0, 10)}
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-3 text-right font-mono whitespace-nowrap">
+                                                    {quantity(
+                                                        item.received_quantity,
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-3 text-right font-mono whitespace-nowrap">
+                                                    {money(item.unit_cost)}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                    <tfoot className="border-t border-slate-200 bg-slate-50/70">
+                                        <tr>
+                                            <td
+                                                colSpan={2}
+                                                className="px-4 py-2.5 text-right text-sm font-semibold text-slate-500"
+                                            >
+                                                Total
                                             </td>
-                                            <td className="py-2 pr-3 text-right font-mono">
-                                                {String(item.received_quantity)}
+                                            <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-900">
+                                                {quantity(totalQuantity)}
                                             </td>
-                                            <td className="py-2 text-right font-mono">
-                                                {String(item.unit_cost ?? 0)}
+                                            <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
+                                                {money(totalCost)}
                                             </td>
                                         </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                                    </tfoot>
+                                </table>
+                            </div>
                         </div>
                     </CardContent>
                 </Card>
@@ -217,7 +279,7 @@ export default function Show({
 Show.layout = {
     breadcrumbs: [
         { title: 'Purchases', href: '/purchases' },
-        { title: 'Goods Receiving', href: '/purchase-receivings' },
+        { title: 'Purchase Receiving', href: '/purchase-receivings' },
         { title: 'Receiving Details', href: '#' },
     ] satisfies BreadcrumbItem[],
 };

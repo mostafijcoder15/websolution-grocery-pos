@@ -109,17 +109,17 @@ export default function Index({
                         Purchases
                     </p>
                     <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                        Goods Receiving
+                        Purchase Receiving
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
-                        Receive purchase goods into warehouse stock with batch
+                        Receive purchase lines into warehouse stock with batch
                         tracking.
                     </p>
                 </div>
                 {canCreate && (
                     <Button size="sm" className="h-9" asChild>
                         <Link href="/purchase-receivings/create">
-                            <Plus className="size-4" /> Receive Goods
+                            <Plus className="size-4" /> New Receiving
                         </Link>
                     </Button>
                 )}
@@ -187,7 +187,7 @@ export default function Index({
                                     className="px-5 py-14 text-center"
                                 >
                                     <p className="py-8 text-center text-sm text-slate-500">
-                                        No goods receivings found.
+                                        No purchase receivings found.
                                     </p>
                                 </td>
                             </tr>
@@ -288,7 +288,7 @@ export default function Index({
 Index.layout = {
     breadcrumbs: [
         { title: 'Purchases', href: '/purchases' },
-        { title: 'Goods Receiving', href: '/purchase-receivings' },
+        { title: 'Purchase Receiving', href: '/purchase-receivings' },
     ] satisfies BreadcrumbItem[],
 };
 

@@ -28,7 +28,7 @@ export function AppSidebar() {
         <Sidebar
             collapsible="icon"
             variant="sidebar"
-            className="top-16! h-[calc(100svh-4rem)]! border-r border-[#164e96] bg-[#1b5bb5]"
+            className="top-16! h-[calc(100svh-4rem)]! border-r border-[#164e96] bg-[#1b5bb5] print:hidden"
         >
             <SidebarHeader className="bg-transparent px-4 pt-4 pb-0 md:hidden">
                 <SidebarMenu>

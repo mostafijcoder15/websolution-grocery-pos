@@ -223,7 +223,7 @@ export default function Show({
                             <Link
                                 href={`/purchase-receivings/create?purchase_id=${purchase.id}`}
                             >
-                                <Package className="size-4" /> Receive Goods
+                                <Package className="size-4" /> New Receiving
                             </Link>
                         </Button>
                     )}
@@ -502,11 +502,12 @@ export default function Show({
                         </CardContent>
                         <CardContent className="border-t border-slate-100 pt-5">
                             <h3 className="mb-2 text-sm font-semibold text-slate-800">
-                                Goods Receivings
+                                Purchase Receivings
                             </h3>
                             {receivings.length === 0 ? (
                                 <p className="text-sm text-slate-500">
-                                    No goods received for this purchase yet.
+                                    No receivings recorded for this purchase
+                                    yet.
                                 </p>
                             ) : (
                                 <ul className="grid gap-2">

@@ -1,11 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import {
-    ChevronLeft,
-    ChevronRight,
-    ExternalLink,
-    Search,
-    X,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +16,6 @@ import {
 } from '@/components/ui/list-card';
 import type { BreadcrumbItem } from '@/types/navigation';
 import type {
-    PurchaseReturn,
     PurchaseReturnFilters,
     PurchaseReturnPage,
 } from '@/types/purchase';
@@ -202,8 +195,9 @@ export default function Index({
                                             <Link
                                                 href={`/purchase-returns/${entry.id}`}
                                                 aria-label={`View ${entry.return_no}`}
+                                                title="View return"
                                             >
-                                                <ExternalLink className="size-4" />
+                                                <Eye className="size-4" />
                                             </Link>
                                         </Button>
                                     </ListCell>

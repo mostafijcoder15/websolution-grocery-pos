@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Purchase\StorePurchaseReceivingRequest;
 use App\Models\Branch;
 use App\Models\Purchase;
+use App\Models\PurchaseOrder;
 use App\Models\PurchaseReceiving;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\PurchaseReceivingService;
+use App\Services\PurchaseService;
 use App\Support\FlashToast;
 use App\Support\Idempotency;
 use Illuminate\Http\RedirectResponse;
@@ -53,12 +55,40 @@ class PurchaseReceivingController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request): Response|RedirectResponse
     {
         Gate::authorize('create', PurchaseReceiving::class);
 
         $user = $request->user();
         $preselected = is_numeric($request->query('purchase_id')) ? (int) $request->query('purchase_id') : null;
+        $preselectedOrderId = is_numeric($request->query('purchase_order_id')) ? (int) $request->query('purchase_order_id') : null;
+
+        if ($preselectedOrderId !== null) {
+            $order = PurchaseOrder::query()
+                ->with(['supplier:id,name', 'branch:id,name', 'items.product:id,name,code,sku,has_expiry'])
+                ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+                ->whereKey($preselectedOrderId)
+                ->first();
+
+            abort_unless($order !== null, 404);
+
+            $linkedPurchaseId = Purchase::query()->where('purchase_order_id', $order->id)->value('id');
+
+            if ($linkedPurchaseId !== null) {
+                return to_route('purchase-receivings.create', ['purchase_id' => $linkedPurchaseId]);
+            }
+
+            abort_unless($order->status === 'confirmed', 422, 'Only confirmed purchase orders can be received.');
+
+            return Inertia::render('purchase-receivings/create', [
+                'purchaseOptions' => [],
+                'warehouseOptions' => $this->warehouseOptions($user),
+                'preselectedPurchase' => null,
+                'preselectedPurchaseId' => null,
+                'preselectedOrder' => $this->presentOrder($order),
+                'paymentMethods' => PurchaseService::PAYMENT_METHODS,
+            ]);
+        }
 
         $purchase = null;
 
@@ -77,6 +107,8 @@ class PurchaseReceivingController extends Controller
             'warehouseOptions' => $this->warehouseOptions($user),
             'preselectedPurchase' => $purchase,
             'preselectedPurchaseId' => $preselected,
+            'preselectedOrder' => null,
+            'paymentMethods' => PurchaseService::PAYMENT_METHODS,
         ]);
     }
 
@@ -86,9 +118,11 @@ class PurchaseReceivingController extends Controller
             $request->user(),
             'purchase_receiving.create',
             $request->header('X-Idempotency-Key'),
-            fn () => $this->receivingService->create($request->user(), $request->validated())
+            fn () => $request->filled('purchase_order_id')
+                ? $this->receivingService->createFromOrder($request->user(), $request->validated())
+                : $this->receivingService->create($request->user(), $request->validated())
         );
-        FlashToast::success('Goods received successfully.');
+        FlashToast::success('Purchase received successfully.');
 
         return to_route('purchase-receivings.show', $receiving);
     }
@@ -113,6 +147,29 @@ class PurchaseReceivingController extends Controller
         return Inertia::render('purchase-receivings/show', [
             'receiving' => $receiving,
             'canComplete' => $request->user()->can('complete', $receiving) && $receiving->status === 'in_progress',
+        ]);
+    }
+
+    public function print(Request $request, PurchaseReceiving $receiving): Response
+    {
+        Gate::authorize('view', $receiving);
+        $this->ensureScoped($request, $receiving);
+
+        $receiving->load([
+            'company:id,name,legal_name,phone,email,address,vat_number,tax_id',
+            'branch:id,name,address,phone',
+            'warehouse:id,name',
+            'purchase:id,purchase_no,purchase_date,supplier_id',
+            'purchase.supplier:id,name,phone,email,address',
+            'receivedBy:id,name',
+            'items.product:id,name,code,sku',
+            'items.batch:id,batch_no,expiry_date',
+            'items.purchaseItem:id,unit_id',
+            'items.purchaseItem.unit:id,name,short_code',
+        ]);
+
+        return Inertia::render('purchase-receivings/print', [
+            'receiving' => $receiving,
         ]);
     }
 
@@ -173,6 +230,36 @@ class PurchaseReceivingController extends Controller
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Payload for the receiving screen when it is opened straight from a
+     * purchase order: the order lines replace the purchase lines until the
+     * invoice is created on submit.
+     *
+     * @return array<string, mixed>
+     */
+    private function presentOrder(PurchaseOrder $order): array
+    {
+        return [
+            'id' => $order->id,
+            'po_no' => $order->po_no,
+            'order_date' => $order->order_date?->toDateString(),
+            'expected_date' => $order->expected_date?->toDateString(),
+            'total' => (string) ($order->total ?? 0),
+            'supplier' => $order->supplier?->only(['id', 'name']),
+            'branch' => $order->branch?->only(['id', 'name']),
+            'items' => $order->items->map(fn ($item) => [
+                'purchase_order_item_id' => $item->id,
+                'product_id' => $item->product_id,
+                'product_name' => $item->product?->name,
+                'product_code' => $item->product?->code,
+                'quantity' => (string) $item->quantity,
+                'received_quantity' => (string) ($item->received_quantity ?? 0),
+                'unit_cost' => (string) ($item->unit_cost ?? 0),
+                'has_expiry' => (bool) ($item->product?->has_expiry ?? false),
+            ])->all(),
+        ];
     }
 
     private function ensureScoped(Request $request, PurchaseReceiving $receiving): void

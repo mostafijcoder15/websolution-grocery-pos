@@ -164,7 +164,7 @@ final class PermissionCatalog
                 ['purchases.delete', 'Cancel Purchases', 'Cancel unpaid purchases without returns.'],
                 ['purchases.pay', 'Record Supplier Payments', 'Record payments against purchase dues.'],
                 ['purchases.returns', 'Manage Purchase Returns', 'Create and cancel purchase returns.'],
-                ['purchases.receive', 'Receive Goods', 'Receive purchase goods into warehouse stock with batches.'],
+                ['purchases.receive', 'Purchase Receiving', 'Receive purchase lines into warehouse stock with batches.'],
                 ['purchases.view_reports', 'View Purchase Reports', 'Access purchase summaries, supplier and product breakdowns.'],
                 ['purchases.export', 'Export Purchase Reports', 'Export the filtered purchases report to CSV.'],
             ]),

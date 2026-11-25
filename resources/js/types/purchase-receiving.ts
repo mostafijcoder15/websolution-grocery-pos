@@ -85,6 +85,28 @@ export type ReceivablePurchaseItem = {
     manufacturing_date: string | null;
 };
 
+export type ReceivableOrderItem = {
+    purchase_order_item_id: number;
+    product_id: number;
+    product_name: string | null;
+    product_code: string | null;
+    quantity: string | number;
+    received_quantity: string | number | null;
+    unit_cost: string | number | null;
+    has_expiry: boolean;
+};
+
+export type ReceivableOrder = {
+    id: number;
+    po_no: string;
+    order_date: string | null;
+    expected_date: string | null;
+    total: string | number;
+    supplier?: { id: number; name: string } | null;
+    branch?: { id: number; name: string } | null;
+    items: ReceivableOrderItem[];
+};
+
 export type ReceivablePurchase = {
     id: number;
     purchase_no: string;

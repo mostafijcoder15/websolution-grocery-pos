@@ -56,7 +56,9 @@ export function PurchaseReturnForm({
     const action = `/purchases/${purchase.id}/returns`;
     const items = purchase.items ?? [];
 
-    const [returnDate, setReturnDate] = useState('');
+    const [returnDate, setReturnDate] = useState(
+        new Date().toISOString().slice(0, 10),
+    );
     const [reason, setReason] = useState('');
     const [refundAmount, setRefundAmount] = useState('');
     const [rows, setRows] = useState<ReturnRow[]>(
@@ -496,7 +498,7 @@ export function PurchaseReturnForm({
                                                         )}
                                                         {row.returned_quantity >
                                                             0 && (
-                                                            <span className="block text-xs text-slate-400">
+                                                            <span className="block text-xs font-medium text-red-600">
                                                                 {
                                                                     row.returned_quantity
                                                                 }{' '}

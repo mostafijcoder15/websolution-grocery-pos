@@ -452,56 +452,60 @@ export default function Show({
                                     className="py-6"
                                 />
                             ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm">
-                                        <thead>
-                                            <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                                <th className="py-2 pr-3 font-medium">
-                                                    Date
-                                                </th>
-                                                <th className="py-2 pr-3 font-medium">
-                                                    Type
-                                                </th>
-                                                <th className="py-2 pr-3 font-medium">
-                                                    Note
-                                                </th>
-                                                <th className="py-2 pr-3 text-right font-medium">
-                                                    Amount
-                                                </th>
-                                                <th className="py-2 text-right font-medium">
-                                                    Balance
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {ledger.map((entry) => (
-                                                <tr
-                                                    key={entry.id}
-                                                    className="border-b border-slate-50 last:border-0"
-                                                >
-                                                    <td className="py-2 pr-3 whitespace-nowrap text-slate-500">
-                                                        {formatDateTime(
-                                                            entry.created_at,
-                                                        ) ?? '—'}
-                                                    </td>
-                                                    <td className="py-2 pr-3 capitalize">
-                                                        {entry.type}
-                                                    </td>
-                                                    <td className="py-2 pr-3 text-slate-600">
-                                                        {entry.note ?? '—'}
-                                                    </td>
-                                                    <td className="py-2 pr-3 text-right font-mono">
-                                                        {money(entry.amount)}
-                                                    </td>
-                                                    <td className="py-2 text-right font-mono">
-                                                        {money(
-                                                            entry.balance_after,
-                                                        )}
-                                                    </td>
+                                <div className="overflow-hidden rounded-xl border border-slate-200">
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full min-w-[580px] text-sm">
+                                            <thead>
+                                                <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white/90 uppercase">
+                                                    <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
+                                                        Date
+                                                    </th>
+                                                    <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
+                                                        Type
+                                                    </th>
+                                                    <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
+                                                        Note
+                                                    </th>
+                                                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">
+                                                        Amount
+                                                    </th>
+                                                    <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">
+                                                        Balance
+                                                    </th>
                                                 </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100 bg-white">
+                                                {ledger.map((entry) => (
+                                                    <tr
+                                                        key={entry.id}
+                                                        className="transition-colors hover:bg-slate-50"
+                                                    >
+                                                        <td className="px-3 py-3 whitespace-nowrap text-slate-500">
+                                                            {formatDateTime(
+                                                                entry.created_at,
+                                                            ) ?? '—'}
+                                                        </td>
+                                                        <td className="px-3 py-3 whitespace-nowrap capitalize">
+                                                            {entry.type}
+                                                        </td>
+                                                        <td className="px-3 py-3 text-slate-600">
+                                                            {entry.note ?? '—'}
+                                                        </td>
+                                                        <td className="px-3 py-3 text-right font-mono whitespace-nowrap">
+                                                            {money(
+                                                                entry.amount,
+                                                            )}
+                                                        </td>
+                                                        <td className="px-3 py-3 text-right font-mono whitespace-nowrap">
+                                                            {money(
+                                                                entry.balance_after,
+                                                            )}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
                                 </div>
                             )}
                         </CardContent>
@@ -845,9 +849,9 @@ function ProductsCard({
                                 size="sm"
                                 disabled={busy}
                                 onClick={attach}
-                                className="h-9 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
+                                className="h-9 bg-red-600 text-white hover:bg-red-700"
                             >
-                                Link
+                                Save
                             </Button>
                         </div>
                     </div>
@@ -860,119 +864,126 @@ function ProductsCard({
                         className="py-6"
                     />
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b border-[#164e96] bg-[#1b5bb5] text-left text-xs text-white/85">
-                                    <th className="py-2 pr-3 font-medium">
-                                        Product
-                                    </th>
-                                    <th className="py-2 pr-3 font-medium">
-                                        Supplier Code
-                                    </th>
-                                    <th className="py-2 pr-3 text-right font-medium">
-                                        Unit Cost
-                                    </th>
-                                    <th className="py-2 pr-3 font-medium">
-                                        Pack
-                                    </th>
-                                    <th className="py-2 pr-3 font-medium">
-                                        Preferred
-                                    </th>
-                                    {canAssignProducts && (
-                                        <th className="py-2 text-right font-medium">
-                                            Actions
+                    <div className="overflow-hidden rounded-xl border border-slate-200">
+                        <div className="overflow-x-auto">
+                            <table className="w-full min-w-[640px] text-sm">
+                                <thead>
+                                    <tr className="bg-[#1b5bb5] text-left text-[11px] font-semibold tracking-[0.08em] text-white/90 uppercase">
+                                        <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
+                                            Product
                                         </th>
-                                    )}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {links.map((link) => (
-                                    <tr
-                                        key={link.id}
-                                        className="border-b border-slate-50 last:border-0"
-                                    >
-                                        <td className="py-2 pr-3">
-                                            <span className="font-medium text-slate-900">
-                                                {link.product?.name ??
-                                                    `#${link.product_id}`}
-                                            </span>
-                                            {link.product?.code && (
-                                                <code className="block text-xs text-slate-400">
-                                                    {link.product.code}
-                                                </code>
-                                            )}
-                                        </td>
-                                        <td className="py-2 pr-3 text-slate-600">
-                                            {link.supplier_product_code ?? '—'}
-                                        </td>
-                                        <td className="py-2 pr-3 text-right font-mono">
-                                            {money(link.unit_cost)}
-                                        </td>
-                                        <td className="py-2 pr-3 text-slate-600">
-                                            {link.pack_unit?.short_code ??
-                                                link.pack_unit?.name ??
-                                                '—'}
-                                        </td>
-                                        <td className="py-2 pr-3">
-                                            <button
-                                                type="button"
-                                                disabled={!canAssignProducts}
-                                                onClick={() =>
-                                                    makePreferred(link)
-                                                }
-                                                aria-label={
-                                                    link.is_preferred
-                                                        ? 'Preferred supplier product'
-                                                        : 'Mark as preferred'
-                                                }
-                                                className={
-                                                    link.is_preferred
-                                                        ? 'text-amber-500'
-                                                        : 'text-slate-300 hover:text-amber-400'
-                                                }
-                                            >
-                                                <Star
-                                                    className="size-4"
-                                                    fill={
-                                                        link.is_preferred
-                                                            ? 'currentColor'
-                                                            : 'none'
-                                                    }
-                                                />
-                                            </button>
-                                        </td>
+                                        <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
+                                            Supplier Code
+                                        </th>
+                                        <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">
+                                            Unit Cost
+                                        </th>
+                                        <th className="px-3 py-2.5 font-semibold whitespace-nowrap">
+                                            Pack
+                                        </th>
+                                        <th className="px-3 py-2.5 text-center font-semibold whitespace-nowrap">
+                                            Preferred
+                                        </th>
                                         {canAssignProducts && (
-                                            <td className="py-2 text-right">
-                                                <div className="flex justify-end gap-1">
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        onClick={() =>
-                                                            openEdit(link)
-                                                        }
-                                                        aria-label="Edit link"
-                                                    >
-                                                        <Pencil className="size-4" />
-                                                    </Button>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        onClick={() =>
-                                                            unlink(link)
-                                                        }
-                                                        aria-label="Unlink product"
-                                                        className="text-red-600 hover:text-red-700"
-                                                    >
-                                                        <Trash2 className="size-4" />
-                                                    </Button>
-                                                </div>
-                                            </td>
+                                            <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">
+                                                Actions
+                                            </th>
                                         )}
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 bg-white">
+                                    {links.map((link) => (
+                                        <tr
+                                            key={link.id}
+                                            className="transition-colors hover:bg-slate-50"
+                                        >
+                                            <td className="px-3 py-3">
+                                                <span className="font-semibold text-slate-900">
+                                                    {link.product?.name ??
+                                                        `#${link.product_id}`}
+                                                </span>
+                                                {link.product?.code && (
+                                                    <code className="block text-xs text-slate-400">
+                                                        {link.product.code}
+                                                    </code>
+                                                )}
+                                            </td>
+                                            <td className="px-3 py-3 whitespace-nowrap text-slate-600">
+                                                {link.supplier_product_code ??
+                                                    '—'}
+                                            </td>
+                                            <td className="px-3 py-3 text-right font-mono whitespace-nowrap">
+                                                {money(link.unit_cost)}
+                                            </td>
+                                            <td className="px-3 py-3 whitespace-nowrap text-slate-600">
+                                                {link.pack_unit?.short_code ??
+                                                    link.pack_unit?.name ??
+                                                    '—'}
+                                            </td>
+                                            <td className="px-3 py-3">
+                                                <div className="flex justify-center">
+                                                    <button
+                                                        type="button"
+                                                        disabled={
+                                                            !canAssignProducts
+                                                        }
+                                                        onClick={() =>
+                                                            makePreferred(link)
+                                                        }
+                                                        aria-label={
+                                                            link.is_preferred
+                                                                ? 'Preferred supplier product'
+                                                                : 'Mark as preferred'
+                                                        }
+                                                        className={
+                                                            link.is_preferred
+                                                                ? 'text-amber-500'
+                                                                : 'text-slate-300 hover:text-amber-400'
+                                                        }
+                                                    >
+                                                        <Star
+                                                            className="size-4"
+                                                            fill={
+                                                                link.is_preferred
+                                                                    ? 'currentColor'
+                                                                    : 'none'
+                                                            }
+                                                        />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                            {canAssignProducts && (
+                                                <td className="px-3 py-3 text-right">
+                                                    <div className="flex justify-end gap-1">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            onClick={() =>
+                                                                openEdit(link)
+                                                            }
+                                                            aria-label="Edit link"
+                                                        >
+                                                            <Pencil className="size-4" />
+                                                        </Button>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            onClick={() =>
+                                                                unlink(link)
+                                                            }
+                                                            aria-label="Unlink product"
+                                                            className="text-red-600 hover:text-red-700"
+                                                        >
+                                                            <Trash2 className="size-4" />
+                                                        </Button>
+                                                    </div>
+                                                </td>
+                                            )}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 )}
             </CardContent>

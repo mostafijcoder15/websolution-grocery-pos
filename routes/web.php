@@ -344,6 +344,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/create', 'create')->name('create')->middleware('permission:purchases.receive');
         Route::post('/', 'store')->name('store')->middleware('permission:purchases.receive');
         Route::get('/{receiving}', 'show')->name('show')->middleware('permission:purchases.view');
+        Route::get('/{receiving}/print', 'print')->name('print')->middleware('permission:purchases.view');
         Route::patch('/{receiving}/complete', 'complete')->name('complete')->middleware('permission:purchases.receive');
     });
 

@@ -27,7 +27,7 @@ export function AppSidebarHeader({
     const company = auth.company;
 
     return (
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white pr-3 pl-2 shadow-sm md:px-4 md:pl-3">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white pr-3 pl-2 shadow-sm md:px-4 md:pl-3 print:hidden">
             <div className="flex min-w-0 items-center gap-2 sm:gap-4">
                 <SidebarTrigger className="shrink-0 text-slate-600 hover:bg-slate-100 hover:text-slate-900" />
                 <Link

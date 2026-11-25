@@ -377,7 +377,7 @@ export const navigationGroups: SidebarNavGroup[] = [
                         roles: managers,
                     },
                     {
-                        title: 'Goods Receiving',
+                        title: 'Purchase Receiving',
                         href: '/purchase-receivings',
                         icon: PackageCheck,
                         roles: managers,

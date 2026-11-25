@@ -108,6 +108,18 @@ test('company administrators can receive goods partially with batch and stock up
     $this->actingAs($admin)->get(route('purchases.show', $deps['purchase']))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('purchase.receivings', fn ($receivings) => count($receivings) === 1));
+
+    // The printable receiving document renders with its lines for the same scope.
+    $this->actingAs($admin)->get(route('purchase-receivings.print', $receiving))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-receivings/print')
+            ->where('receiving.id', $receiving->id)
+            ->has('receiving.items', 1));
+
+    // Another company cannot open the printable document.
+    $foreignAdmin = receivingAdmin(Company::factory()->create());
+    $this->actingAs($foreignAdmin)->get(route('purchase-receivings.print', $receiving))->assertForbidden();
 });
 
 test('full receiving auto-completes and manual complete works', function () {
@@ -183,10 +195,12 @@ test('receiving validation rejects over-receiving, duplicates and wrong purchase
         ],
     ]))->assertSessionHasErrors();
 
-    // Missing batch number.
+    // Batch number is optional: the service assigns a stable invoice-scoped one.
     $this->actingAs($admin)->post(route('purchase-receivings.store'), receivingPayload($deps, [
         'items' => [['purchase_item_id' => $deps['item']->id, 'received_quantity' => '1']],
-    ]))->assertSessionHasErrors(['items.0.batch_no']);
+    ]))->assertSessionHasNoErrors();
+
+    expect(Batch::query()->where('batch_no', 'like', 'AUTO-%')->exists())->toBeTrue();
 
     // Expiry required for expirable products.
     $deps['product']->update(['has_expiry' => true]);

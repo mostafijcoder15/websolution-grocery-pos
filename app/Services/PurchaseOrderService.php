@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\PurchaseOrderSentMail;
 use App\Models\Branch;
 use App\Models\Product;
+use App\Models\Purchase;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\SupplierProduct;
@@ -175,6 +176,10 @@ class PurchaseOrderService
     {
         return DB::transaction(function () use ($actor, $order, $note): PurchaseOrder {
             abort_unless(in_array($order->status, self::CANCELLABLE, true), 422, 'This purchase order can no longer be cancelled.');
+
+            if (Purchase::query()->where('purchase_order_id', $order->id)->exists()) {
+                throw ValidationException::withMessages(['order' => 'Receiving has already started for this order. Cancel the purchase instead.']);
+            }
 
             $old = $order->only('status');
             $order->status = 'cancelled';

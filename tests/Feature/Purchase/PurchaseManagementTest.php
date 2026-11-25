@@ -4,6 +4,7 @@ use App\Models\Batch;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\Permission;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseReturn;
@@ -186,6 +187,13 @@ test('purchase returns adjust totals, dues, balances and reverse on cancel', fun
     ])->assertSessionHasNoErrors();
 
     $batch = Batch::where('batch_no', 'RET-B1')->first();
+
+    // The return form opens with the received lines ready to tick.
+    $this->actingAs($admin)->get(route('purchases.returns.create', $purchase))
+        ->assertInertia(fn ($page) => $page
+            ->component('purchase-returns/create')
+            ->where('purchase.id', $purchase->id)
+            ->has('purchase.items', 1));
     expect((string) StockLevel::where('product_id', $deps['product']->id)->value('quantity'))->toBe('10.000');
 
     $this->actingAs($admin)->post(route('purchases.returns.store', $purchase), [
@@ -240,6 +248,27 @@ test('purchase listing is company scoped and supports filters', function () {
         ->assertInertia(fn ($page) => $page->where('purchases.total', 2));
     $this->actingAs($admin)->get(route('purchase-returns.index'))
         ->assertInertia(fn ($page) => $page->component('purchase-returns/index'));
+});
+
+test('purchase listing exposes the purchase return action to permitted users only', function () {
+    $company = Company::factory()->create();
+    $admin = purchaseAdmin($company);
+
+    $this->actingAs($admin)->get(route('purchases.index'))
+        ->assertInertia(fn ($page) => $page->where('canReturn', true));
+
+    $viewer = User::factory()->create(['company_id' => $company->id]);
+    $role = Role::factory()->create(['company_id' => $company->id, 'slug' => 'viewer']);
+    $role->permissions()->attach(
+        Permission::query()->firstOrCreate(
+            ['slug' => 'purchases.view'],
+            ['name' => 'View Purchases', 'group' => 'purchases'],
+        ),
+    );
+    $viewer->roles()->attach($role, ['company_id' => $company->id]);
+
+    $this->actingAs($viewer)->get(route('purchases.index'))
+        ->assertInertia(fn ($page) => $page->where('canReturn', false));
 });
 
 test('company users cannot access another company purchase', function () {

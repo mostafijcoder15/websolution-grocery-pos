@@ -7,7 +7,9 @@ use App\Http\Requests\PurchaseOrder\UpdatePurchaseOrderRequest;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Product;
+use App\Models\Purchase;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseReceiving;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\PurchaseOrderService;
@@ -129,6 +131,8 @@ class PurchaseOrderController extends Controller
             'canUpdate' => $user->can('update', $order) && $order->status === 'draft',
             'canDelete' => $user->can('delete', $order) && $order->status === 'draft',
             'canTransition' => $user->can('transition', $order),
+            'canReceive' => $user->can('create', PurchaseReceiving::class),
+            'linkedPurchase' => Purchase::query()->where('purchase_order_id', $order->id)->first(['id', 'purchase_no']),
         ]);
     }
 
@@ -190,10 +194,23 @@ class PurchaseOrderController extends Controller
         Gate::authorize('transition', $order);
         $this->ensureScoped($request, $order);
 
-        $this->orderService->confirm($request->user(), $order);
+        $order = $this->orderService->confirm($request->user(), $order);
+
+        $purchase = Purchase::query()->where('purchase_order_id', $order->id)->first();
+
+        if ($request->user()->can('create', PurchaseReceiving::class)) {
+            FlashToast::success($purchase !== null
+                ? 'Purchase order confirmed. Continue receiving the remaining items.'
+                : 'Purchase order confirmed. Receive the items to move them into stock.');
+
+            return $purchase !== null
+                ? to_route('purchase-receivings.create', ['purchase_id' => $purchase->id])
+                : to_route('purchase-receivings.create', ['purchase_order_id' => $order->id]);
+        }
+
         FlashToast::success('Purchase order confirmed.');
 
-        return back();
+        return to_route('purchase-orders.show', $order);
     }
 
     public function cancel(Request $request, PurchaseOrder $order): RedirectResponse

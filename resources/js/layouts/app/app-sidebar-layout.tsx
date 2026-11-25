@@ -15,9 +15,11 @@ export default function AppSidebarLayout({
                 <AppSidebar />
                 <AppContent
                     variant="sidebar"
-                    className="min-w-0 overflow-x-clip bg-slate-100"
+                    className="min-w-0 overflow-x-clip bg-slate-100 print:overflow-visible print:bg-white"
                 >
-                    <div className="flex-1 bg-slate-100">{children}</div>
+                    <div className="flex-1 bg-slate-100 print:bg-white">
+                        {children}
+                    </div>
                 </AppContent>
             </div>
         </AppShell>

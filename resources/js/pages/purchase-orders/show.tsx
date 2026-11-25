@@ -137,11 +137,15 @@ export default function Show({
     canUpdate,
     canDelete,
     canTransition,
+    canReceive,
+    linkedPurchase,
 }: {
     order: PurchaseOrder;
     canUpdate: boolean;
     canDelete: boolean;
     canTransition: boolean;
+    canReceive: boolean;
+    linkedPurchase: { id: number; purchase_no: string } | null;
 }) {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [showCancelDialog, setShowCancelDialog] = useState(false);
@@ -280,6 +284,39 @@ export default function Show({
                             <CheckCircle2 className="size-4" /> Confirm Order
                         </Button>
                     )}
+                    {canReceive &&
+                        order.status === 'confirmed' &&
+                        !linkedPurchase && (
+                            <Button
+                                size="sm"
+                                className="h-9 bg-emerald-600 text-white hover:bg-emerald-700"
+                                asChild
+                            >
+                                <Link
+                                    href={`/purchase-receivings/create?purchase_order_id=${order.id}`}
+                                >
+                                    <Truck className="size-4" /> New Receiving
+                                </Link>
+                            </Button>
+                        )}
+                    {canReceive &&
+                        linkedPurchase &&
+                        ['confirmed', 'partially_received'].includes(
+                            order.status,
+                        ) && (
+                            <Button
+                                size="sm"
+                                className="h-9 bg-amber-600 text-white hover:bg-amber-700"
+                                asChild
+                            >
+                                <Link
+                                    href={`/purchase-receivings/create?purchase_id=${linkedPurchase.id}`}
+                                >
+                                    <Truck className="size-4" /> Continue
+                                    Receiving
+                                </Link>
+                            </Button>
+                        )}
                     {canTransition &&
                         ['draft', 'sent', 'confirmed'].includes(
                             order.status,

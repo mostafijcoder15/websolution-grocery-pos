@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Batch;
 use App\Models\Branch;
+use App\Models\Company;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseOrder;
@@ -69,6 +70,94 @@ class PurchaseService
             $this->postPurchaseLedger($actor, $purchase->refresh());
 
             AuditLogger::record($actor, 'Purchase Created', 'purchase', $purchase->id, $companyId, $actor->branch_id, [], $purchase->fresh()?->toArray() ?? []);
+
+            return $purchase->refresh();
+        });
+    }
+
+    /**
+     * Create the purchase invoice for a confirmed purchase order.
+     *
+     * The goods-receiving screen calls this so the operator never retypes the
+     * order: lines, costs, discount and tax are copied from the order, the
+     * supplier ledger is posted and an optional payment is recorded in the
+     * same transaction as the stock movement.
+     */
+    public function createFromOrder(
+        User $actor,
+        PurchaseOrder $order,
+        mixed $warehouseId,
+        string $paidAmount = '0',
+        ?string $paymentMethod = null,
+        ?string $paymentNote = null,
+    ): Purchase {
+        return DB::transaction(function () use ($actor, $order, $warehouseId, $paidAmount, $paymentMethod, $paymentNote): Purchase {
+            $locked = PurchaseOrder::query()
+                ->when($actor->company_id !== null, fn ($query) => $query->where('company_id', $actor->company_id))
+                ->whereKey($order->id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_unless($locked !== null, 404);
+            abort_unless($locked->status === 'confirmed', 422, 'Only confirmed purchase orders can be received.');
+
+            if (Purchase::query()->where('purchase_order_id', $locked->id)->exists()) {
+                throw ValidationException::withMessages(['purchase_order_id' => 'This purchase order already has a purchase invoice.']);
+            }
+
+            $warehouse = $this->resolveWarehouse($locked->company_id, $locked->branch_id, $warehouseId);
+
+            $purchase = new Purchase;
+            $purchase->company_id = $locked->company_id;
+            $purchase->branch_id = $locked->branch_id;
+            $purchase->warehouse_id = $warehouse->id;
+            $purchase->supplier_id = $locked->supplier_id;
+            $purchase->purchase_order_id = $locked->id;
+            $purchase->purchase_no = $this->resolvePurchaseNo($locked->company_id, $locked->branch_id, null);
+            $purchase->purchase_date = today()->toDateString();
+            $purchase->currency_code = Company::query()->whereKey($locked->company_id)->value('currency') ?? 'USD';
+            $purchase->currency_rate = 1;
+            $purchase->discount = $locked->discount ?? 0;
+            $purchase->tax = $locked->tax ?? 0;
+            $purchase->shipping_cost = 0;
+            $purchase->other_charges = 0;
+            $purchase->note = $locked->note;
+            $purchase->created_by = $actor->id;
+            $purchase->save();
+
+            foreach ($locked->items()->get() as $line) {
+                $product = $this->resolveProduct($locked->company_id, $line->product_id);
+                $quantity = (string) $line->quantity;
+                $unitCost = (string) ($line->unit_cost ?? 0);
+
+                $purchase->items()->create([
+                    'company_id' => $locked->company_id,
+                    'product_id' => $product->id,
+                    'unit_id' => $product->unit_id,
+                    'quantity' => $quantity,
+                    'received_quantity' => 0,
+                    'unit_cost' => $unitCost,
+                    'discount' => 0,
+                    'tax_rate' => 0,
+                    'tax_amount' => 0,
+                    'line_total' => bcmul($quantity, $unitCost, 2),
+                ]);
+            }
+
+            $this->recalculate($purchase->refresh());
+            $this->postPurchaseLedger($actor, $purchase->refresh());
+
+            $paid = $paidAmount === '' ? '0' : $paidAmount;
+
+            if (bccomp($paid, '0', 2) === 1) {
+                if (bccomp($paid, (string) $purchase->total, 2) === 1) {
+                    throw ValidationException::withMessages(['paid_amount' => 'Paid amount cannot exceed the purchase total.']);
+                }
+
+                $this->applyPayment($actor, $purchase->refresh(), $paid, $paymentMethod, $paymentNote);
+            }
+
+            AuditLogger::record($actor, 'Purchase Created From Order', 'purchase', $purchase->id, $purchase->company_id, $actor->branch_id, [], $purchase->fresh()?->toArray() ?? []);
 
             return $purchase->refresh();
         });
