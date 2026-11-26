@@ -90,7 +90,7 @@ export function UnitForm({
     const [name, setName] = useState(unit?.name ?? '');
     const [shortCode, setShortCode] = useState(unit?.short_code ?? '');
     const [baseType, setBaseType] = useState<string>(
-        unit?.base_type ?? 'discrete',
+        unit?.base_type ?? 'quantity',
     );
     const [decimalPlaces, setDecimalPlaces] = useState(
         unit?.decimal_places !== null && unit?.decimal_places !== undefined
@@ -327,8 +327,10 @@ export function UnitForm({
                                                 setBaseType(event.target.value);
                                                 markTouched('base_type');
                                                 if (
-                                                    event.target.value ===
-                                                        'discrete' &&
+                                                    (event.target.value ===
+                                                        'quantity' ||
+                                                        event.target.value ===
+                                                            'packaging') &&
                                                     decimalPlaces !== '0'
                                                 ) {
                                                     setDecimalPlaces('0');

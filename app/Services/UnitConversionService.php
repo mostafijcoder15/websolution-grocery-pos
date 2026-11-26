@@ -223,7 +223,7 @@ class UnitConversionService
 
         // Cross-type conversions need product-specific physical semantics;
         // only same-base-type pairs convert directly.
-        if (($fromUnit->base_type ?? 'discrete') !== ($toUnit->base_type ?? 'discrete')) {
+        if (($fromUnit->base_type ?? 'quantity') !== ($toUnit->base_type ?? 'quantity')) {
             throw ValidationException::withMessages([
                 'to_unit_id' => "Units of type '{$fromUnit->base_type}' cannot convert directly to '{$toUnit->base_type}'. Conversions are allowed within the same base type.",
             ]);

@@ -58,7 +58,7 @@ class StockAdjustmentService
             $adjustment->reference_type = $reasonType;
             $adjustment->adjustment_date = $attributes['adjustment_date'] ?? today()->toDateString();
             $adjustment->reference_number = $attributes['reference_number'] ?? null;
-            $adjustment->reason = $attributes['reason'];
+            $adjustment->reason = $attributes['reason'] ?? null;
             $adjustment->notes = $attributes['notes'] ?? null;
             $adjustment->status = 'draft';
             $adjustment->created_by = $actor->id;
@@ -199,7 +199,7 @@ class StockAdjustmentService
         return DB::transaction(function () use ($actor, $adjustment, $reason): StockAdjustment {
             $locked = StockAdjustment::query()->whereKey($adjustment->id)->lockForUpdate()->firstOrFail();
 
-            abort_unless(in_array($locked->status, ['draft', 'approved', 'confirmed'], true), 422, 'Only draft or confirmed adjustments can be cancelled.');
+            abort_unless(in_array($locked->status, ['draft', 'approved', 'confirmed'], true), 422, 'Only draft, approved or confirmed adjustments can be cancelled.');
 
             if ($locked->status === 'draft') {
                 $locked->status = 'cancelled';
@@ -215,8 +215,8 @@ class StockAdjustmentService
 
             $locked->loadMissing(['items.product', 'items.batch']);
 
-            foreach ($locked->items as $item) {
-                $this->reverseItem($actor, $locked, $item);
+            foreach ($locked->items as $index => $item) {
+                $this->reverseItem($actor, $locked, $item, $index);
             }
 
             $locked->status = 'cancelled';
@@ -441,13 +441,14 @@ class StockAdjustmentService
         return $unit->id;
     }
 
-    private function systemQuantity(int $companyId, int $warehouseId, int $productId, ?int $batchId): string
+    private function systemQuantity(int $companyId, int $warehouseId, int $productId, ?int $batchId, bool $lock = false): string
     {
         $level = StockLevel::query()
             ->where('company_id', $companyId)
             ->where('warehouse_id', $warehouseId)
             ->where('product_id', $productId)
             ->when($batchId === null, fn ($query) => $query->whereNull('batch_id'), fn ($query) => $query->where('batch_id', $batchId))
+            ->when($lock, fn ($query) => $query->lockForUpdate())
             ->first(['quantity']);
 
         return $level === null ? '0.000' : bcadd((string) ($level->quantity ?? 0), '0', 3);
@@ -462,15 +463,18 @@ class StockAdjustmentService
             ->when($batch === null, fn ($query) => $query->whereNull('batch_id'), fn ($query) => $query->where('batch_id', $batch->id))
             ->first(['avg_cost']);
 
-        if ($level !== null && bccomp((string) ($level->avg_cost ?? 0), '0', 4) === 1) {
-            return bcadd((string) $level->avg_cost, '0', 4);
+        // Raw originals keep the stored four-decimal precision; the model
+        // money casts would round 10.1234 down to 10.12 before it is blended
+        // into the moving average.
+        if ($level !== null && bccomp((string) ($level->getRawOriginal('avg_cost') ?? 0), '0', 4) === 1) {
+            return bcadd((string) $level->getRawOriginal('avg_cost'), '0', 4);
         }
 
-        if ($batch !== null && bccomp((string) ($batch->unit_cost ?? 0), '0', 4) === 1) {
-            return bcadd((string) $batch->unit_cost, '0', 4);
+        if ($batch !== null && bccomp((string) ($batch->getRawOriginal('unit_cost') ?? 0), '0', 4) === 1) {
+            return bcadd((string) $batch->getRawOriginal('unit_cost'), '0', 4);
         }
 
-        return bcadd((string) ($product->cost_price ?? 0), '0', 4);
+        return bcadd((string) ($product->getRawOriginal('cost_price') ?? 0), '0', 4);
     }
 
     /**
@@ -484,7 +488,9 @@ class StockAdjustmentService
             return;
         }
 
-        $live = $this->systemQuantity($adjustment->company_id, $adjustment->warehouse_id, $item->product_id, $item->batch_id);
+        // Locking read: a non-locking read would validate the snapshot against
+        // a stale value and let a concurrent sale slip underneath the count.
+        $live = $this->systemQuantity($adjustment->company_id, $adjustment->warehouse_id, $item->product_id, $item->batch_id, true);
         $snapshot = bcadd((string) $item->system_quantity, '0', 3);
 
         if (bccomp($live, $snapshot, 3) !== 0) {
@@ -529,26 +535,37 @@ class StockAdjustmentService
 
         $unitCost = (string) ($item->unit_cost ?? 0);
 
-        $level = StockLevel::query()->where([
+        $identity = [
             'company_id' => $adjustment->company_id,
             'warehouse_id' => $adjustment->warehouse_id,
             'product_id' => $item->product_id,
             'batch_id' => $item->batch_id,
-        ])->lockForUpdate()->first();
+        ];
+
+        $level = StockLevel::query()->where($identity)->lockForUpdate()->first();
+        $created = false;
 
         if ($level === null) {
-            $level = StockLevel::query()->create([
-                'company_id' => $adjustment->company_id,
+            // The stock identity is unique (a generated column coalesces the
+            // NULL batch). When a concurrent posting wins the INSERT,
+            // createOrFirst returns that row and it is re-locked, so two
+            // confirmations can never apply a delta to a stale snapshot.
+            $level = StockLevel::query()->createOrFirst($identity, [
                 'branch_id' => $adjustment->branch_id,
-                'warehouse_id' => $adjustment->warehouse_id,
-                'product_id' => $item->product_id,
-                'batch_id' => $item->batch_id,
                 'quantity' => bccomp($quantity, '0', 3) === 1 ? $quantity : '0',
                 'reserved_quantity' => 0,
                 'avg_cost' => $unitCost,
                 'last_received_at' => bccomp($quantity, '0', 3) === 1 ? now() : null,
             ]);
-        } else {
+
+            $created = $level->wasRecentlyCreated;
+
+            if (! $created) {
+                $level = StockLevel::query()->whereKey($level->id)->lockForUpdate()->firstOrFail();
+            }
+        }
+
+        if (! $created) {
             $previousQty = (string) ($level->quantity ?? 0);
             $newQty = bcadd($previousQty, $quantity, 3);
 
@@ -556,7 +573,7 @@ class StockAdjustmentService
             abort_unless(bccomp($newQty, (string) ($level->reserved_quantity ?? 0), 3) !== -1, 422, 'Adjustment would eat into reserved stock.');
 
             if (bccomp($quantity, '0', 3) === 1 && bccomp($unitCost, '0', 4) === 1) {
-                $previousCost = (string) ($level->avg_cost ?? 0);
+                $previousCost = (string) ($level->getRawOriginal('avg_cost') ?? 0);
                 $level->avg_cost = bccomp($newQty, '0', 3) === 1
                     ? bcdiv(bcadd(bcmul($previousQty, $previousCost, 6), bcmul($quantity, $unitCost, 6), 6), $newQty, 4)
                     : $unitCost;
@@ -600,32 +617,47 @@ class StockAdjustmentService
         ]);
     }
 
-    private function reverseItem(User $actor, StockAdjustment $adjustment, StockAdjustmentItem $item): void
+    private function reverseItem(User $actor, StockAdjustment $adjustment, StockAdjustmentItem $item, int $index): void
     {
         $quantity = (string) $item->quantity;
         $mirror = bcadd($quantity[0] === '-' ? substr($quantity, 1) : '-'.$quantity, '0', 3);
 
-        $level = StockLevel::query()->where([
+        $identity = [
             'company_id' => $adjustment->company_id,
             'warehouse_id' => $adjustment->warehouse_id,
             'product_id' => $item->product_id,
             'batch_id' => $item->batch_id,
-        ])->lockForUpdate()->first();
+        ];
+
+        $level = StockLevel::query()->where($identity)->lockForUpdate()->first();
+        $created = false;
 
         if ($level === null) {
-            $level = StockLevel::query()->create([
-                'company_id' => $adjustment->company_id,
+            $level = StockLevel::query()->createOrFirst($identity, [
                 'branch_id' => $adjustment->branch_id,
-                'warehouse_id' => $adjustment->warehouse_id,
-                'product_id' => $item->product_id,
-                'batch_id' => $item->batch_id,
                 'quantity' => bccomp($mirror, '0', 3) === 1 ? $mirror : '0',
                 'reserved_quantity' => 0,
                 'avg_cost' => (string) ($item->unit_cost ?? 0),
             ]);
-        } else {
+
+            $created = $level->wasRecentlyCreated;
+
+            if (! $created) {
+                $level = StockLevel::query()->whereKey($level->id)->lockForUpdate()->firstOrFail();
+            }
+        }
+
+        if (! $created) {
             $newQty = bcadd((string) ($level->quantity ?? 0), $mirror, 3);
             abort_unless(bccomp($newQty, '0', 3) !== -1, 422, 'Cancellation would drive stock below zero.');
+            // Reversing an increase lowers the on-hand quantity; it must never
+            // fall under what open orders already reserved (also a database
+            // CHECK, which would surface as an opaque 500).
+            abort_unless(
+                bccomp($newQty, (string) ($level->reserved_quantity ?? 0), 3) !== -1,
+                422,
+                'Cancellation would eat into stock reserved by open orders. Release those reservations first.'
+            );
             $level->quantity = $newQty;
             $level->save();
         }

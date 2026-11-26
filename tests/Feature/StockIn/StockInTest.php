@@ -181,6 +181,55 @@ test('numbers are sequential and totals include free quantity without value', fu
     expect((string) $batch->remaining_qty)->toBe('12.000');
     expect(StockMovement::where('reference_type', 'stock_in')->where('movement_type', 'IN')->count())->toBe(1);
     expect((string) StockMovement::where('reference_type', 'stock_in')->first()->quantity)->toBe('12.000');
+
+    $level = StockLevel::query()->where('batch_id', $batch->id)->firstOrFail();
+
+    // 10 paid units at 100 = 1000 spread over 12 units. The 2 free units add
+    // stock but carry no value, so the average must be 83.33, not 100.
+    expect((string) $level->quantity)->toBe('12.000')
+        ->and((string) $level->avg_cost)->toBe('83.33');
+});
+
+test('free units do not inflate the weighted average of an existing batch', function () {
+    $company = Company::factory()->create();
+    $admin = stockInAdmin($company);
+    $deps = stockInDeps($company);
+
+    $this->actingAs($admin)->post(route('inventory.stock-in.store'), stockInPayload($deps, [
+        'items' => [[
+            'product_id' => $deps['product']->id,
+            'batch_no' => 'ACC-1',
+            'quantity' => '10',
+            'unit_cost' => '100',
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->patch(route('inventory.stock-in.post', StockIn::orderByDesc('id')->first()))
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->post(route('inventory.stock-in.store'), stockInPayload($deps, [
+        'items' => [[
+            'product_id' => $deps['product']->id,
+            'batch_no' => 'ACC-1',
+            'quantity' => '10',
+            'free_quantity' => '2',
+            'unit_cost' => '100',
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->patch(route('inventory.stock-in.post', StockIn::orderByDesc('id')->first()))
+        ->assertSessionHasNoErrors();
+
+    $batch = Batch::where('batch_no', 'ACC-1')->firstOrFail();
+
+    expect((string) $batch->remaining_qty)->toBe('22.000');
+
+    $level = StockLevel::query()->where('batch_id', $batch->id)->firstOrFail();
+
+    // 10 x 100 + 10 x 100 = 2000 over 22 units = 90.91. The free units add
+    // quantity only, so they must not pull the average towards the 100 rate.
+    expect((string) $level->quantity)->toBe('22.000')
+        ->and((string) $level->avg_cost)->toBe('90.91');
 });
 
 test('drafts can be edited but posted entries cannot', function () {

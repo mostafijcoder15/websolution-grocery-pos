@@ -88,15 +88,15 @@ class DemoProductSeeder extends Seeder
     private function seedUnits(): void
     {
         $units = [
-            ['Piece', 'pcs', 'discrete', 0],
+            ['Piece', 'pcs', 'quantity', 0],
             ['Kilogram', 'kg', 'weight', 3],
             ['Gram', 'g', 'weight', 0],
             ['Liter', 'L', 'volume', 3],
             ['Milliliter', 'ml', 'volume', 0],
-            ['Pack', 'pack', 'discrete', 0],
-            ['Bottle', 'bottle', 'discrete', 0],
-            ['Dozen', 'dozen', 'discrete', 0],
-            ['Sachet', 'sachet', 'discrete', 0],
+            ['Pack', 'pack', 'packaging', 0],
+            ['Bottle', 'bottle', 'packaging', 0],
+            ['Dozen', 'dozen', 'quantity', 0],
+            ['Sachet', 'sachet', 'packaging', 0],
         ];
 
         foreach ($units as [$name, $shortCode, $baseType, $decimalPlaces]) {

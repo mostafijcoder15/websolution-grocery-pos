@@ -238,3 +238,129 @@ test('transfer lookups and filters respect company isolation', function () {
     $this->actingAs($admin)->get(route('inventory.transfers.index', ['product' => $deps['product']->id]))
         ->assertInertia(fn ($page) => $page->where('transfers.total', 1));
 });
+
+test('receive idempotency key applies stock exactly once', function () {
+    $company = Company::factory()->create();
+    $admin = transferSpecAdmin($company);
+    $deps = transferSpecDeps($company);
+
+    $this->actingAs($admin)->post(route('inventory.transfers.store'), transferSpecPayload($deps, [
+        'items' => [['product_id' => $deps['product']->id, 'quantity' => '100']],
+    ]))->assertSessionHasNoErrors();
+    $transfer = StockTransfer::first();
+    $this->actingAs($admin)->patch(route('inventory.transfers.dispatch', $transfer))->assertSessionHasNoErrors();
+
+    $lineId = $transfer->items()->first()->id;
+    $payload = ['items' => [['transfer_item_id' => $lineId, 'received_quantity' => '40']]];
+
+    $this->actingAs($admin)->post(route('inventory.transfers.receive', $transfer), $payload, ['X-Idempotency-Key' => 'recv-1'])
+        ->assertSessionHasNoErrors();
+
+    // A double click or network retry must not stock the same units twice.
+    $this->actingAs($admin)->post(route('inventory.transfers.receive', $transfer), $payload, ['X-Idempotency-Key' => 'recv-1'])
+        ->assertStatus(409);
+
+    expect((string) StockLevel::where('warehouse_id', $deps['to']->id)->where('product_id', $deps['product']->id)->value('quantity'))->toBe('40.000')
+        ->and((string) $transfer->items()->first()->received_quantity)->toBe('40.000')
+        ->and($transfer->refresh()->status)->toBe('partial');
+});
+
+test('changing the source warehouse requires re-selecting the items', function () {
+    $company = Company::factory()->create();
+    $admin = transferSpecAdmin($company);
+    $deps = transferSpecDeps($company);
+
+    $this->actingAs($admin)->post(route('inventory.transfers.store'), transferSpecPayload($deps))->assertSessionHasNoErrors();
+    $transfer = StockTransfer::first();
+
+    $otherSource = Warehouse::factory()->create([
+        'company_id' => $company->id,
+        'branch_id' => Branch::factory()->create(['company_id' => $company->id])->id,
+    ]);
+
+    $this->actingAs($admin)->patch(route('inventory.transfers.update', $transfer), [
+        'from_warehouse_id' => $otherSource->id,
+    ])->assertSessionHasErrors('items');
+
+    expect($transfer->refresh()->from_warehouse_id)->toBe($deps['from']->id);
+
+    // Re-sending the lines re-binds them to the new source warehouse.
+    $this->actingAs($admin)->patch(route('inventory.transfers.update', $transfer), [
+        'from_warehouse_id' => $otherSource->id,
+        'items' => [['product_id' => $deps['product']->id, 'quantity' => '10']],
+    ])->assertSessionHasNoErrors();
+
+    expect($transfer->refresh()->from_warehouse_id)->toBe($otherSource->id);
+});
+
+test('destination average cost keeps the four-decimal source cost', function () {
+    $company = Company::factory()->create();
+    $admin = transferSpecAdmin($company);
+    $deps = transferSpecDeps($company);
+
+    StockLevel::query()->where('warehouse_id', $deps['from']->id)->update(['avg_cost' => '25.6789']);
+
+    $this->actingAs($admin)->post(route('inventory.transfers.store'), transferSpecPayload($deps))->assertSessionHasNoErrors();
+    $transfer = StockTransfer::first();
+    $this->actingAs($admin)->patch(route('inventory.transfers.dispatch', $transfer))->assertSessionHasNoErrors();
+
+    $lineId = $transfer->items()->first()->id;
+    $this->actingAs($admin)->post(route('inventory.transfers.receive', $transfer), ['items' => [
+        ['transfer_item_id' => $lineId, 'received_quantity' => '10'],
+    ]])->assertSessionHasNoErrors();
+
+    $destLevel = StockLevel::where('warehouse_id', $deps['to']->id)->where('product_id', $deps['product']->id)->first();
+
+    expect((string) $transfer->items()->first()->unit_cost)->toBe('25.6789')
+        ->and((string) $destLevel->getRawOriginal('avg_cost'))->toBe('25.6789');
+});
+
+test('dispatch is blocked when the destination warehouse is inactive', function () {
+    $company = Company::factory()->create();
+    $admin = transferSpecAdmin($company);
+    $deps = transferSpecDeps($company);
+
+    $this->actingAs($admin)->post(route('inventory.transfers.store'), transferSpecPayload($deps))->assertSessionHasNoErrors();
+    $transfer = StockTransfer::first();
+
+    $deps['to']->update(['is_active' => false]);
+
+    $this->actingAs($admin)->patch(route('inventory.transfers.dispatch', $transfer))->assertStatus(422);
+
+    expect($transfer->refresh()->status)->toBe('draft')
+        ->and((string) StockLevel::where('warehouse_id', $deps['from']->id)->where('product_id', $deps['product']->id)->value('quantity'))->toBe('100.000');
+});
+
+test('editing a transfer keeps fields that were not submitted', function () {
+    $company = Company::factory()->create();
+    $admin = transferSpecAdmin($company);
+    $deps = transferSpecDeps($company);
+
+    $transferDate = today()->subDays(2)->toDateString();
+    $expectedDate = today()->toDateString();
+
+    $this->actingAs($admin)->post(route('inventory.transfers.store'), transferSpecPayload($deps, [
+        'transfer_date' => $transferDate,
+        'expected_receive_date' => $expectedDate,
+        'note' => 'Original note',
+    ]))->assertSessionHasNoErrors();
+
+    $transfer = StockTransfer::first();
+
+    $this->actingAs($admin)->patch(route('inventory.transfers.update', $transfer), [
+        'note' => 'Updated note',
+    ])->assertSessionHasNoErrors();
+
+    $transfer->refresh();
+
+    expect($transfer->note)->toBe('Updated note')
+        ->and($transfer->transfer_date?->toDateString())->toBe($transferDate)
+        ->and($transfer->expected_receive_date?->toDateString())->toBe($expectedDate);
+
+    // Moving only the transfer date past the stored expected date is rejected.
+    $this->actingAs($admin)->patch(route('inventory.transfers.update', $transfer), [
+        'transfer_date' => today()->addDays(3)->toDateString(),
+    ])->assertSessionHasErrors('expected_receive_date');
+
+    expect($transfer->refresh()->transfer_date?->toDateString())->toBe($transferDate);
+});

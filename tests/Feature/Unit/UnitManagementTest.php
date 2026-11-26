@@ -17,10 +17,10 @@ function unitAdmin(Company $company): User
     return $user;
 }
 
-function discretePair(Company $company): array
+function quantityPair(Company $company): array
 {
-    $from = Unit::factory()->discrete()->create(['company_id' => $company->id, 'name' => 'Box', 'short_code' => 'BOX']);
-    $to = Unit::factory()->discrete()->create(['company_id' => $company->id, 'name' => 'Piece', 'short_code' => 'PCS']);
+    $from = Unit::factory()->quantity()->create(['company_id' => $company->id, 'name' => 'Box', 'short_code' => 'BOX']);
+    $to = Unit::factory()->quantity()->create(['company_id' => $company->id, 'name' => 'Piece', 'short_code' => 'PCS']);
 
     return [$from, $to];
 }
@@ -45,6 +45,31 @@ test('company administrators can create a unit with base type and precision', fu
         ->and($unit->is_active)->toBeTrue();
 });
 
+test('units support quantity, packaging, weight, volume and length base types', function () {
+    $company = Company::factory()->create();
+    $admin = unitAdmin($company);
+
+    $units = [
+        'quantity' => ['Piece', 'pcs'],
+        'packaging' => ['Packet', 'packet'],
+        'weight' => ['Kilogram', 'kg'],
+        'volume' => ['Liter', 'l'],
+        'length' => ['Meter', 'm'],
+    ];
+
+    foreach ($units as $baseType => [$name, $shortCode]) {
+        $this->actingAs($admin)->post(route('units.store'), [
+            'name' => $name,
+            'short_code' => $shortCode,
+            'base_type' => $baseType,
+            'decimal_places' => 0,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+    }
+
+    expect(Unit::query()->orderBy('id')->pluck('base_type')->all())
+        ->toBe(array_keys($units));
+});
+
 test('unit names and short codes are unique per company', function () {
     $company = Company::factory()->create();
     $admin = unitAdmin($company);
@@ -52,11 +77,11 @@ test('unit names and short codes are unique per company', function () {
     Unit::factory()->create(['company_id' => $company->id, 'name' => 'Piece', 'short_code' => 'PCS']);
 
     $this->actingAs($admin)->post(route('units.store'), [
-        'name' => 'piece', 'base_type' => 'discrete', 'decimal_places' => 0,
+        'name' => 'piece', 'base_type' => 'quantity', 'decimal_places' => 0,
     ])->assertSessionHasErrors('name');
 
     $this->actingAs($admin)->post(route('units.store'), [
-        'name' => 'Pack', 'short_code' => 'pcs', 'base_type' => 'discrete', 'decimal_places' => 0,
+        'name' => 'Pack', 'short_code' => 'pcs', 'base_type' => 'quantity', 'decimal_places' => 0,
     ])->assertSessionHasErrors('short_code');
 
     $this->actingAs($admin)->post(route('units.store'), [
@@ -64,7 +89,7 @@ test('unit names and short codes are unique per company', function () {
     ])->assertSessionHasErrors('base_type');
 
     $this->actingAs($admin)->post(route('units.store'), [
-        'name' => 'Bad Precision', 'base_type' => 'discrete', 'decimal_places' => -1,
+        'name' => 'Bad Precision', 'base_type' => 'quantity', 'decimal_places' => -1,
     ])->assertSessionHasErrors('decimal_places');
 });
 
@@ -85,7 +110,7 @@ test('cross-company unit access is rejected', function () {
 test('units used by products or conversions cannot be deleted', function () {
     $company = Company::factory()->create();
     $admin = unitAdmin($company);
-    [$from, $to] = discretePair($company);
+    [$from, $to] = quantityPair($company);
 
     $unit = Unit::factory()->create(['company_id' => $company->id]);
     Product::factory()->create(['company_id' => $company->id, 'unit_id' => $unit->id]);
@@ -99,7 +124,7 @@ test('units used by products or conversions cannot be deleted', function () {
         ->assertSessionHasErrors('unit');
     expect(Unit::whereKey($from->id)->exists())->toBeTrue();
 
-    $free = Unit::factory()->discrete()->create(['company_id' => $company->id]);
+    $free = Unit::factory()->quantity()->create(['company_id' => $company->id]);
     $this->actingAs($admin)->delete(route('units.destroy', $free))
         ->assertRedirect(route('units.index'));
     expect(Unit::whereKey($free->id)->exists())->toBeFalse();
@@ -110,7 +135,7 @@ test('unit status can be toggled and listing supports search, filter and sort', 
     $admin = unitAdmin($company);
 
     Unit::factory()->weight()->create(['company_id' => $company->id, 'name' => 'Kilogram', 'short_code' => 'KG', 'created_at' => now()->subHour()]);
-    $inactive = Unit::factory()->discrete()->inactive()->create(['company_id' => $company->id, 'name' => 'Pack', 'short_code' => 'PACK', 'created_at' => now()]);
+    $inactive = Unit::factory()->packaging()->inactive()->create(['company_id' => $company->id, 'name' => 'Pack', 'short_code' => 'PACK', 'created_at' => now()]);
     Unit::factory()->create(['company_id' => Company::factory()->create()->id, 'name' => 'Foreign', 'short_code' => 'FRN']);
 
     $this->actingAs($admin)->patch(route('units.status', $inactive), ['is_active' => true])
@@ -123,9 +148,10 @@ test('unit status can be toggled and listing supports search, filter and sort', 
             ->component('units/index')
             ->where('units.total', 1)
             ->where('summary.total', 2)
-            ->where('summary.weight', 1));
+            ->where('summary.weight', 1)
+            ->where('summary.packaging', 1));
 
-    $this->actingAs($admin)->get(route('units.index', ['base_type' => 'discrete']))
+    $this->actingAs($admin)->get(route('units.index', ['base_type' => 'packaging']))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('units.total', 1));
 
@@ -137,7 +163,7 @@ test('unit status can be toggled and listing supports search, filter and sort', 
 test('company-wide conversions can be created with compatibility and duplicate guards', function () {
     $company = Company::factory()->create();
     $admin = unitAdmin($company);
-    [$from, $to] = discretePair($company);
+    [$from, $to] = quantityPair($company);
     $weight = Unit::factory()->weight()->create(['company_id' => $company->id, 'name' => 'Kilogram', 'short_code' => 'KG2']);
 
     $this->actingAs($admin)->post(route('unit-conversions.store'), [
@@ -173,7 +199,7 @@ test('company-wide conversions can be created with compatibility and duplicate g
 test('product-specific conversions are company scoped and win over company rules', function () {
     $company = Company::factory()->create();
     $admin = unitAdmin($company);
-    [$from, $to] = discretePair($company);
+    [$from, $to] = quantityPair($company);
     $product = Product::factory()->create(['company_id' => $company->id]);
     $foreignProduct = Product::factory()->create();
 
@@ -200,8 +226,8 @@ test('cross-company conversion access and references are rejected', function () 
     $company = Company::factory()->create();
     $other = Company::factory()->create();
     $admin = unitAdmin($company);
-    [$from, $to] = discretePair($company);
-    [$foreignFrom] = discretePair($other);
+    [$from, $to] = quantityPair($company);
+    [$foreignFrom] = quantityPair($other);
     $conversion = UnitConversion::factory()->create(['company_id' => $other->id]);
 
     $this->actingAs($admin)->get(route('unit-conversions.edit', $conversion))->assertForbidden();

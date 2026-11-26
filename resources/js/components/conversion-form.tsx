@@ -21,10 +21,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import type {
-    ConversionProductOption,
-    UnitConversion,
-    UnitOption,
+import {
+    BASE_TYPE_LABELS,
+    type ConversionProductOption,
+    type UnitConversion,
+    type UnitOption,
 } from '@/types/unit';
 
 function validateFactor(value: string): string | undefined {
@@ -107,7 +108,12 @@ export function ConversionForm({
             toUnit.base_type &&
             fromUnit.base_type !== toUnit.base_type
         ) {
-            result.to_unit_id = `Units of type '${fromUnit.base_type}' cannot convert directly to '${toUnit.base_type}'.`;
+            const fromLabel =
+                BASE_TYPE_LABELS[fromUnit.base_type] ?? fromUnit.base_type;
+            const toLabel =
+                BASE_TYPE_LABELS[toUnit.base_type] ?? toUnit.base_type;
+
+            result.to_unit_id = `Units of type '${fromLabel}' cannot convert directly to '${toLabel}'.`;
         }
         const factorError = validateFactor(factor);
         if (factorError) {
@@ -144,7 +150,9 @@ export function ConversionForm({
             unitOptions.map((option) => ({
                 value: String(option.id),
                 label: `${option.name}${option.short_code ? ` (${option.short_code})` : ''}${option.is_active ? '' : ' · Inactive'}`,
-                sublabel: option.base_type ?? undefined,
+                sublabel: option.base_type
+                    ? (BASE_TYPE_LABELS[option.base_type] ?? option.base_type)
+                    : undefined,
             })),
         [unitOptions],
     );

@@ -16,8 +16,8 @@ class UnitConversionFactory extends Factory
     public function definition(): array
     {
         $company = Company::factory()->create();
-        $from = Unit::factory()->discrete()->create(['company_id' => $company->id]);
-        $to = Unit::factory()->discrete()->create(['company_id' => $company->id]);
+        $from = Unit::factory()->quantity()->create(['company_id' => $company->id]);
+        $to = Unit::factory()->quantity()->create(['company_id' => $company->id]);
 
         return [
             'company_id' => $company->id,

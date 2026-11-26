@@ -33,7 +33,7 @@ class StockAdjustmentItem extends Model
             'quantity' => 'decimal:3',
             'system_quantity' => 'decimal:3',
             'physical_quantity' => 'decimal:3',
-            'unit_cost' => 'decimal:2',
+            'unit_cost' => 'decimal:4',
             'line_value' => 'decimal:2',
         ];
     }

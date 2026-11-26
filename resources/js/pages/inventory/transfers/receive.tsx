@@ -1,6 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +14,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { BreadcrumbItem } from '@/types/navigation';
 import type { StockTransfer, TransferItem } from '@/types/stock-transfer';
+
+function newIdempotencyKey(): string {
+    return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 function remainingOf(item: TransferItem): number {
     return (
@@ -29,6 +35,9 @@ export default function Receive({ transfer }: { transfer: StockTransfer }) {
     const [damaged, setDamaged] = useState<Record<number, string>>({});
     const [busy, setBusy] = useState(false);
     const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+    // Receiving can legitimately run several times (partial deliveries), so
+    // the key is rotated after every success and reused only for retries.
+    const receiveKey = useRef(newIdempotencyKey());
 
     const errorFor = (key: string): string | undefined => formErrors[key];
 
@@ -60,7 +69,11 @@ export default function Receive({ transfer }: { transfer: StockTransfer }) {
             { items: payload },
             {
                 preserveScroll: true,
-                onSuccess: () => toast.success('Receiving recorded.'),
+                headers: { 'X-Idempotency-Key': receiveKey.current },
+                onSuccess: () => {
+                    receiveKey.current = newIdempotencyKey();
+                    toast.success('Receiving recorded.');
+                },
                 onError: (errors) => {
                     const mapped: Record<string, string> = {};
                     for (const [key, value] of Object.entries(errors)) {

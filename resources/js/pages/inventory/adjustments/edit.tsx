@@ -67,7 +67,8 @@ export default function Edit({
             unit_label: item.unit?.short_code ?? item.unit?.name ?? '',
             unit_cost: toText(item.unit_cost),
             physical_quantity: toText(item.physical_quantity),
-            reason: '',
+            // Preserve any per-line reason recorded by another client.
+            reason: item.reason ?? '',
         }),
     );
 

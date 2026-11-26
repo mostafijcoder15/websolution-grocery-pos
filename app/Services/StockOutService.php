@@ -19,7 +19,10 @@ class StockOutService
 {
     public const REASONS = ['damage', 'expired', 'internal_use', 'sample', 'lost', 'adjustment', 'transfer_out', 'other'];
 
-    public function __construct(private readonly StockOutNumberService $numberService) {}
+    public function __construct(
+        private readonly StockOutNumberService $numberService,
+        private readonly UnitConversionService $unitConversions,
+    ) {}
 
     /** @param array<string, mixed> $attributes */
     public function create(User $actor, array $attributes): StockOut
@@ -234,10 +237,11 @@ class StockOutService
             $seen[$key] = true;
 
             $unitId = $this->resolveUnit($stockOut->company_id, $product, $item['unit_id'] ?? null, $index);
+            $baseQuantity = $this->baseQuantity($stockOut->company_id, $product, $unitId, $quantity, $index);
 
             // Draft-time availability check for fast UX feedback. The final
             // authoritative check happens inside confirm() under row locks.
-            $this->assertAvailable($stockOut->warehouse_id, $stockOut->company_id, $product, $batch, $quantity, $index);
+            $this->assertAvailable($stockOut->warehouse_id, $stockOut->company_id, $product, $batch, $baseQuantity, $index);
 
             $unitCost = $this->resolveUnitCost($stockOut->company_id, $stockOut->warehouse_id, $product, $batch);
 
@@ -245,12 +249,14 @@ class StockOutService
                 'company_id' => $stockOut->company_id,
                 'product_id' => $product->id,
                 'batch_id' => $batch?->id,
-                'unit_id' => $unitId,
+                // Quantity is always stored in the product's base unit so the
+                // batch, stock level and ledger agree; unit_id names that unit.
+                'unit_id' => $product->unit_id ?? $unitId,
                 'batch_number' => $batch?->batch_no,
                 'expiry_date' => $batch?->expiry_date?->toDateString(),
-                'quantity' => $quantity,
+                'quantity' => $baseQuantity,
                 'unit_cost' => $unitCost,
-                'line_total' => bcmul($quantity, $unitCost, 2),
+                'line_total' => bcmul($baseQuantity, $unitCost, 2),
                 'notes' => isset($item['notes']) && $item['notes'] !== '' ? trim((string) $item['notes']) : null,
             ]);
         }
@@ -311,6 +317,34 @@ class StockOutService
         }
 
         return $unit->id;
+    }
+
+    /**
+     * Express the entered quantity in the product's base unit.
+     *
+     * Stock levels, batch balances and the movement ledger are kept in base
+     * units, so a line entered in a larger unit (box, carton) has to be
+     * converted before it reaches any of them.
+     */
+    private function baseQuantity(int $companyId, Product $product, ?int $unitId, string $quantity, int $index): string
+    {
+        $baseUnitId = $product->unit_id !== null ? (int) $product->unit_id : null;
+
+        if ($baseUnitId === null || $unitId === null || $unitId === $baseUnitId) {
+            return $quantity;
+        }
+
+        $conversion = $this->unitConversions->resolve($companyId, $product->id, $unitId, $baseUnitId);
+
+        if ($conversion === null) {
+            $from = Unit::query()->whereKey($unitId)->value('short_code') ?? "#{$unitId}";
+
+            throw ValidationException::withMessages([
+                "items.{$index}.unit_id" => "No unit conversion is defined from {$from} to the product's base unit.",
+            ]);
+        }
+
+        return $this->unitConversions->convert($companyId, $product->id, $unitId, $baseUnitId, $quantity);
     }
 
     private function assertAvailable(int $warehouseId, int $companyId, Product $product, ?Batch $batch, string $quantity, int $index, string $prefix = ''): void

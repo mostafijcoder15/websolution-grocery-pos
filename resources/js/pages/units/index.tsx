@@ -218,7 +218,7 @@ export default function Index({
 
             <section
                 aria-label="Unit summary"
-                className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6"
+                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
             >
                 <SummaryCard
                     icon={<Ruler className="size-4" />}
@@ -237,8 +237,13 @@ export default function Index({
                 />
                 <SummaryCard
                     icon={<Ruler className="size-4" />}
-                    label="Discrete"
-                    value={summary.discrete.toLocaleString()}
+                    label="Quantity"
+                    value={summary.quantity.toLocaleString()}
+                />
+                <SummaryCard
+                    icon={<Ruler className="size-4" />}
+                    label="Packaging"
+                    value={summary.packaging.toLocaleString()}
                 />
                 <SummaryCard
                     icon={<Ruler className="size-4" />}
@@ -249,6 +254,11 @@ export default function Index({
                     icon={<Ruler className="size-4" />}
                     label="Volume"
                     value={summary.volume.toLocaleString()}
+                />
+                <SummaryCard
+                    icon={<Ruler className="size-4" />}
+                    label="Length"
+                    value={summary.length.toLocaleString()}
                 />
             </section>
 
@@ -281,9 +291,7 @@ export default function Index({
                     }
                     options={[
                         ['', 'All types'],
-                        ['discrete', 'Discrete'],
-                        ['weight', 'Weight'],
-                        ['volume', 'Volume'],
+                        ...Object.entries(BASE_TYPE_LABELS),
                     ]}
                 />
                 <Select

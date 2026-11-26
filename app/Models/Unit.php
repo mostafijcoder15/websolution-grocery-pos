@@ -12,7 +12,14 @@ class Unit extends Model
 {
     use HasFactory;
 
-    public const BASE_TYPES = ['discrete', 'weight', 'volume'];
+    public const BASE_TYPES = ['quantity', 'packaging', 'weight', 'volume', 'length'];
+
+    /**
+     * Base types whose quantities are counted in whole numbers.
+     *
+     * @var list<string>
+     */
+    public const WHOLE_NUMBER_BASE_TYPES = ['quantity', 'packaging'];
 
     protected $fillable = [
         'company_id',

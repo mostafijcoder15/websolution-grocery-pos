@@ -62,9 +62,11 @@ export type UnitSummary = {
     total: number;
     active: number;
     inactive: number;
-    discrete: number;
+    quantity: number;
+    packaging: number;
     weight: number;
     volume: number;
+    length: number;
 };
 
 export type UnitFilters = {
@@ -85,7 +87,9 @@ export type ConversionFilters = {
 };
 
 export const BASE_TYPE_LABELS: Record<string, string> = {
-    discrete: 'Discrete',
+    quantity: 'Quantity',
+    packaging: 'Packaging',
     weight: 'Weight',
     volume: 'Volume',
+    length: 'Length',
 };

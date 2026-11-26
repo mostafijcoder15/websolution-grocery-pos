@@ -109,13 +109,24 @@ class StockInService
 
             abort_unless($warehouse->is_active, 422, 'The warehouse is inactive.');
 
+            $this->lockProducts($stockIn);
+
             foreach ($stockIn->items()->with('product')->orderBy('id')->get() as $item) {
                 $batch = $this->resolveBatch($stockIn, $warehouse, $item->product, $item);
 
                 $item->batch_id = $batch->id;
                 $item->save();
 
-                $this->applyStock($actor, $stockIn, $warehouse, $item->product_id, $batch->id, $this->stockQuantity($item), (string) ($item->unit_cost ?? 0));
+                $this->applyStock(
+                    $actor,
+                    $stockIn,
+                    $warehouse,
+                    $item->product_id,
+                    $batch->id,
+                    $this->stockQuantity($item),
+                    (string) ($item->quantity ?? 0),
+                    (string) ($item->unit_cost ?? 0),
+                );
             }
 
             $stockIn->status = 'posted';
@@ -164,6 +175,30 @@ class StockInService
 
             AuditLogger::record($actor, 'Stock In Deleted', 'stock_in', $stockInId, $companyId, $branchId, ['status' => 'draft'], []);
         });
+    }
+
+    /**
+     * Serialise postings that touch the same products.
+     *
+     * The product row is a stable parent of every batch and stock-level
+     * identity, so locking each affected product up front in id order makes
+     * concurrent postings queue instead of inserting the same batch twice or
+     * overwriting each other's quantity. One consistent lock order keeps two
+     * multi-product postings from deadlocking.
+     */
+    private function lockProducts(StockIn $stockIn): void
+    {
+        $productIds = $stockIn->items()
+            ->orderBy('product_id')
+            ->pluck('product_id')
+            ->unique()
+            ->values();
+
+        Product::query()
+            ->whereIn('id', $productIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
     }
 
     private function resolveWarehouse(User $actor, int $warehouseId): Warehouse
@@ -319,21 +354,22 @@ class StockInService
 
     private function resolveBatch(StockIn $stockIn, Warehouse $warehouse, Product $product, StockInItem $item): Batch
     {
-        $batch = Batch::query()->where([
+        $stockQty = $this->stockQuantity($item);
+
+        $identity = [
             'company_id' => $stockIn->company_id,
             'product_id' => $product->id,
             'warehouse_id' => $warehouse->id,
             'batch_no' => $item->batch_no,
-        ])->first();
+        ];
 
-        $stockQty = $this->stockQuantity($item);
+        $batch = Batch::query()->where($identity)->lockForUpdate()->first();
 
         if ($batch === null) {
-            return Batch::query()->create([
-                'company_id' => $stockIn->company_id,
-                'product_id' => $product->id,
-                'warehouse_id' => $warehouse->id,
-                'batch_no' => $item->batch_no,
+            // The batch identity is unique. If a concurrent posting created it
+            // between the SELECT and this INSERT, createOrFirst rolls back to a
+            // savepoint and hands back the winning row instead of failing.
+            $batch = Batch::query()->createOrFirst($identity, [
                 'manufacturing_date' => $item->manufacturing_date?->toDateString(),
                 'expiry_date' => $item->expiry_date?->toDateString(),
                 'best_before_date' => $item->best_before_date?->toDateString(),
@@ -343,6 +379,12 @@ class StockInService
                 'qc_status' => 'pending',
                 'status' => 'active',
             ]);
+
+            if ($batch->wasRecentlyCreated) {
+                return $batch;
+            }
+
+            $batch = Batch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
         }
 
         $batch->received_qty = bcadd((string) ($batch->received_qty ?? 0), $stockQty, 3);
@@ -357,35 +399,57 @@ class StockInService
         return $batch;
     }
 
-    private function applyStock(User $actor, StockIn $stockIn, Warehouse $warehouse, int $productId, int $batchId, string $quantity, string $unitCost): void
-    {
-        $level = StockLevel::query()->where([
+    /**
+     * Post a line to the stock ledger.
+     *
+     * $stockQuantity is what lands on the shelf (paid + free units) while
+     * $valueQuantity is the paid quantity that carries cost. Free units add
+     * stock but never value, so they must not inflate the weighted average.
+     */
+    private function applyStock(
+        User $actor,
+        StockIn $stockIn,
+        Warehouse $warehouse,
+        int $productId,
+        int $batchId,
+        string $stockQuantity,
+        string $valueQuantity,
+        string $unitCost,
+    ): void {
+        $identity = [
             'company_id' => $stockIn->company_id,
             'warehouse_id' => $warehouse->id,
             'product_id' => $productId,
             'batch_id' => $batchId,
-        ])->first();
+        ];
+
+        $level = StockLevel::query()->where($identity)->lockForUpdate()->first();
+        $created = false;
 
         if ($level === null) {
-            $level = StockLevel::query()->create([
-                'company_id' => $stockIn->company_id,
+            // The identity is unique (batch_key coalesces NULLs). A concurrent
+            // posting that wins the INSERT is picked up by createOrFirst.
+            $level = StockLevel::query()->createOrFirst($identity, [
                 'branch_id' => $stockIn->branch_id,
-                'warehouse_id' => $warehouse->id,
-                'product_id' => $productId,
-                'batch_id' => $batchId,
-                'quantity' => $quantity,
+                'quantity' => $stockQuantity,
                 'reserved_quantity' => 0,
-                'avg_cost' => $unitCost,
+                'avg_cost' => $this->weightedCost('0', '0', $stockQuantity, $valueQuantity, $unitCost),
                 'last_received_at' => now(),
             ]);
-        } else {
+            $created = $level->wasRecentlyCreated;
+
+            if (! $created) {
+                $level = StockLevel::query()->whereKey($level->id)->lockForUpdate()->firstOrFail();
+            }
+        }
+
+        if (! $created) {
             $previousQty = (string) ($level->quantity ?? 0);
-            $previousCost = (string) ($level->avg_cost ?? 0);
-            $newQty = bcadd($previousQty, $quantity, 3);
-            $level->quantity = $newQty;
-            $level->avg_cost = bccomp($newQty, '0', 3) === 1
-                ? bcdiv(bcadd(bcmul($previousQty, $previousCost, 6), bcmul($quantity, $unitCost, 6), 6), $newQty, 4)
-                : $unitCost;
+            // Read the raw 4-decimal column; the rounded cast would otherwise
+            // bleed rounding error into every later receipt.
+            $previousCost = (string) ($level->getRawOriginal('avg_cost') ?? 0);
+            $level->quantity = bcadd($previousQty, $stockQuantity, 3);
+            $level->avg_cost = $this->weightedCost($previousQty, $previousCost, $stockQuantity, $valueQuantity, $unitCost);
             $level->last_received_at = now();
             $level->save();
         }
@@ -400,7 +464,7 @@ class StockInService
             'reference_id' => $stockIn->id,
             'reference_no' => $stockIn->stock_in_no ?? 'SIN-'.$stockIn->id,
             'movement_type' => 'IN',
-            'quantity' => $quantity,
+            'quantity' => $stockQuantity,
             'unit_cost' => $unitCost,
             'balance_after' => (string) ($level->quantity ?? 0),
             'reason' => "Direct stock in ({$stockIn->source_type})",
@@ -408,11 +472,36 @@ class StockInService
         ]);
     }
 
+    /**
+     * Weighted average cost after a receipt, valuing free units at zero.
+     */
+    private function weightedCost(
+        string $previousQuantity,
+        string $previousCost,
+        string $stockQuantity,
+        string $valueQuantity,
+        string $unitCost,
+    ): string {
+        $newQuantity = bcadd($previousQuantity, $stockQuantity, 3);
+
+        if (bccomp($newQuantity, '0', 3) !== 1) {
+            return $unitCost;
+        }
+
+        $value = bcadd(
+            bcmul($previousQuantity, $previousCost, 6),
+            bcmul($valueQuantity, $unitCost, 6),
+            6,
+        );
+
+        return bcdiv($value, $newQuantity, 4);
+    }
+
     private function reverseStock(User $actor, StockIn $stockIn, Warehouse $warehouse, StockInItem $item): void
     {
         $stockQty = $this->stockQuantity($item);
 
-        $batch = Batch::query()->whereKey($item->batch_id)->first();
+        $batch = Batch::query()->whereKey($item->batch_id)->lockForUpdate()->first();
 
         abort_unless($batch !== null, 422, "Batch {$item->batch_no} no longer exists.");
 
@@ -425,7 +514,7 @@ class StockInService
             'warehouse_id' => $warehouse->id,
             'product_id' => $item->product_id,
             'batch_id' => $batch->id,
-        ])->first();
+        ])->lockForUpdate()->first();
 
         abort_unless($level !== null, 422, "Stock level for batch {$batch->batch_no} no longer exists.");
 

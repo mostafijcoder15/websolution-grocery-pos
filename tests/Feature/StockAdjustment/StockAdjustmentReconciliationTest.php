@@ -82,7 +82,7 @@ test('physical count derives difference, type and server totals', function () {
         ->and((string) $item->physical_quantity)->toBe('105.000')
         ->and((string) $item->quantity)->toBe('5.000')
         ->and($item->adjustment_type)->toBe('increase')
-        ->and((string) $item->unit_cost)->toBe('100.00')
+        ->and((string) $item->unit_cost)->toBe('100.0000')
         ->and((string) $item->line_value)->toBe('500.00');
 
     expect((string) $adjustment->refresh()->total_increase_quantity)->toBe('5.000')
@@ -294,4 +294,60 @@ test('company isolation covers the new adjustment routes', function () {
         'reason' => 'x',
         'items' => [['product_id' => $deps['product']->id, 'physical_quantity' => '1']],
     ])->assertSessionHasErrors('warehouse_id');
+});
+
+test('confirmation blends the stored four-decimal average cost', function () {
+    $company = Company::factory()->create();
+    $admin = reconAdmin($company);
+    $deps = reconDeps($company);
+
+    StockLevel::query()->create([
+        'company_id' => $company->id,
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'product_id' => $deps['product']->id,
+        'quantity' => '10',
+        'reserved_quantity' => '0',
+        'avg_cost' => '10.1234',
+    ]);
+
+    $this->actingAs($admin)->post(route('inventory.adjustments.store'), reconPayload($deps, [
+        'items' => [['product_id' => $deps['product']->id, 'physical_quantity' => '20']],
+    ]))->assertSessionHasNoErrors();
+
+    $adjustment = StockAdjustment::first();
+    $line = $adjustment->items()->first();
+
+    expect((string) $line->unit_cost)->toBe('10.1234')
+        ->and((string) $line->line_value)->toBe('101.23');
+
+    $this->actingAs($admin)->patch(route('inventory.adjustments.confirm', $adjustment))->assertSessionHasNoErrors();
+
+    $level = StockLevel::first();
+
+    // The two-decimal money cast would have blended 10.12 and drifted to 10.1217.
+    expect((string) $level->quantity)->toBe('20.000')
+        ->and((string) $level->getRawOriginal('avg_cost'))->toBe('10.1234');
+});
+
+test('cancelling an increase cannot consume reserved stock', function () {
+    $company = Company::factory()->create();
+    $admin = reconAdmin($company);
+    $deps = reconDeps($company);
+    reconLevel($company, $deps['branch'], $deps['warehouse'], $deps['product'], '10');
+
+    $this->actingAs($admin)->post(route('inventory.adjustments.store'), reconPayload($deps, [
+        'items' => [['product_id' => $deps['product']->id, 'physical_quantity' => '20']],
+    ]))->assertSessionHasNoErrors();
+
+    $adjustment = StockAdjustment::first();
+    $this->actingAs($admin)->patch(route('inventory.adjustments.confirm', $adjustment))->assertSessionHasNoErrors();
+
+    // Open orders now reserve 11 of the 12 units still on hand.
+    StockLevel::query()->update(['quantity' => '12', 'reserved_quantity' => '11']);
+
+    $this->actingAs($admin)->patch(route('inventory.adjustments.cancel', $adjustment))->assertStatus(422);
+
+    expect($adjustment->refresh()->status)->toBe('confirmed')
+        ->and((string) StockLevel::first()->quantity)->toBe('12.000');
 });

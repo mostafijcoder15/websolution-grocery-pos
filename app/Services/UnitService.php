@@ -109,7 +109,7 @@ class UnitService
         ]);
 
         if ($existing === null) {
-            $data['base_type'] = $attributes['base_type'] ?? 'discrete';
+            $data['base_type'] = $attributes['base_type'] ?? 'quantity';
             $data['decimal_places'] = (int) ($attributes['decimal_places'] ?? 0);
             $data['is_active'] = (bool) ($attributes['is_active'] ?? true);
         } else {

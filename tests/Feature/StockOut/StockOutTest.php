@@ -10,6 +10,7 @@ use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\StockOut;
 use App\Models\Unit;
+use App\Models\UnitConversion;
 use App\Models\User;
 use App\Models\Warehouse;
 
@@ -284,4 +285,63 @@ test('company isolation and permissions are enforced', function () {
     $this->actingAs($user)->post(route('inventory.stock-out.store'), ['warehouse_id' => 1])->assertForbidden();
     $this->actingAs($user)->patch(route('inventory.stock-out.confirm', $entry))->assertForbidden();
     $this->actingAs($user)->patch(route('inventory.stock-out.cancel', $entry))->assertForbidden();
+});
+
+test('stock out converts a larger unit into base units before deducting', function () {
+    $company = Company::factory()->create();
+    $admin = stockOutAdmin($company);
+    $deps = stockOutDeps($company);
+    $box = Unit::factory()->quantity()->create(['company_id' => $company->id]);
+
+    UnitConversion::factory()->create([
+        'company_id' => $company->id,
+        'product_id' => $deps['product']->id,
+        'from_unit_id' => $box->id,
+        'to_unit_id' => $deps['unit']->id,
+        'factor' => '12',
+    ]);
+
+    seedStock($company, $deps['branch'], $deps['warehouse'], $deps['product'], '100');
+
+    $this->actingAs($admin)->post(route('inventory.stock-out.store'), stockOutPayload($deps, [
+        'items' => [[
+            'product_id' => $deps['product']->id,
+            'unit_id' => $box->id,
+            'quantity' => '2',
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $entry = StockOut::firstOrFail();
+    $item = $entry->items()->firstOrFail();
+
+    // 2 boxes x 12 = 24 base units, and the line is labelled with the base unit.
+    expect((string) $item->quantity)->toBe('24.000')
+        ->and((int) $item->unit_id)->toBe((int) $deps['unit']->id)
+        ->and((string) $entry->refresh()->total_quantity)->toBe('24.000')
+        ->and((string) StockLevel::first()->quantity)->toBe('100.000');
+
+    $this->actingAs($admin)->patch(route('inventory.stock-out.confirm', $entry))
+        ->assertSessionHasNoErrors();
+
+    expect((string) StockLevel::first()->quantity)->toBe('76.000')
+        ->and((string) StockMovement::firstOrFail()->quantity)->toBe('24.000');
+});
+
+test('stock out rejects a unit without a conversion rule', function () {
+    $company = Company::factory()->create();
+    $admin = stockOutAdmin($company);
+    $deps = stockOutDeps($company);
+    $box = Unit::factory()->quantity()->create(['company_id' => $company->id]);
+
+    seedStock($company, $deps['branch'], $deps['warehouse'], $deps['product'], '100');
+
+    $this->actingAs($admin)->post(route('inventory.stock-out.store'), stockOutPayload($deps, [
+        'items' => [[
+            'product_id' => $deps['product']->id,
+            'unit_id' => $box->id,
+            'quantity' => '1',
+        ]],
+    ]))->assertSessionHasErrors('items.0.unit_id');
+
+    expect(StockOut::count())->toBe(0);
 });

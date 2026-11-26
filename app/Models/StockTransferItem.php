@@ -30,7 +30,7 @@ class StockTransferItem extends Model
             'quantity' => 'decimal:3',
             'received_quantity' => 'decimal:3',
             'damaged_quantity' => 'decimal:3',
-            'unit_cost' => 'decimal:2',
+            'unit_cost' => 'decimal:4',
         ];
     }
 

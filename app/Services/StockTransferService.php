@@ -55,6 +55,15 @@ class StockTransferService
 
             $old = $transfer->toArray();
 
+            // Lines carry batch ids that are bound to the source warehouse.
+            // Changing the source without re-selecting the lines would leave
+            // batches that can never be dispatched again.
+            $newFromId = (int) ($attributes['from_warehouse_id'] ?? $transfer->from_warehouse_id);
+
+            if ($newFromId !== (int) $transfer->from_warehouse_id && ! array_key_exists('items', $attributes)) {
+                throw ValidationException::withMessages(['items' => 'Re-select the transfer items when changing the source warehouse.']);
+            }
+
             if (array_key_exists('from_warehouse_id', $attributes) || array_key_exists('to_warehouse_id', $attributes)) {
                 [$from, $to] = $this->resolveWarehouses($transfer->company_id, [
                     'from_warehouse_id' => $attributes['from_warehouse_id'] ?? $transfer->from_warehouse_id,
@@ -70,6 +79,14 @@ class StockTransferService
                 if (array_key_exists($field, $attributes)) {
                     $transfer->{$field} = $attributes[$field];
                 }
+            }
+
+            // A partial PATCH of only one date must still honour the pair:
+            // the request can only validate the fields it received.
+            if ($transfer->transfer_date !== null
+                && $transfer->expected_receive_date !== null
+                && $transfer->expected_receive_date->lt($transfer->transfer_date)) {
+                throw ValidationException::withMessages(['expected_receive_date' => 'Expected receive date must be on or after the transfer date.']);
             }
 
             $transfer->save();
@@ -99,6 +116,12 @@ class StockTransferService
 
             $from = Warehouse::query()->whereKey($locked->from_warehouse_id)->firstOrFail();
             abort_unless($from->is_active, 422, 'The source warehouse is inactive.');
+
+            // Stock that leaves the source must have a live destination; a
+            // deactivated destination would strand the transfer in transit.
+            $to = Warehouse::query()->whereKey($locked->to_warehouse_id)->first();
+            abort_unless($to !== null, 422, 'The destination warehouse is no longer available.');
+            abort_unless($to->is_active, 422, 'The destination warehouse is inactive. Reactivate it or cancel this transfer.');
 
             $locked->loadMissing(['items.product', 'items.batch']);
 
@@ -349,11 +372,13 @@ class StockTransferService
             'batch_id' => $batch?->id,
         ])->first();
 
-        if ($level !== null && bccomp((string) ($level->avg_cost ?? 0), '0', 4) === 1) {
-            return (string) $level->avg_cost;
+        // Raw originals avoid the two-decimal money casts rounding the
+        // four-decimal stored cost before it reaches the destination level.
+        if ($level !== null && bccomp((string) ($level->getRawOriginal('avg_cost') ?? 0), '0', 4) === 1) {
+            return bcadd((string) $level->getRawOriginal('avg_cost'), '0', 4);
         }
 
-        return (string) ($product->cost_price ?? 0);
+        return bcadd((string) ($product->getRawOriginal('cost_price') ?? 0), '0', 4);
     }
 
     private function assertSourceAvailable(StockTransfer $transfer, StockTransferItem $item, int $index): void
@@ -425,28 +450,38 @@ class StockTransferService
             $destBatchId = $this->ensureDestinationBatch($transfer, $line, $sourceBatch, $quantity, $unitCost)->id;
         }
 
-        $level = StockLevel::query()->where([
+        $identity = [
             'company_id' => $transfer->company_id,
             'warehouse_id' => $transfer->to_warehouse_id,
             'product_id' => $line->product_id,
             'batch_id' => $destBatchId,
-        ])->first();
+        ];
+
+        // Locking the destination row is what makes concurrent (or
+        // double-submitted) receiving safe: a non-locking read let two
+        // requests compute the same new quantity and silently lose one.
+        $level = StockLevel::query()->where($identity)->lockForUpdate()->first();
+        $created = false;
 
         if ($level === null) {
-            $level = StockLevel::query()->create([
-                'company_id' => $transfer->company_id,
+            $level = StockLevel::query()->createOrFirst($identity, [
                 'branch_id' => $transfer->to_branch_id,
-                'warehouse_id' => $transfer->to_warehouse_id,
-                'product_id' => $line->product_id,
-                'batch_id' => $destBatchId,
                 'quantity' => $quantity,
                 'reserved_quantity' => 0,
                 'avg_cost' => $unitCost,
                 'last_received_at' => now(),
             ]);
-        } else {
+
+            $created = $level->wasRecentlyCreated;
+
+            if (! $created) {
+                $level = StockLevel::query()->whereKey($level->id)->lockForUpdate()->firstOrFail();
+            }
+        }
+
+        if (! $created) {
             $previousQty = (string) ($level->quantity ?? 0);
-            $previousCost = (string) ($level->avg_cost ?? 0);
+            $previousCost = (string) ($level->getRawOriginal('avg_cost') ?? 0);
             $newQty = bcadd($previousQty, $quantity, 3);
             $level->quantity = $newQty;
             $level->avg_cost = bccomp($newQty, '0', 3) === 1 && bccomp($unitCost, '0', 4) === 1
@@ -480,15 +515,17 @@ class StockTransferService
     {
         $batchNo = $sourceBatch?->batch_no ?? ('TRF-'.$transfer->transfer_no.'-'.$line->product_id);
 
-        $batch = Batch::query()->where([
+        $identity = [
             'company_id' => $transfer->company_id,
             'product_id' => $line->product_id,
             'warehouse_id' => $transfer->to_warehouse_id,
             'batch_no' => $batchNo,
-        ])->first();
+        ];
+
+        $batch = Batch::query()->where($identity)->lockForUpdate()->first();
 
         if ($batch === null) {
-            return Batch::query()->create([
+            $batch = Batch::query()->createOrFirst($identity, [
                 'company_id' => $transfer->company_id,
                 'product_id' => $line->product_id,
                 'warehouse_id' => $transfer->to_warehouse_id,
@@ -504,6 +541,10 @@ class StockTransferService
                 'qc_status' => 'pending',
                 'status' => 'active',
             ]);
+
+            if (! $batch->wasRecentlyCreated) {
+                $batch = Batch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
+            }
         }
 
         $batch->received_qty = bcadd((string) ($batch->received_qty ?? 0), $quantity, 3);
@@ -524,16 +565,25 @@ class StockTransferService
         ])->lockForUpdate()->first();
 
         if ($level === null) {
-            $level = StockLevel::query()->create([
+            $identity = [
                 'company_id' => $transfer->company_id,
-                'branch_id' => $transfer->from_branch_id,
                 'warehouse_id' => $transfer->from_warehouse_id,
                 'product_id' => $item->product_id,
                 'batch_id' => $item->batch_id,
+            ];
+
+            $level = StockLevel::query()->createOrFirst($identity, [
+                'branch_id' => $transfer->from_branch_id,
                 'quantity' => $quantity,
                 'reserved_quantity' => 0,
                 'avg_cost' => (string) ($item->unit_cost ?? 0),
             ]);
+
+            if (! $level->wasRecentlyCreated) {
+                $level = StockLevel::query()->whereKey($level->id)->lockForUpdate()->firstOrFail();
+                $level->quantity = bcadd((string) ($level->quantity ?? 0), $quantity, 3);
+                $level->save();
+            }
         } else {
             $level->quantity = bcadd((string) ($level->quantity ?? 0), $quantity, 3);
             $level->save();

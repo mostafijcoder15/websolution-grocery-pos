@@ -292,8 +292,17 @@ class StockTransferController extends Controller
     {
         $this->ensureScoped($request, $transfer);
 
-        $transfer = $this->transferService->receive($request->user(), $transfer, $request->validated());
-        FlashToast::success($transfer->status === 'received' ? 'Transfer fully received.' : 'Partial receiving recorded.');
+        // Double-clicking "Confirm Receiving" (or a network retry) used to add
+        // the same quantity twice as long as the line still had quantity
+        // remaining. Receiving now honours the same idempotency key as
+        // dispatch.
+        $received = Idempotency::once(
+            $request->user(),
+            'stock_transfer.receive',
+            $request->header('X-Idempotency-Key'),
+            fn (): StockTransfer => $this->transferService->receive($request->user(), $transfer, $request->validated())
+        );
+        FlashToast::success($received->status === 'received' ? 'Transfer fully received.' : 'Partial receiving recorded.');
 
         return back();
     }
