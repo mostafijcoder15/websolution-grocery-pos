@@ -202,11 +202,11 @@ test('receiving validation rejects over-receiving, duplicates and wrong purchase
 
     expect(Batch::query()->where('batch_no', 'like', 'AUTO-%')->exists())->toBeTrue();
 
-    // Expiry required for expirable products.
+    // Expiry is not required for expirable products.
     $deps['product']->update(['has_expiry' => true]);
     $this->actingAs($admin)->post(route('purchase-receivings.store'), receivingPayload($deps, [
         'items' => [['purchase_item_id' => $deps['item']->id, 'received_quantity' => '1', 'batch_no' => 'B-EXP']],
-    ]))->assertSessionHasErrors(['items.0.expiry_date']);
+    ]))->assertSessionHasNoErrors();
 });
 
 test('receiving listing is company scoped with filters', function () {

@@ -5,7 +5,6 @@ import {
     Building2,
     LoaderCircle,
     MapPin,
-    Package,
     TriangleAlert,
     Users,
 } from 'lucide-react';
@@ -44,12 +43,6 @@ const TYPES = [
     { value: 'store', label: 'Store' },
     { value: 'cold', label: 'Cold Storage' },
     { value: 'central', label: 'Central Warehouse' },
-];
-
-const TEMPERATURE_ZONES = [
-    { value: 'ambient', label: 'Ambient' },
-    { value: 'refrigerated', label: 'Refrigerated' },
-    { value: 'frozen', label: 'Frozen' },
 ];
 
 function validateName(value: string): string | undefined {
@@ -94,30 +87,13 @@ function validatePhone(value: string): string | undefined {
     return undefined;
 }
 
-function validateCapacity(value: string): string | undefined {
-    const capacity = value.trim();
-    if (capacity === '') {
-        return undefined;
-    }
-    const amount = Number(capacity);
-    if (!Number.isFinite(amount)) {
-        return 'Enter a valid storage capacity.';
-    }
-    if (amount < 0) {
-        return 'Storage capacity cannot be negative.';
-    }
-    return undefined;
-}
-
 const ERROR_ORDER = [
     'name',
     'code',
     'company_id',
     'type',
-    'temperature_zone',
     'branch_id',
     'manager_id',
-    'capacity',
     'phone',
     'address',
     'is_default',
@@ -145,16 +121,12 @@ export function WarehouseForm({
     const [name, setName] = useState(warehouse?.name ?? '');
     const [code, setCode] = useState(warehouse?.code ?? '');
     const [type, setType] = useState<string>(warehouse?.type ?? 'store');
-    const [temperatureZone, setTemperatureZone] = useState<string>(
-        warehouse?.temperature_zone ?? 'ambient',
-    );
     const [branchId, setBranchId] = useState(
         warehouse?.branch_id ? String(warehouse.branch_id) : '',
     );
     const [managerId, setManagerId] = useState(
         warehouse?.manager_id ? String(warehouse.manager_id) : '',
     );
-    const [capacity, setCapacity] = useState(warehouse?.capacity ?? '');
     const [phone, setPhone] = useState(warehouse?.phone ?? '');
     const [address, setAddress] = useState(warehouse?.address ?? '');
     const [isDefault, setIsDefault] = useState(warehouse?.is_default ?? false);
@@ -181,15 +153,8 @@ export function WarehouseForm({
         if (phoneError) {
             result.phone = phoneError;
         }
-        const capacityError = validateCapacity(capacity);
-        if (capacityError) {
-            result.capacity = capacityError;
-        }
         if (type.trim() === '') {
             result.type = 'Please select a valid warehouse type.';
-        }
-        if (temperatureZone.trim() === '') {
-            result.temperature_zone = 'Please select a valid temperature zone.';
         }
         if (isDefault && !isActive) {
             result.is_default = 'A default warehouse must be active.';
@@ -199,9 +164,7 @@ export function WarehouseForm({
         name,
         code,
         phone,
-        capacity,
         type,
-        temperatureZone,
         isDefault,
         isActive,
     ]);
@@ -595,89 +558,6 @@ export function WarehouseForm({
                                     }
                                 />
                             </FormField>
-                        </FormSection>
-
-                        <FormSection
-                            title="Storage Configuration"
-                            description="Temperature control and storage capacity."
-                            icon={<Package className="size-4" />}
-                        >
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <FormField
-                                    id="temperature_zone"
-                                    label="Temperature Zone"
-                                    required
-                                    error={visibleError(
-                                        'temperature_zone',
-                                        errors.temperature_zone as
-                                            | string
-                                            | undefined,
-                                    )}
-                                >
-                                    <select
-                                        id="temperature_zone"
-                                        name="temperature_zone"
-                                        value={temperatureZone}
-                                        onChange={(event) => {
-                                            setTemperatureZone(
-                                                event.target.value,
-                                            );
-                                            markTouched('temperature_zone');
-                                        }}
-                                        aria-invalid={
-                                            !!visibleError(
-                                                'temperature_zone',
-                                                errors.temperature_zone as
-                                                    | string
-                                                    | undefined,
-                                            )
-                                        }
-                                        className="border-input focus-visible:ring-ring h-9 w-full rounded-md border bg-white px-3 text-sm shadow-xs outline-none focus-visible:ring-2"
-                                    >
-                                        {TEMPERATURE_ZONES.map((option) => (
-                                            <option
-                                                key={option.value}
-                                                value={option.value}
-                                            >
-                                                {option.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </FormField>
-                                <FormField
-                                    id="capacity"
-                                    label="Storage Capacity"
-                                    error={visibleError(
-                                        'capacity',
-                                        errors.capacity as string | undefined,
-                                    )}
-                                    hint="Optional · capacity has no assumed unit."
-                                >
-                                    <Input
-                                        id="capacity"
-                                        name="capacity"
-                                        type="number"
-                                        step="0.001"
-                                        min="0"
-                                        value={capacity}
-                                        placeholder="e.g. 500"
-                                        inputMode="decimal"
-                                        aria-invalid={
-                                            !!visibleError(
-                                                'capacity',
-                                                errors.capacity as
-                                                    | string
-                                                    | undefined,
-                                            )
-                                        }
-                                        onChange={(event) =>
-                                            setCapacity(event.target.value)
-                                        }
-                                        onBlur={() => markTouched('capacity')}
-                                        className="h-9"
-                                    />
-                                </FormField>
-                            </div>
                         </FormSection>
 
                         <FormSection

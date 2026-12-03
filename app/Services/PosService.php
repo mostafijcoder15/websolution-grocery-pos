@@ -22,6 +22,8 @@ use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Support\AuditLogger;
+use App\Support\Money;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -184,6 +186,9 @@ class PosService
             ->where(fn ($query) => $query->where('branch_id', $branch->id)->orWhereNull('branch_id'))
             ->when($requestedWarehouseId !== null, fn ($q) => $q->whereKey($requestedWarehouseId))
             ->where('is_active', true)
+            // Prefer the till's own store over a company-level warehouse so
+            // goods received anywhere in the company are still sellable here.
+            ->orderByRaw('CASE WHEN branch_id = ? THEN 0 ELSE 1 END', [$branch->id])
             ->orderByDesc('is_default')
             ->orderBy('id')
             ->first();
@@ -366,7 +371,7 @@ class PosService
      *
      * @return array{rate:string, amount:string, inclusive:bool}
      */
-    public function resolveTax(Product $product, string $lineNet, string $quantity): array
+    public function resolveTax(Product $product, string $lineNet, string $quantity, ?string $rateOverride = null): array
     {
         $inclusive = (bool) ($product->tax_inclusive ?? false);
 
@@ -376,37 +381,54 @@ class PosService
             $taxIds[] = $product->tax_id;
         }
 
-        if ($taxIds === []) {
+        if ($rateOverride === null && $taxIds === []) {
             return ['rate' => '0', 'amount' => '0.00', 'inclusive' => $inclusive];
         }
 
-        $taxes = Tax::query()->whereKey($taxIds)->where('is_active', true)->orderBy('id')->get();
+        $taxes = $rateOverride === null
+            ? Tax::query()->whereKey($taxIds)->where('is_active', true)->orderBy('id')->get()
+            : collect();
         $rate = '0';
         $accumulated = '0';
 
+        if ($rateOverride !== null) {
+            // A manual rate replaces the product's configured taxes for this line.
+            $rate = bcadd($rateOverride, '0', 4);
+            $accumulated = Money::round(bcmul($lineNet, bcdiv($rate, '100', 6), 8));
+        }
+
         foreach ($taxes as $tax) {
             if (($tax->type ?? 'percentage') === 'fixed') {
-                $accumulated = bcadd($accumulated, bcmul((string) ($tax->rate ?? 0), $quantity, 2), 2);
+                $accumulated = bcadd($accumulated, Money::round(bcmul((string) ($tax->rate ?? 0), $quantity, 6)), 2);
 
                 continue;
             }
 
             $rate = bcadd($rate, (string) ($tax->rate ?? 0), 4);
             $base = $tax->is_compound ? bcadd($lineNet, $accumulated, 4) : $lineNet;
-            $accumulated = bcadd($accumulated, bcmul($base, bcdiv((string) ($tax->rate ?? 0), '100', 6), 4), 2);
+            $accumulated = bcadd($accumulated, Money::round(bcmul($base, bcdiv((string) ($tax->rate ?? 0), '100', 6), 8)), 2);
         }
 
         if ($inclusive && bccomp($rate, '0', 4) === 1) {
             // Embedded tax extraction: tax = net - net / (1 + rate/100).
             // Per-unit fixed taxes cannot be separated from an inclusive
             // shelf price, so only the percentage portion is reported.
-            $divisor = bcadd('1', bcdiv($rate, '100', 6), 6);
-            $amount = bcadd(bcsub($lineNet, bcdiv($lineNet, $divisor, 4), 4), '0', 2);
+            $divisor = bcadd('1', bcdiv($rate, '100', 6), 8);
+            $amount = Money::round(bcsub($lineNet, bcdiv($lineNet, $divisor, 10), 10));
         } else {
             $amount = bcadd($accumulated, '0', 2);
         }
 
         return ['rate' => $rate, 'amount' => $amount, 'inclusive' => $inclusive];
+    }
+
+    /**
+     * The percentage rate the product carries by default. The till pre-fills
+     * this value; a different manual rate becomes a per-line override.
+     */
+    public function productTaxRate(Product $product): string
+    {
+        return $this->resolveTax($product, '0', '1')['rate'];
     }
 
     /**
@@ -620,11 +642,11 @@ class PosService
         }
 
         $amount = $orderDiscountType === 'percent'
-            ? bcmul($base, bcdiv($orderDiscount, '100', 6), 2)
-            : bcadd($orderDiscount, '0', 2);
+            ? Money::round(bcmul($base, bcdiv($orderDiscount, '100', 6), 6))
+            : Money::round($orderDiscount);
 
         // Points redemption is a fixed reduction on top of the till discount.
-        $amount = bcadd($amount, bcadd($extraFixedDiscount, '0', 2), 2);
+        $amount = bcadd($amount, Money::round($extraFixedDiscount), 2);
 
         if (bccomp($amount, $base, 2) === 1) {
             $amount = $base;
@@ -634,18 +656,20 @@ class PosService
             $amount = '0.00';
         }
 
-        $eligible = array_values(array_filter(array_keys($lines), fn ($k) => bccomp((string) $lines[$k]['net'], '0', 2) === 1));
-        $shares = array_fill_keys(array_keys($lines), '0.00');
-        $allocated = '0.00';
+        // Order discount is split by each line's net weight in whole cents,
+        // so the shares add up to the order discount exactly.
+        $eligibleWeights = [];
 
-        foreach ($eligible as $i => $k) {
-            if ($i === count($eligible) - 1) {
-                $shares[$k] = bcsub($amount, $allocated, 2);
-            } else {
-                $share = bccomp($base, '0', 2) === 1 ? bcmul($amount, bcdiv((string) $lines[$k]['net'], $base, 8), 2) : '0.00';
-                $shares[$k] = $share;
-                $allocated = bcadd($allocated, $share, 2);
+        foreach ($lines as $k => $line) {
+            if (bccomp((string) $line['net'], '0', 2) === 1) {
+                $eligibleWeights[$k] = (string) $line['net'];
             }
+        }
+
+        $shares = array_fill_keys(array_keys($lines), '0.00');
+
+        if (bccomp($amount, '0', 2) === 1) {
+            $shares = array_replace($shares, Money::allocate($amount, $eligibleWeights));
         }
 
         $subtotal = '0';
@@ -657,7 +681,7 @@ class PosService
             /** @var Product $product */
             $product = $line['product'];
             $finalNet = bcsub((string) $line['net'], $shares[$k], 2);
-            $tax = $this->resolveTax($product, $finalNet, (string) $line['quantity']);
+            $tax = $this->resolveTax($product, $finalNet, (string) $line['quantity'], $line['tax_rate_override'] ?? null);
 
             $autoDiscount = (string) ($line['auto_discount'] ?? '0.00');
             $lineDiscountTotal = bcadd(
@@ -698,7 +722,7 @@ class PosService
             $lines[$k]['line_total'] = $lineTotal;
             unset($lines[$k]['product']);
 
-            $subtotal = bcadd($subtotal, bcmul((string) $line['quantity'], (string) $line['unit_price'], 4), 2);
+            $subtotal = bcadd($subtotal, (string) $line['gross'], 2);
             $totalDiscount = bcadd($totalDiscount, $lineDiscountTotal, 2);
             $totalTax = bcadd($totalTax, $tax['amount'], 2);
 
@@ -829,12 +853,27 @@ class PosService
 
         $unitPrice = $requestedPrice;
 
+        // Manual tax: a rate equal to the product's own rate keeps the configured taxes.
+        $taxRateOverride = null;
+
+        if (isset($item['tax_rate']) && $item['tax_rate'] !== null && $item['tax_rate'] !== '') {
+            $requestedTaxRate = bcadd((string) $item['tax_rate'], '0', 4);
+
+            if (bccomp($requestedTaxRate, $this->productTaxRate($product), 4) !== 0) {
+                if (! $actor->can('changePrice', Sale::class)) {
+                    throw ValidationException::withMessages(["items.{$index}.tax_rate" => 'You do not have permission to change tax.']);
+                }
+
+                $taxRateOverride = $requestedTaxRate;
+            }
+        }
+
         // Item discount: percent or fixed per line. Fixed amounts are also
         // capped by max_discount_percent via their effective percentage so
         // cashiers cannot bypass the limit with a large ৳ figure.
         $discountType = isset($item['discount_type']) && in_array($item['discount_type'], ['percent', 'fixed'], true) ? $item['discount_type'] : null;
         $discountValue = (string) ($item['discount_value'] ?? '0');
-        $gross = bcmul($quantity, $unitPrice, 2);
+        $gross = Money::round(bcmul($quantity, $unitPrice, 6));
         $itemDiscount = '0.00';
 
         if ($discountType !== null && bccomp($discountValue, '0', 2) === 1) {
@@ -843,8 +882,8 @@ class PosService
             }
 
             $itemDiscount = $discountType === 'percent'
-                ? bcmul($gross, bcdiv($discountValue, '100', 6), 2)
-                : bcadd($discountValue, '0', 2);
+                ? Money::round(bcmul($gross, bcdiv($discountValue, '100', 6), 6))
+                : Money::round($discountValue);
 
             if (bccomp($itemDiscount, $gross, 2) === 1) {
                 throw ValidationException::withMessages(["items.{$index}.discount_value" => 'Discount cannot exceed the line total.']);
@@ -871,7 +910,7 @@ class PosService
         // never needs cashier discount permission and ignores the product cap.
         $afterManual = bcsub($gross, $itemDiscount, 2);
         $groupDiscount = bccomp($groupPercent, '0', 2) === 1 && bccomp($afterManual, '0', 2) === 1
-            ? bcmul($afterManual, bcdiv($groupPercent, '100', 6), 2)
+            ? Money::round(bcmul($afterManual, bcdiv($groupPercent, '100', 6), 6))
             : '0.00';
 
         $unitId = $this->resolveUnit($context['company_id'], $product, $item['unit_id'] ?? null, $index);
@@ -898,6 +937,7 @@ class PosService
             'final_net' => '0.00',
             'line_discount' => '0.00',
             'discount_type' => null,
+            'tax_rate_override' => $taxRateOverride,
             'tax_rate' => '0',
             'line_tax' => '0.00',
             'line_total' => '0.00',
@@ -1235,34 +1275,57 @@ class PosService
 
     private function applyInventory(User $actor, Sale $sale, Warehouse $warehouse, array $line): void
     {
+        /** @var Product $product */
         $product = Product::query()->whereKey($line['product_id'])->firstOrFail();
-        $remaining = (string) $line['quantity'];
 
-        $allocations = $this->allocateBatches($sale, $warehouse, $product, $line['batch_id'], $remaining);
+        // Stock is checked and held before any row is written, so a sale
+        // that runs short on one line never leaves partial movements behind.
+        $allocations = $this->allocateBatches($sale, $warehouse, $product, $line['batch_id'], (string) $line['quantity']);
 
-        foreach ($allocations as $allocation) {
+        // Discount, tax and total are split across batch rows by quantity in
+        // whole cents, so the rows add up to the line exactly.
+        $allocationWeights = array_map(fn (array $allocation) => (string) $allocation['quantity'], $allocations);
+        $lineDiscounts = Money::allocate((string) $line['line_discount'], $allocationWeights);
+        $lineTaxes = Money::allocate((string) $line['line_tax'], $allocationWeights);
+        $lineTotals = Money::allocate((string) $line['line_total'], $allocationWeights);
+
+        foreach ($allocations as $position => $allocation) {
             $qty = $allocation['quantity'];
             $batch = $allocation['batch'];
 
-            $level = StockLevel::query()
-                ->where('company_id', $sale->company_id)
-                ->where('warehouse_id', $warehouse->id)
-                ->where('product_id', $product->id)
-                ->when($batch === null, fn ($q) => $q->whereNull('batch_id'), fn ($q) => $q->where('batch_id', $batch->id))
-                ->lockForUpdate()
-                ->first();
+            $rows = $this->lockStockLevels($sale, $warehouse, $product, $batch);
 
-            $available = $level === null ? '0' : bcsub((string) ($level->quantity ?? 0), (string) ($level->reserved_quantity ?? 0), 3);
+            abort_unless($rows->isNotEmpty(), 422, "No stock level exists for {$product->name} in this warehouse.");
+
+            $available = $this->availableQuantity($rows);
 
             if (bccomp($available, $qty, 3) === -1) {
                 throw ValidationException::withMessages(['items' => "Insufficient stock. Available: {$available}, requested: {$qty} for {$product->name}."]);
             }
 
-            abort_unless($level !== null, 422, "No stock level exists for {$product->name} in this warehouse.");
+            // Take the line from the first row and spill into the product's
+            // other rows (e.g. batch stock sold as plain units) only when the
+            // first row does not carry it.
+            $level = $rows->first();
+            $remainingQty = $qty;
 
-            $level->quantity = bcsub((string) ($level->quantity ?? 0), $qty, 3);
-            $level->last_sold_at = now();
-            $level->save();
+            foreach ($rows as $row) {
+                if (bccomp($remainingQty, '0', 3) !== 1) {
+                    break;
+                }
+
+                $take = bccomp((string) ($row->quantity ?? 0), $remainingQty, 3) === -1 ? (string) ($row->quantity ?? 0) : $remainingQty;
+
+                if (bccomp($take, '0', 3) !== 1) {
+                    continue;
+                }
+
+                $row->quantity = bcsub((string) ($row->quantity ?? 0), $take, 3);
+                $row->last_sold_at = now();
+                $row->save();
+
+                $remainingQty = bcsub($remainingQty, $take, 3);
+            }
 
             if ($batch !== null) {
                 $lockedBatch = Batch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
@@ -1276,12 +1339,9 @@ class PosService
                 $lockedBatch->save();
             }
 
-            $share = bcdiv($qty, (string) $line['quantity'], 6);
-            $lineDiscount = bcmul((string) $line['line_discount'], $share, 2);
-            $lineTax = bcmul((string) $line['line_tax'], $share, 2);
-            $lineTotal = $product->tax_inclusive
-                ? bcsub(bcmul((string) $line['unit_price'], $qty, 2), $lineDiscount, 2)
-                : bcadd(bcsub(bcmul((string) $line['unit_price'], $qty, 2), $lineDiscount, 2), $lineTax, 2);
+            $lineDiscount = $lineDiscounts[$position];
+            $lineTax = $lineTaxes[$position];
+            $lineTotal = $lineTotals[$position];
 
             SaleItem::query()->create([
                 'company_id' => $sale->company_id,
@@ -1345,7 +1405,9 @@ class PosService
                 throw ValidationException::withMessages(['items' => "Batch for {$product->name} is invalid."]);
             }
 
-            $this->assertBatchIssuable($batch, $product);
+            $batch = $this->lockUsableBatch($batch, $product);
+
+            $this->assertBatchLevelCovers($sale, $warehouse, $batch, $quantity, $product);
 
             return [['batch' => $batch, 'quantity' => $quantity]];
         }
@@ -1366,19 +1428,29 @@ class PosService
         $remaining = $quantity;
 
         foreach ($batches as $batch) {
-            if ($batch->expiry_date !== null && $batch->expiry_date->isPast()) {
-                continue;
-            }
             if (bccomp($remaining, '0', 3) !== 1) {
                 break;
             }
+
+            if ($batch->expiry_date !== null && $batch->expiry_date->isPast()) {
+                continue;
+            }
+
+            // Lock before reading so a concurrent sale cannot take the same units.
+            $batch = $this->lockUsableBatch($batch, $product);
+
             $take = bccomp((string) $batch->remaining_qty, $remaining, 3) === -1 ? (string) $batch->remaining_qty : $remaining;
+
+            if (bccomp($take, '0', 3) !== 1) {
+                continue;
+            }
+
             $allocations[] = ['batch' => $batch, 'quantity' => $take];
             $remaining = bcsub($remaining, $take, 3);
         }
 
         if (bccomp($remaining, '0', 3) === 1) {
-            throw ValidationException::withMessages(['items' => "Insufficient batch stock for {$product->name}. Short by {$remaining}."]);
+            throw ValidationException::withMessages(['items' => "Insufficient stock of {$product->name}. Available: {$this->availableQuantity($this->untrackedStockLevels($sale, $warehouse, $product))}, requested: {$quantity}."]);
         }
 
         return $allocations;
@@ -1401,6 +1473,135 @@ class PosService
         if ((int) $batch->product_id !== (int) $product->id) {
             throw ValidationException::withMessages(['items' => "Batch {$batch->batch_no} does not belong to {$product->name}."]);
         }
+    }
+
+    /**
+     * Re-read the batch under a row lock so concurrent tills queue up
+     * instead of both spending the same remaining quantity.
+     */
+    private function lockUsableBatch(Batch $batch, Product $product): Batch
+    {
+        $locked = Batch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
+
+        $this->assertBatchIssuable($locked, $product);
+
+        return $locked;
+    }
+
+    /**
+     * Fail the sale before any row is written when the chosen batch's
+     * stock level cannot carry the line, with the usual message.
+     */
+    private function assertBatchLevelCovers(Sale $sale, Warehouse $warehouse, Batch $batch, string $quantity, Product $product): void
+    {
+        $available = $this->availableQuantity($this->lockStockLevels($sale, $warehouse, $product, $batch));
+
+        if (bccomp($available, $quantity, 3) === -1) {
+            throw ValidationException::withMessages(['items' => "Insufficient stock. Available: {$available}, requested: {$quantity} for {$product->name}."]);
+        }
+    }
+
+    /**
+     * True when the till sells this line by its own warehouse stock and
+     * batches, not by a batch of that product.
+     */
+    private function tracksBatchStock(Sale $sale, Warehouse $warehouse, Product $product): bool
+    {
+        return (bool) ($product->track_batch ?? false)
+            && Batch::query()
+                ->where('company_id', $sale->company_id)
+                ->where('warehouse_id', $warehouse->id)
+                ->where('product_id', $product->id)
+                ->exists();
+    }
+
+    /**
+     * Level key of a warehouse-stock stock level for a product. A line
+     * that does not sell by batch may still be stored under a batch
+     * (received as batch stock, sold as plain units); the untracked key
+     * or the product's earliest open batch covers those rows.
+     */
+    private function stockLevelKey(Sale $sale, Warehouse $warehouse, Product $product): ?int
+    {
+        if ($this->tracksBatchStock($sale, $warehouse, $product)) {
+            return null;
+        }
+
+        $hasUntracked = StockLevel::query()
+            ->where('company_id', $sale->company_id)
+            ->where('warehouse_id', $warehouse->id)
+            ->where('product_id', $product->id)
+            ->whereNull('batch_id')
+            ->exists();
+
+        if ($hasUntracked) {
+            return null;
+        }
+
+        return Batch::query()
+            ->where('company_id', $sale->company_id)
+            ->where('warehouse_id', $warehouse->id)
+            ->where('product_id', $product->id)
+            ->whereNotIn('status', ['expired', 'written_off'])
+            ->where('qc_status', '!=', 'failed')
+            ->orderByRaw('expiry_date IS NULL, expiry_date ASC')
+            ->orderBy('id')
+            ->value('id');
+    }
+
+    /**
+     * Stock-level rows that back a checkout line in the till's warehouse,
+     * locked for the transaction. A batch allocation reads the level of
+     * that batch; any other line reads the product's warehouse-stock
+     * levels (the untracked row plus, when none exists, the earliest
+     * open batch row so batch-received goods remain sellable).
+     *
+     * @return Collection<int, StockLevel>
+     */
+    private function lockStockLevels(Sale $sale, Warehouse $warehouse, Product $product, ?Batch $batch): Collection
+    {
+        return StockLevel::query()
+            ->where('company_id', $sale->company_id)
+            ->where('warehouse_id', $warehouse->id)
+            ->where('product_id', $product->id)
+            ->when(
+                $batch !== null,
+                fn ($q) => $q->where('batch_id', $batch->id),
+                function ($q) use ($sale, $warehouse, $product): void {
+                    $fallback = $this->stockLevelKey($sale, $warehouse, $product);
+
+                    $q->where(function ($inner) use ($fallback): void {
+                        $inner->whereNull('batch_id');
+
+                        if ($fallback !== null) {
+                            $inner->orWhere('batch_id', $fallback);
+                        }
+                    });
+                }
+            )
+            ->orderBy('batch_id')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+    }
+
+    /**
+     * Read-only twin of lockStockLevels(), used for failure messages.
+     *
+     * @return Collection<int, StockLevel>
+     */
+    private function untrackedStockLevels(Sale $sale, Warehouse $warehouse, Product $product): Collection
+    {
+        return $this->lockStockLevels($sale, $warehouse, $product, null);
+    }
+
+    /** @param Collection<int, StockLevel> $levels */
+    private function availableQuantity(Collection $levels): string
+    {
+        return $levels->reduce(
+            fn (string $carry, StockLevel $level) => bcadd($carry, bcsub((string) ($level->quantity ?? 0), (string) ($level->reserved_quantity ?? 0), 3), 3),
+            '0'
+        );
     }
 
     private function resolveUnit(int $companyId, Product $product, mixed $unitId, int $index): int

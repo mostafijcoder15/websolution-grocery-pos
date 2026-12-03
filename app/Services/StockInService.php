@@ -268,10 +268,6 @@ class StockInService
 
             $seen[$key] = true;
 
-            if ($product->has_expiry && empty($item['expiry_date'])) {
-                throw ValidationException::withMessages(["items.{$index}.expiry_date" => "Expiry date is required for {$product->name}."]);
-            }
-
             if (! empty($item['manufacturing_date']) && ! empty($item['expiry_date']) && $item['expiry_date'] <= $item['manufacturing_date']) {
                 throw ValidationException::withMessages(["items.{$index}.expiry_date" => 'Expiry date must be after the manufacturing date.']);
             }

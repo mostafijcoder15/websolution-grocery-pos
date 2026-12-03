@@ -185,14 +185,6 @@ class PurchaseReceivingService
 
             $product = $purchaseItem->product;
 
-            if ($product !== null && (bool) $product->has_expiry && empty($item['expiry_date'])) {
-                throw ValidationException::withMessages(["items.{$index}.expiry_date" => "Expiry date is required for {$product->name}."]);
-            }
-
-            if (! empty($item['manufacturing_date']) && ! empty($item['expiry_date']) && $item['expiry_date'] <= $item['manufacturing_date']) {
-                throw ValidationException::withMessages(["items.{$index}.expiry_date" => 'Expiry date must be after the manufacturing date.']);
-            }
-
             $batch = Batch::query()->where([
                 'company_id' => $purchase->company_id,
                 'product_id' => $purchaseItem->product_id,
@@ -256,6 +248,23 @@ class PurchaseReceivingService
         AuditLogger::record($actor, 'Purchase Received', 'purchase_receiving', $receiving->id, $purchase->company_id, $purchase->branch_id, [], $receiving->fresh()?->toArray() ?? []);
 
         return $receiving->refresh();
+    }
+
+    /**
+     * Post every remaining item of a freshly saved purchase to stock in one
+     * receiving, so a direct purchase adds stock without a separate step.
+     */
+    public function receiveAllItems(User $actor, Purchase $purchase): PurchaseReceiving
+    {
+        $items = $purchase->items()->get()->map(fn (PurchaseItem $item): array => [
+            'purchase_item_id' => $item->id,
+            'received_quantity' => bcsub((string) $item->quantity, (string) ($item->received_quantity ?? 0), 3),
+            'unit_cost' => (string) $item->unit_cost,
+            'expiry_date' => $item->expiry_date?->toDateString(),
+            'manufacturing_date' => $item->manufacturing_date?->toDateString(),
+        ])->all();
+
+        return $this->storeReceiving($actor, $purchase, ['items' => $items]);
     }
 
     /**

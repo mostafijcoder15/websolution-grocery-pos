@@ -1,8 +1,6 @@
 import { Form, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Building2,
-    Landmark,
     LoaderCircle,
     MapPin,
     Settings2,
@@ -24,7 +22,6 @@ import {
 } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DatePicker } from '@/components/date-picker';
 import type { BranchOption, CompanyOption, Supplier } from '@/types/supplier';
 
 function validateName(value: string): string | undefined {
@@ -41,16 +38,6 @@ function validateName(value: string): string | undefined {
     return undefined;
 }
 
-function validateMoney(value: string, label: string): string | undefined {
-    if (value.trim() === '') {
-        return undefined;
-    }
-    if (!/^\d{1,10}(\.\d{1,2})?$/.test(value.trim())) {
-        return `${label} must be a valid amount with max 2 decimals.`;
-    }
-    return undefined;
-}
-
 const ERROR_ORDER = [
     'company_id',
     'name',
@@ -60,11 +47,6 @@ const ERROR_ORDER = [
     'tax_id',
     'website',
     'branch_id',
-    'opening_balance',
-    'credit_limit',
-    'payment_terms_days',
-    'lead_time_days',
-    'minimum_order_amount',
 ];
 
 const selectClassName =
@@ -114,48 +96,6 @@ export function SupplierForm({
     const [addressCountry, setAddressCountry] = useState(
         supplier?.address?.country ?? '',
     );
-    const [openingBalance, setOpeningBalance] = useState(
-        supplier?.opening_balance !== null &&
-            supplier?.opening_balance !== undefined
-            ? String(supplier.opening_balance)
-            : '',
-    );
-    const [openingDate, setOpeningDate] = useState(
-        supplier?.opening_balance_date ?? '',
-    );
-    const [creditLimit, setCreditLimit] = useState(
-        supplier?.credit_limit !== null && supplier?.credit_limit !== undefined
-            ? String(supplier.credit_limit)
-            : '',
-    );
-    const [paymentTerms, setPaymentTerms] = useState(
-        supplier?.payment_terms_days !== null &&
-            supplier?.payment_terms_days !== undefined
-            ? String(supplier.payment_terms_days)
-            : '',
-    );
-    const [leadTime, setLeadTime] = useState(
-        supplier?.lead_time_days !== null &&
-            supplier?.lead_time_days !== undefined
-            ? String(supplier.lead_time_days)
-            : '',
-    );
-    const [minimumOrder, setMinimumOrder] = useState(
-        supplier?.minimum_order_amount !== null &&
-            supplier?.minimum_order_amount !== undefined
-            ? String(supplier.minimum_order_amount)
-            : '',
-    );
-    const [bankName, setBankName] = useState(supplier?.bank_name ?? '');
-    const [bankAccount, setBankAccount] = useState(
-        supplier?.bank_account_number ?? '',
-    );
-    const [bankRouting, setBankRouting] = useState(
-        supplier?.bank_routing_number ?? '',
-    );
-    const [paymentMethod, setPaymentMethod] = useState(
-        supplier?.payment_method_preference ?? '',
-    );
     const [notes, setNotes] = useState(supplier?.notes ?? '');
     const [isActive, setIsActive] = useState(supplier?.is_active ?? true);
 
@@ -186,33 +126,8 @@ export function SupplierForm({
         ) {
             result.email = 'Please enter a valid email address.';
         }
-        const openingError = validateMoney(openingBalance, 'Opening balance');
-        if (openingError) {
-            result.opening_balance = openingError;
-        }
-        const creditError = validateMoney(creditLimit, 'Credit limit');
-        if (creditError) {
-            result.credit_limit = creditError;
-        }
-        const minimumError = validateMoney(
-            minimumOrder,
-            'Minimum order amount',
-        );
-        if (minimumError) {
-            result.minimum_order_amount = minimumError;
-        }
         return result;
-    }, [
-        isPlatform,
-        companyId,
-        name,
-        contactName,
-        phone,
-        email,
-        openingBalance,
-        creditLimit,
-        minimumOrder,
-    ]);
+    }, [isPlatform, companyId, name, contactName, phone, email]);
 
     const markTouched = (key: string): void => {
         setTouched((previous) =>
@@ -286,8 +201,8 @@ export function SupplierForm({
                             </h1>
                             <p className="mt-1 max-w-xl text-sm text-slate-500">
                                 {isEdit
-                                    ? 'Update supplier details, contacts and commercial terms.'
-                                    : 'Add a new supplier with contacts and opening balance.'}
+                                    ? 'Update supplier details, contacts and address.'
+                                    : 'Add a new supplier with contacts and address.'}
                             </p>
                         </div>
                         <Button
@@ -668,305 +583,6 @@ export function SupplierForm({
                                             )
                                         }
                                         className="h-9"
-                                    />
-                                </FormField>
-                            </div>
-                        </FormSection>
-
-                        <FormSection
-                            title="Commercial Terms"
-                            description="Balances, credit and ordering terms."
-                            icon={<Building2 className="size-4" />}
-                        >
-                            {!isEdit && (
-                                <div className="grid gap-4 sm:grid-cols-2">
-                                    <FormField
-                                        id="opening_balance"
-                                        label="Opening Balance"
-                                        error={visibleError(
-                                            'opening_balance',
-                                            errors.opening_balance as
-                                                | string
-                                                | undefined,
-                                        )}
-                                        hint="Payable carried into the system. Creates a ledger entry."
-                                    >
-                                        <Input
-                                            id="opening_balance"
-                                            name="opening_balance"
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
-                                            value={openingBalance}
-                                            inputMode="decimal"
-                                            aria-invalid={
-                                                !!visibleError(
-                                                    'opening_balance',
-                                                    errors.opening_balance as
-                                                        | string
-                                                        | undefined,
-                                                )
-                                            }
-                                            onChange={(event) =>
-                                                setOpeningBalance(
-                                                    event.target.value,
-                                                )
-                                            }
-                                            onBlur={() =>
-                                                markTouched('opening_balance')
-                                            }
-                                            className="h-9"
-                                        />
-                                    </FormField>
-                                    <FormField
-                                        id="opening_balance_date"
-                                        label="Opening Balance Date"
-                                        error={visibleError(
-                                            'opening_balance_date',
-                                            errors.opening_balance_date as
-                                                | string
-                                                | undefined,
-                                        )}
-                                    >
-                                        <DatePicker
-                                            id="opening_balance_date"
-                                            name="opening_balance_date"
-                                            value={openingDate}
-                                            onChange={setOpeningDate}
-                                            onBlur={() =>
-                                                markTouched(
-                                                    'opening_balance_date',
-                                                )
-                                            }
-                                            ariaInvalid={
-                                                !!visibleError(
-                                                    'opening_balance_date',
-                                                    errors.opening_balance_date as
-                                                        | string
-                                                        | undefined,
-                                                )
-                                            }
-                                        />
-                                    </FormField>
-                                </div>
-                            )}
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <FormField
-                                    id="credit_limit"
-                                    label="Credit Limit"
-                                    error={visibleError(
-                                        'credit_limit',
-                                        errors.credit_limit as
-                                            | string
-                                            | undefined,
-                                    )}
-                                >
-                                    <Input
-                                        id="credit_limit"
-                                        name="credit_limit"
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        value={creditLimit}
-                                        inputMode="decimal"
-                                        aria-invalid={
-                                            !!visibleError(
-                                                'credit_limit',
-                                                errors.credit_limit as
-                                                    | string
-                                                    | undefined,
-                                            )
-                                        }
-                                        onChange={(event) =>
-                                            setCreditLimit(event.target.value)
-                                        }
-                                        onBlur={() =>
-                                            markTouched('credit_limit')
-                                        }
-                                        className="h-9"
-                                    />
-                                </FormField>
-                                <FormField
-                                    id="minimum_order_amount"
-                                    label="Minimum Order Amount"
-                                    error={visibleError(
-                                        'minimum_order_amount',
-                                        errors.minimum_order_amount as
-                                            | string
-                                            | undefined,
-                                    )}
-                                >
-                                    <Input
-                                        id="minimum_order_amount"
-                                        name="minimum_order_amount"
-                                        type="number"
-                                        min="0"
-                                        step="0.01"
-                                        value={minimumOrder}
-                                        inputMode="decimal"
-                                        aria-invalid={
-                                            !!visibleError(
-                                                'minimum_order_amount',
-                                                errors.minimum_order_amount as
-                                                    | string
-                                                    | undefined,
-                                            )
-                                        }
-                                        onChange={(event) =>
-                                            setMinimumOrder(event.target.value)
-                                        }
-                                        onBlur={() =>
-                                            markTouched('minimum_order_amount')
-                                        }
-                                        className="h-9"
-                                    />
-                                </FormField>
-                            </div>
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <FormField
-                                    id="payment_terms_days"
-                                    label="Payment Terms (Days)"
-                                    error={visibleError(
-                                        'payment_terms_days',
-                                        errors.payment_terms_days as
-                                            | string
-                                            | undefined,
-                                    )}
-                                >
-                                    <Input
-                                        id="payment_terms_days"
-                                        name="payment_terms_days"
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        value={paymentTerms}
-                                        inputMode="numeric"
-                                        onChange={(event) =>
-                                            setPaymentTerms(event.target.value)
-                                        }
-                                        onBlur={() =>
-                                            markTouched('payment_terms_days')
-                                        }
-                                        className="h-9"
-                                    />
-                                </FormField>
-                                <FormField
-                                    id="lead_time_days"
-                                    label="Lead Time (Days)"
-                                    error={visibleError(
-                                        'lead_time_days',
-                                        errors.lead_time_days as
-                                            | string
-                                            | undefined,
-                                    )}
-                                >
-                                    <Input
-                                        id="lead_time_days"
-                                        name="lead_time_days"
-                                        type="number"
-                                        min="0"
-                                        step="1"
-                                        value={leadTime}
-                                        inputMode="numeric"
-                                        onChange={(event) =>
-                                            setLeadTime(event.target.value)
-                                        }
-                                        onBlur={() =>
-                                            markTouched('lead_time_days')
-                                        }
-                                        className="h-9"
-                                    />
-                                </FormField>
-                            </div>
-                        </FormSection>
-
-                        <FormSection
-                            title="Bank & Payment"
-                            description="Payout details and preferred payment method."
-                            icon={<Landmark className="size-4" />}
-                        >
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <FormField id="bank_name" label="Bank Name">
-                                    <Input
-                                        id="bank_name"
-                                        name="bank_name"
-                                        value={bankName}
-                                        maxLength={255}
-                                        autoComplete="off"
-                                        onChange={(event) =>
-                                            setBankName(event.target.value)
-                                        }
-                                        className="h-9"
-                                    />
-                                </FormField>
-                                <FormField
-                                    id="payment_method_preference"
-                                    label="Preferred Payment Method"
-                                    error={visibleError(
-                                        'payment_method_preference',
-                                        errors.payment_method_preference as
-                                            | string
-                                            | undefined,
-                                    )}
-                                >
-                                    <select
-                                        id="payment_method_preference"
-                                        name="payment_method_preference"
-                                        value={paymentMethod}
-                                        onChange={(event) => {
-                                            setPaymentMethod(
-                                                event.target.value,
-                                            );
-                                            markTouched(
-                                                'payment_method_preference',
-                                            );
-                                        }}
-                                        className={selectClassName}
-                                    >
-                                        <option value="">Not set</option>
-                                        <option value="cash">Cash</option>
-                                        <option value="bank">
-                                            Bank Transfer
-                                        </option>
-                                        <option value="mobile">
-                                            Mobile Banking
-                                        </option>
-                                        <option value="card">Card</option>
-                                        <option value="credit">Credit</option>
-                                    </select>
-                                </FormField>
-                            </div>
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <FormField
-                                    id="bank_account_number"
-                                    label="Account Number"
-                                >
-                                    <Input
-                                        id="bank_account_number"
-                                        name="bank_account_number"
-                                        value={bankAccount}
-                                        maxLength={100}
-                                        autoComplete="off"
-                                        onChange={(event) =>
-                                            setBankAccount(event.target.value)
-                                        }
-                                        className="h-9 font-mono"
-                                    />
-                                </FormField>
-                                <FormField
-                                    id="bank_routing_number"
-                                    label="Routing Number"
-                                >
-                                    <Input
-                                        id="bank_routing_number"
-                                        name="bank_routing_number"
-                                        value={bankRouting}
-                                        maxLength={100}
-                                        autoComplete="off"
-                                        onChange={(event) =>
-                                            setBankRouting(event.target.value)
-                                        }
-                                        className="h-9 font-mono"
                                     />
                                 </FormField>
                             </div>

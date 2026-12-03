@@ -40,6 +40,19 @@ test('company administrators can create a warehouse with same-company branch and
         ->and($warehouse->manager_id)->toBe($manager->id);
 });
 
+test('warehouses can be created without a temperature zone', function () {
+    $company = Company::factory()->create();
+
+    $this->actingAs(warehouseAdmin($company))->post(route('warehouses.store'), [
+        'name' => 'Simple Warehouse',
+        'code' => 'SIMPLE',
+        'type' => 'store',
+        'is_active' => 1,
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect(Warehouse::where('code', 'SIMPLE')->exists())->toBeTrue();
+});
+
 test('cross-company warehouse access and assignments are rejected', function () {
     $company = Company::factory()->create();
     $otherCompany = Company::factory()->create();

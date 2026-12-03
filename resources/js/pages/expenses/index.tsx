@@ -262,7 +262,7 @@ export default function Index({
                         Expenses
                     </p>
                     <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                        All Expenses
+                        Expense List
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
                         Track, approve and report branch expenditure.
@@ -874,6 +874,6 @@ function Page({
 Index.layout = {
     breadcrumbs: [
         { title: 'Expenses', href: '/expenses' },
-        { title: 'All Expenses', href: '/expenses' },
+        { title: 'Expense List', href: '/expenses' },
     ] satisfies BreadcrumbItem[],
 };

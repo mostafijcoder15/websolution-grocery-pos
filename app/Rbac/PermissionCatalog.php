@@ -149,6 +149,8 @@ final class PermissionCatalog
                 ['suppliers.delete', 'Delete Suppliers', 'Delete suppliers without linked business records.'],
                 ['suppliers.status', 'Change Supplier Status', 'Activate or deactivate suppliers.'],
                 ['suppliers.assign_products', 'Manage Supplier Products', 'Link products, costs and preferred suppliers.'],
+                ['suppliers.view_reports', 'View Supplier Reports', 'Access supplier spend, ageing, payments and outstanding balance reports.'],
+                ['suppliers.export', 'Export Supplier Reports', 'Export the filtered supplier report to CSV.'],
             ]),
             self::group('purchase_orders', 'Purchase Orders', [
                 ['purchase_orders.view', 'View Purchase Orders', 'View purchase orders, items and receiving progress.'],

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Company;
 use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Models\ProductBarcode;
@@ -21,6 +22,29 @@ use Illuminate\Validation\ValidationException;
 
 class ProductService
 {
+    public const CODE_PREFIX = 'IT02';
+
+    /**
+     * Next auto-generated product code for a company, e.g. IT020001.
+     *
+     * Soft-deleted products are included, so an archived product's code is never handed out again.
+     */
+    public function nextCode(int $companyId): string
+    {
+        $lastSequence = Product::query()
+            ->withTrashed()
+            ->where('company_id', $companyId)
+            ->where('code', 'like', self::CODE_PREFIX.'%')
+            ->pluck('code')
+            ->reduce(function (int $maximum, string $code): int {
+                return preg_match('/^'.self::CODE_PREFIX.'(\d{4,})$/', $code, $matches) === 1
+                    ? max($maximum, (int) $matches[1])
+                    : $maximum;
+            }, 0);
+
+        return sprintf('%s%04d', self::CODE_PREFIX, $lastSequence + 1);
+    }
+
     /**
      * Generate a URL-safe slug that is unique within the company.
      */
@@ -54,9 +78,13 @@ class ProductService
         return DB::transaction(function () use ($actor, $attributes, $image, $gallery): Product {
             $companyId = $this->resolveCompanyId($actor, $attributes['company_id'] ?? null);
 
+            // Serialises product creation per company so two saves cannot take the same code.
+            Company::query()->whereKey($companyId)->lockForUpdate()->firstOrFail();
+
             $product = new Product;
             $product->company_id = $companyId;
             $product->fill($this->sanitized($attributes));
+            $product->code = $this->nextCode($companyId);
 
             $product->category_id = $this->resolveCategory($companyId, $attributes['category_id'] ?? null)->id;
             $product->brand_id = $this->resolveOptional($attributes['brand_id'] ?? null, fn ($id) => Brand::query()->where('company_id', $companyId)->whereKey($id)->first(), 'brand_id');
@@ -687,10 +715,9 @@ class ProductService
     {
         $allowed = [
             'category_id', 'brand_id', 'manufacturer_id', 'unit_id', 'purchase_unit_id', 'tax_id',
-            'code', 'sku', 'name', 'cost_price', 'price', 'wholesale_price', 'discount_price',
-            'min_stock', 'reorder_level', 'track_batch', 'has_expiry', 'is_weighable', 'tare_weight',
-            'shelf_life_days', 'min_selling_quantity', 'max_discount_percent', 'weight', 'description',
-            'barcode_format', 'is_serialized', 'tax_inclusive', 'print_barcode_on_label',
+            'code', 'sku', 'name', 'cost_price', 'price', 'wholesale_price', 'discount_price', 'discount_type', 'mrp',
+            'reorder_level', 'min_selling_quantity', 'max_discount_percent', 'description',
+            'barcode_format', 'tax_inclusive', 'print_barcode_on_label',
             'min_age_required', 'restricted_sale_hours', 'storage_temp_min', 'storage_temp_max',
             'origin_country', 'organic_certified', 'halal_certified', 'contains_allergens',
             'nutrition_info', 'seasonal', 'season_start', 'season_end', 'featured',
@@ -698,7 +725,7 @@ class ProductService
 
         $data = array_intersect_key($attributes, array_fill_keys($allowed, true));
 
-        foreach (['track_batch', 'has_expiry', 'is_weighable', 'is_serialized', 'tax_inclusive', 'print_barcode_on_label', 'organic_certified', 'halal_certified', 'seasonal', 'featured'] as $flag) {
+        foreach (['tax_inclusive', 'print_barcode_on_label', 'organic_certified', 'halal_certified', 'seasonal', 'featured'] as $flag) {
             if (array_key_exists($flag, $data)) {
                 $data[$flag] = (bool) $data[$flag];
             }

@@ -74,7 +74,7 @@ class StorePurchaseReceivingRequest extends FormRequest
             'items.*.unit_cost' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,11}(\.\d{1,4})?$/'],
             'items.*.batch_no' => ['nullable', 'string', 'max:255'],
             'items.*.manufacturing_date' => ['nullable', 'date', 'before_or_equal:today'],
-            'items.*.expiry_date' => ['nullable', 'date', 'after:manufacturing_date'],
+            'items.*.expiry_date' => ['nullable', 'date'],
             'items.*.best_before_date' => ['nullable', 'date'],
             'items.*.storage_location' => ['nullable', 'string', 'max:255'],
         ];
@@ -86,7 +86,6 @@ class StorePurchaseReceivingRequest extends FormRequest
         return [
             'purchase_id.exists' => 'The selected purchase is not available for this company.',
             'warehouse_id.exists' => 'The selected warehouse is not available for this company.',
-            'items.*.expiry_date.after' => 'Expiry date must be after the manufacturing date.',
         ];
     }
 }

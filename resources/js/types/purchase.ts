@@ -1,4 +1,4 @@
-import type { Paginated } from '@/types/company';
+import type { CompanyAddress, Paginated } from '@/types/company';
 
 export type PurchaseItem = {
     id: number;
@@ -79,12 +79,53 @@ export type Purchase = {
     due_date: string | null;
     note: string | null;
     creator?: { id: number; name: string } | null;
+    updater?: { id: number; name: string } | null;
     items?: PurchaseItem[];
     items_count?: number;
     returns?: PurchaseReturnSummary[];
     receivings?: PurchaseReceivingSummary[];
     created_at: string;
     updated_at: string;
+};
+
+export type PurchasePayment = {
+    id: number;
+    paid_at: string;
+    method: string | null;
+    note: string | null;
+    amount: string | number;
+    created_by?: string | null;
+    purchase_no?: string;
+};
+
+export type SupplierProductPayments = {
+    has_previous_purchase: boolean;
+    payments: PurchasePayment[];
+};
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+    cash: 'Cash',
+    bank: 'Bank Transfer',
+    mobile: 'Mobile Banking',
+    card: 'Card',
+    credit: 'Credit',
+};
+
+export type PurchasePaymentDetails = {
+    purchase: {
+        id: number;
+        purchase_no: string;
+        purchase_date: string;
+        total: string;
+        paid_amount: string;
+        due_amount: string;
+    };
+    supplier: {
+        name: string;
+        phone: string | null;
+        email: string | null;
+    };
+    payments: PurchasePayment[];
 };
 
 export type PurchaseLedgerEntry = {
@@ -116,17 +157,49 @@ export type PurchaseReturnItem = {
     reason: string | null;
 };
 
+export type PurchaseReturnSupplier = {
+    id: number;
+    name: string;
+    contact_name?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    address?: CompanyAddress | null;
+};
+
+export type PurchaseReturnCompany = {
+    id: number;
+    name: string;
+    legal_name?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    website?: string | null;
+    vat_number?: string | null;
+    tax_id?: string | null;
+    logo?: string | null;
+    currency?: string | null;
+    address?: CompanyAddress | null;
+};
+
 export type PurchaseReturn = {
     id: number;
     company_id: number;
     branch_id: number;
     warehouse_id: number;
     supplier_id: number;
-    supplier?: { id: number; name: string } | null;
+    supplier?: PurchaseReturnSupplier | null;
     purchase_id: number;
-    purchase?: { id: number; purchase_no: string } | null;
-    company?: { id: number; name: string };
-    branch?: { id: number; name: string } | null;
+    purchase?: {
+        id: number;
+        purchase_no: string;
+        purchase_date?: string | null;
+    } | null;
+    company?: PurchaseReturnCompany | null;
+    branch?: {
+        id: number;
+        name: string;
+        address?: string | null;
+        phone?: string | null;
+    } | null;
     warehouse?: { id: number; name: string } | null;
     return_no: string;
     return_date: string;
@@ -144,7 +217,7 @@ export type PurchaseReturn = {
 
 export type SupplierOption = { id: number; name: string };
 
-export type BranchOption = { id: number; name: string };
+export type BranchOption = { id: number; name: string; is_main?: boolean };
 
 export type WarehouseOption = { id: number; name: string; branch_id: number };
 

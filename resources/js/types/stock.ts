@@ -1,13 +1,21 @@
 import type { Paginated } from '@/types/company';
 
-export type StockLevel = {
+export type StockGroupBatch = {
     id: number;
-    company_id: number;
-    branch_id: number;
-    branch?: { id: number; name: string } | null;
-    warehouse_id: number;
-    warehouse?: { id: number; name: string } | null;
+    batch_no: string | null;
+    expiry_date: string | null;
+    quantity: string | number | null;
+    reserved_quantity: string | number | null;
+    avg_cost: string | number | null;
+};
+
+/** One row per product and warehouse; `batches` lists the stock lines behind it. */
+export type StockGroup = {
+    key: string;
     product_id: number;
+    warehouse_id: number;
+    branch?: { id: number; name: string } | null;
+    warehouse?: { id: number; name: string } | null;
     product?: {
         id: number;
         name: string;
@@ -17,19 +25,14 @@ export type StockLevel = {
         min_stock: string | number | null;
         unit?: { id: number; name: string; short_code: string | null } | null;
     } | null;
-    batch_id: number | null;
-    batch?: {
-        id: number;
-        batch_no: string;
-        expiry_date: string | null;
-    } | null;
     quantity: string | number | null;
     reserved_quantity: string | number | null;
     avg_cost: string | number | null;
-    last_received_at: string | null;
+    line_count: number;
+    batches: StockGroupBatch[];
 };
 
-export type StockLevelPage = Paginated<StockLevel>;
+export type StockGroupPage = Paginated<StockGroup>;
 
 export type StockFilters = {
     search: string | null;

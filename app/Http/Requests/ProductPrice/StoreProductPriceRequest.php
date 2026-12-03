@@ -7,6 +7,7 @@ use App\Services\ProductPriceService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreProductPriceRequest extends FormRequest
 {
@@ -52,6 +53,16 @@ class StoreProductPriceRequest extends FormRequest
             'status' => ['required', Rule::in(['draft', 'pending_approval', 'approved'])],
             'change_reason' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    /** @param Validator $validator */
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator): void {
+            if ($this->input('status') === 'approved' && ! $this->user()?->hasPermission('product_prices.approve')) {
+                $validator->errors()->add('status', 'You do not have permission to approve product prices.');
+            }
+        });
     }
 
     /** @return array<string, string> */

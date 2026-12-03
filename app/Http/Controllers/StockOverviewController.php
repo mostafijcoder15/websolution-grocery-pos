@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Batch;
 use App\Models\Branch;
 use App\Models\StockLevel;
+use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,25 +27,23 @@ class StockOverviewController extends Controller
         $warehouseId = $request->query('warehouse');
         $branchId = $request->query('branch');
 
-        $levels = StockLevel::query()
-            ->with(['product:id,name,code,sku,reorder_level,min_stock,unit_id', 'product.unit:id,name,short_code', 'warehouse:id,name', 'branch:id,name', 'batch:id,batch_no,expiry_date'])
-            ->join('products', 'products.id', '=', 'stock_levels.product_id')
-            ->when($user->company_id !== null, fn ($query) => $query->where('stock_levels.company_id', $user->company_id))
+        $levels = $this->groupedLevels($user, $warehouseId, $branchId)
+            ->with(['product:id,name,code,sku,reorder_level,min_stock,unit_id', 'product.unit:id,name,short_code', 'warehouse:id,name', 'branch:id,name'])
             ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
                 $query->where('products.name', 'like', "%{$search}%")
                     ->orWhere('products.code', 'like', "%{$search}%")
                     ->orWhere('products.sku', 'like', "%{$search}%");
             }))
-            ->when(is_numeric($warehouseId), fn ($query) => $query->where('stock_levels.warehouse_id', (int) $warehouseId))
-            ->when(is_numeric($branchId), fn ($query) => $query->where('stock_levels.branch_id', (int) $branchId))
-            ->when($status === 'out', fn ($query) => $query->where('stock_levels.quantity', '<=', 0))
-            ->when($status === 'low', fn ($query) => $query->where('stock_levels.quantity', '>', 0)->whereRaw('stock_levels.quantity <= COALESCE(products.reorder_level, products.min_stock, 0)'))
-            ->when($status === 'in_stock', fn ($query) => $query->where('stock_levels.quantity', '>', 0))
+            ->when($status === 'out', fn ($query) => $query->havingRaw('SUM(stock_levels.quantity) <= 0'))
+            ->when($status === 'low', fn ($query) => $query->havingRaw('SUM(stock_levels.quantity) > 0 AND SUM(stock_levels.quantity) <= COALESCE(products.reorder_level, products.min_stock, 0)'))
+            ->when($status === 'in_stock', fn ($query) => $query->havingRaw('SUM(stock_levels.quantity) > 0'))
             ->orderBy('products.name')
             ->orderBy('stock_levels.warehouse_id')
-            ->select('stock_levels.*')
             ->paginate(15)
             ->withQueryString();
+
+        $batchLines = $this->batchLinesFor($user, $levels->items());
+        $levels = $levels->through(fn (StockLevel $group): array => $this->presentGroup($group, $batchLines));
 
         $summary = $this->summary($user, $warehouseId, $branchId);
         $expiring = $this->expiringBatches($user, $warehouseId, $branchId);
@@ -56,6 +55,7 @@ class StockOverviewController extends Controller
             'expiring' => $expiring,
             'warehouseOptions' => $this->warehouseOptions($user),
             'branchOptions' => $this->branchOptions($user),
+            'canViewMovements' => $user->can('viewAny', StockMovement::class),
         ]);
     }
 
@@ -76,14 +76,94 @@ class StockOverviewController extends Controller
             ->when(is_numeric($warehouseId), fn ($query) => $query->where('stock_levels.warehouse_id', (int) $warehouseId))
             ->when(is_numeric($branchId), fn ($query) => $query->where('stock_levels.branch_id', (int) $branchId));
 
+        $groups = fn () => DB::query()->fromSub($this->groupedLevels($user, $warehouseId, $branchId), 'stock_groups');
+
         return [
-            'lines' => (clone $base())->count(),
+            'lines' => $groups()->count(),
             'products' => (clone $base())->distinct('stock_levels.product_id')->count('stock_levels.product_id'),
             'quantity' => (string) (clone $base())->sum('stock_levels.quantity'),
             'value' => (string) (clone $base())->sum(DB::raw('stock_levels.quantity * stock_levels.avg_cost')),
-            'low' => (clone $base())->where('stock_levels.quantity', '>', 0)->whereRaw('stock_levels.quantity <= COALESCE(products.reorder_level, products.min_stock, 0)')->count(),
-            'out' => (clone $base())->where('stock_levels.quantity', '<=', 0)->count(),
+            'low' => $groups()->where('quantity', '>', 0)->whereRaw('quantity <= COALESCE(reorder_level, min_stock, 0)')->count(),
+            'out' => $groups()->where('quantity', '<=', 0)->count(),
             'expiring' => $this->expiringBase($user)->count(),
+        ];
+    }
+
+    /**
+     * One row per product per warehouse, quantities summed across batches.
+     */
+    private function groupedLevels(User $user, mixed $warehouseId = null, mixed $branchId = null): Builder
+    {
+        return StockLevel::query()
+            ->join('products', 'products.id', '=', 'stock_levels.product_id')
+            ->when($user->company_id !== null, fn ($query) => $query->where('stock_levels.company_id', $user->company_id))
+            ->when(is_numeric($warehouseId), fn ($query) => $query->where('stock_levels.warehouse_id', (int) $warehouseId))
+            ->when(is_numeric($branchId), fn ($query) => $query->where('stock_levels.branch_id', (int) $branchId))
+            ->groupBy('stock_levels.product_id', 'stock_levels.warehouse_id', 'stock_levels.branch_id', 'products.name', 'products.reorder_level', 'products.min_stock')
+            ->select([
+                'stock_levels.product_id',
+                'stock_levels.warehouse_id',
+                'stock_levels.branch_id',
+                'products.reorder_level',
+                'products.min_stock',
+                DB::raw('SUM(stock_levels.quantity) as quantity'),
+                DB::raw('SUM(stock_levels.reserved_quantity) as reserved_quantity'),
+                DB::raw('CASE WHEN SUM(stock_levels.quantity) > 0 THEN SUM(stock_levels.quantity * stock_levels.avg_cost) / SUM(stock_levels.quantity) ELSE 0 END as avg_cost'),
+                DB::raw('COUNT(stock_levels.id) as line_count'),
+            ]);
+    }
+
+    /**
+     * Batch lines for the product/warehouse groups on the current page, keyed by "product:warehouse".
+     *
+     * @param  array<int, StockLevel>  $groups
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    private function batchLinesFor(User $user, array $groups): array
+    {
+        if ($groups === []) {
+            return [];
+        }
+
+        return StockLevel::query()
+            ->with('batch:id,batch_no,expiry_date')
+            ->when($user->company_id !== null, fn ($query) => $query->where('stock_levels.company_id', $user->company_id))
+            ->whereIn('stock_levels.product_id', collect($groups)->pluck('product_id')->unique()->all())
+            ->whereIn('stock_levels.warehouse_id', collect($groups)->pluck('warehouse_id')->unique()->all())
+            ->orderBy('stock_levels.batch_id')
+            ->get()
+            ->groupBy(fn (StockLevel $line): string => $line->product_id.':'.$line->warehouse_id)
+            ->map(fn ($lines): array => $lines->map(fn (StockLevel $line): array => [
+                'id' => $line->id,
+                'batch_no' => $line->batch?->batch_no,
+                'expiry_date' => $line->batch?->expiry_date,
+                'quantity' => $line->quantity,
+                'reserved_quantity' => $line->reserved_quantity,
+                'avg_cost' => $line->avg_cost,
+            ])->values()->all())
+            ->all();
+    }
+
+    /**
+     * @param  array<string, array<int, array<string, mixed>>>  $batchLines
+     * @return array<string, mixed>
+     */
+    private function presentGroup(StockLevel $group, array $batchLines): array
+    {
+        $key = $group->product_id.':'.$group->warehouse_id;
+
+        return [
+            'key' => $key,
+            'product_id' => $group->product_id,
+            'warehouse_id' => $group->warehouse_id,
+            'product' => $group->product,
+            'warehouse' => $group->warehouse,
+            'branch' => $group->branch,
+            'quantity' => $group->quantity,
+            'reserved_quantity' => $group->reserved_quantity,
+            'avg_cost' => $group->avg_cost,
+            'line_count' => (int) $group->line_count,
+            'batches' => $batchLines[$key] ?? [],
         ];
     }
 

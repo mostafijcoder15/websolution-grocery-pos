@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\SupplierService;
 use App\Support\FlashToast;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -101,9 +102,14 @@ class SupplierController extends Controller
         return Inertia::render('suppliers/create', $this->formOptions($request));
     }
 
-    public function store(StoreSupplierRequest $request): RedirectResponse
+    public function store(StoreSupplierRequest $request): RedirectResponse|JsonResponse
     {
         $supplier = $this->supplierService->create($request->user(), $request->validated());
+
+        if ($request->wantsJson()) {
+            return response()->json(['supplier' => ['id' => $supplier->id, 'name' => $supplier->name, 'phone' => $supplier->phone]], 201);
+        }
+
         FlashToast::success('Supplier created successfully.');
 
         return to_route('suppliers.show', $supplier);

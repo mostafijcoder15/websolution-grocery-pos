@@ -2,6 +2,19 @@ import type { Paginated } from '@/types/company';
 
 export type ProductOption = { id: number; name: string };
 
+/** Compact product payload used by the label printer lookup. */
+export type ProductLabelItem = {
+    id: number;
+    name: string;
+    code: string;
+    sku: string | null;
+    price: string | number | null;
+    barcode: string | null;
+    barcode_format: string | null;
+    unit: string | null;
+    stock_quantity: string | number | null;
+};
+
 export type ProductCategoryOption = {
     id: number;
     name: string;
@@ -13,6 +26,13 @@ export type ProductUnitOption = {
     id: number;
     name: string;
     short_code: string | null;
+};
+
+export type ProductWarehouseOption = {
+    id: number;
+    company_id: number;
+    name: string;
+    is_default: boolean;
 };
 
 export type ProductTaxOption = {
@@ -76,6 +96,8 @@ export type Product = {
     price: string | number | null;
     wholesale_price: string | number | null;
     discount_price: string | number | null;
+    discount_type?: 'fixed' | 'percentage' | null;
+    mrp?: string | number | null;
     min_stock: string | number | null;
     reorder_level: string | number | null;
     track_batch: boolean;

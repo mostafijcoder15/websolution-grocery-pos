@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import {
     Archive,
+    Barcode,
     ChevronLeft,
     ChevronRight,
     Edit3,
@@ -8,6 +9,7 @@ import {
     MoreHorizontal,
     Plus,
     Power,
+    Printer,
     RotateCcw,
     Search,
     Trash2,
@@ -52,6 +54,7 @@ import type {
     ProductOption,
     ProductPage,
     ProductSummary,
+    ProductUnitOption,
 } from '@/types/product';
 
 function formatMoney(value: string | number | null): string {
@@ -82,6 +85,7 @@ export default function Index({
     summary,
     categoryOptions,
     brandOptions,
+    units,
     canCreate,
     canUpdate,
     canDelete,
@@ -93,6 +97,7 @@ export default function Index({
     summary: ProductSummary;
     categoryOptions: ProductOption[];
     brandOptions: ProductOption[];
+    units: ProductUnitOption[];
     canCreate: boolean;
     canUpdate: boolean;
     canDelete: boolean;
@@ -101,6 +106,13 @@ export default function Index({
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [archiving, setArchiving] = useState<Product | null>(null);
+    const [barcodeProduct, setBarcodeProduct] = useState<Product | null>(null);
+    const [barcodeCode, setBarcodeCode] = useState('');
+    const [barcodeType, setBarcodeType] = useState('primary');
+    const [barcodeUnitId, setBarcodeUnitId] = useState('');
+    const [barcodePrimary, setBarcodePrimary] = useState(false);
+    const [barcodeActive, setBarcodeActive] = useState(true);
+    const [savingBarcode, setSavingBarcode] = useState(false);
 
     const apply = (patch: Record<string, string | undefined>): void => {
         router.get(
@@ -148,6 +160,43 @@ export default function Index({
         );
     };
 
+    const openBarcodeDialog = (product: Product): void => {
+        setBarcodeCode('');
+        setBarcodeType('primary');
+        setBarcodeUnitId('');
+        setBarcodePrimary(false);
+        setBarcodeActive(true);
+        setBarcodeProduct(product);
+    };
+
+    const saveBarcode = (): void => {
+        if (!barcodeProduct) {
+            return;
+        }
+
+        router.post(
+            `/products/${barcodeProduct.id}/barcodes`,
+            {
+                code: barcodeCode,
+                type: barcodeType,
+                unit_id: barcodeUnitId || null,
+                is_primary: barcodePrimary,
+                is_active: barcodeActive,
+            },
+            {
+                preserveScroll: true,
+                onStart: () => setSavingBarcode(true),
+                onFinish: () => setSavingBarcode(false),
+                onSuccess: () => setBarcodeProduct(null),
+                onError: (errors) =>
+                    toast.error(
+                        (Object.values(errors)[0] as string | undefined) ??
+                            'Barcode could not be added.',
+                    ),
+            },
+        );
+    };
+
     const confirmArchive = (): void => {
         if (!archiving) {
             return;
@@ -177,16 +226,23 @@ export default function Index({
                         Manage your grocery catalog, pricing and availability.
                     </p>
                 </div>
-                {canCreate && (
-                    <Button
-                        asChild
-                        className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
-                    >
-                        <Link href="/products/create">
-                            <Plus className="size-4" /> Add Product
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="outline" asChild className="bg-white">
+                        <Link href="/products/print-labels">
+                            <Printer className="size-4" /> Print Labels
                         </Link>
                     </Button>
-                )}
+                    {canCreate && (
+                        <Button
+                            asChild
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
+                        >
+                            <Link href="/products/create">
+                                <Plus className="size-4" /> Add Product
+                            </Link>
+                        </Button>
+                    )}
+                </div>
             </header>
 
             <section className="grid gap-3 sm:grid-cols-4">
@@ -445,6 +501,19 @@ export default function Index({
                                                             </Link>
                                                         </DropdownMenuItem>
                                                     )}
+                                                {canUpdate &&
+                                                    !product.deleted_at && (
+                                                        <DropdownMenuItem
+                                                            onClick={() =>
+                                                                openBarcodeDialog(
+                                                                    product,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Barcode className="size-4" />{' '}
+                                                            Add barcode
+                                                        </DropdownMenuItem>
+                                                    )}
                                                 {canStatus &&
                                                     !product.deleted_at && (
                                                         <DropdownMenuItem
@@ -522,6 +591,137 @@ export default function Index({
                 </ListFooter>
             </ListCard>
 
+            <Dialog
+                open={barcodeProduct !== null}
+                onOpenChange={(open) => !open && setBarcodeProduct(null)}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Add Barcode</DialogTitle>
+                        <DialogDescription>
+                            {barcodeProduct?.name} — active barcodes are
+                            globally unique. Setting a barcode as primary
+                            replaces the current one.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-3">
+                        <div className="grid gap-1.5">
+                            <label
+                                htmlFor="list-barcode-code"
+                                className="text-sm font-medium text-slate-700"
+                            >
+                                Barcode
+                            </label>
+                            <Input
+                                id="list-barcode-code"
+                                value={barcodeCode}
+                                maxLength={255}
+                                placeholder="e.g. 8901234567890"
+                                autoComplete="off"
+                                spellCheck={false}
+                                onChange={(event) =>
+                                    setBarcodeCode(event.target.value)
+                                }
+                                className="h-9 font-mono"
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="grid gap-1.5">
+                                <label
+                                    htmlFor="list-barcode-type"
+                                    className="text-sm font-medium text-slate-700"
+                                >
+                                    Type
+                                </label>
+                                <select
+                                    id="list-barcode-type"
+                                    value={barcodeType}
+                                    onChange={(event) =>
+                                        setBarcodeType(event.target.value)
+                                    }
+                                    className="border-input focus-visible:ring-ring h-9 w-full rounded-md border bg-white px-3 text-sm shadow-xs outline-none focus-visible:ring-2"
+                                >
+                                    <option value="primary">Primary</option>
+                                    <option value="supplier">Supplier</option>
+                                    <option value="internal">Internal</option>
+                                    <option value="plu">PLU</option>
+                                    <option value="carton">Carton</option>
+                                </select>
+                            </div>
+                            <div className="grid gap-1.5">
+                                <label
+                                    htmlFor="list-barcode-unit"
+                                    className="text-sm font-medium text-slate-700"
+                                >
+                                    Unit
+                                </label>
+                                <select
+                                    id="list-barcode-unit"
+                                    value={barcodeUnitId}
+                                    onChange={(event) =>
+                                        setBarcodeUnitId(event.target.value)
+                                    }
+                                    className="border-input focus-visible:ring-ring h-9 w-full rounded-md border bg-white px-3 text-sm shadow-xs outline-none focus-visible:ring-2"
+                                >
+                                    <option value="">No unit</option>
+                                    {units.map((option) => (
+                                        <option
+                                            key={option.id}
+                                            value={option.id}
+                                        >
+                                            {option.name}
+                                            {option.short_code
+                                                ? ` (${option.short_code})`
+                                                : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                        <label className="flex items-center gap-2 text-sm text-slate-700">
+                            <input
+                                type="checkbox"
+                                checked={barcodePrimary}
+                                onChange={(event) =>
+                                    setBarcodePrimary(event.target.checked)
+                                }
+                                className="size-4 accent-[#1e3a5f]"
+                            />
+                            Primary barcode
+                        </label>
+                        <label className="flex items-center gap-2 text-sm text-slate-700">
+                            <input
+                                type="checkbox"
+                                checked={barcodeActive}
+                                onChange={(event) =>
+                                    setBarcodeActive(event.target.checked)
+                                }
+                                className="size-4 accent-[#1e3a5f]"
+                            />
+                            Active barcode
+                        </label>
+                    </div>
+                    <DialogFooter>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setBarcodeProduct(null)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={saveBarcode}
+                            disabled={
+                                savingBarcode || barcodeCode.trim() === ''
+                            }
+                            className="bg-[#1b5bb5] text-white hover:bg-[#164e96]"
+                        >
+                            <Barcode className="size-4" /> Add Barcode
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
             <Dialog
                 open={archiving !== null}
                 onOpenChange={(open) => !open && setArchiving(null)}

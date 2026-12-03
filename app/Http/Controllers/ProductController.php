@@ -12,12 +12,16 @@ use App\Models\Product;
 use App\Models\Tax;
 use App\Models\Unit;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Services\ProductService;
+use App\Services\StockInService;
 use App\Support\FlashToast;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -25,7 +29,7 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
-    public function __construct(private readonly ProductService $productService) {}
+    public function __construct(private readonly ProductService $productService, private readonly StockInService $stockInService) {}
 
     public function index(Request $request): Response
     {
@@ -81,6 +85,7 @@ class ProductController extends Controller
             ],
             'categoryOptions' => $this->companyOptions($user, Category::class),
             'brandOptions' => $this->companyOptions($user, Brand::class),
+            'units' => $this->companyOptions($user, Unit::class, ['id', 'name', 'short_code']),
             'canCreate' => $user->can('create', Product::class),
             'canUpdate' => $this->canGenerally($user, 'products.update'),
             'canDelete' => $this->canGenerally($user, 'products.delete'),
@@ -93,20 +98,69 @@ class ProductController extends Controller
     {
         Gate::authorize('create', Product::class);
 
-        return Inertia::render('products/create', $this->formOptions($request));
+        $user = $request->user();
+
+        return Inertia::render('products/create', [
+            ...$this->formOptions($request),
+            'nextCode' => $user->company_id === null ? null : $this->productService->nextCode($user->company_id),
+        ]);
     }
 
-    public function store(StoreProductRequest $request): RedirectResponse
+    public function store(StoreProductRequest $request): RedirectResponse|JsonResponse
     {
-        $product = $this->productService->create(
-            $request->user(),
-            $request->validated(),
-            $this->uploadedImage($request, 'image'),
-            $this->uploadedGallery($request),
-        );
+        $product = DB::transaction(function () use ($request): Product {
+            $product = $this->productService->create(
+                $request->user(),
+                $request->validated(),
+                $this->uploadedImage($request, 'image'),
+                $this->uploadedGallery($request),
+            );
+
+            $this->recordOpeningStock($request->user(), $product, $request->validated());
+
+            return $product;
+        });
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'product' => [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'code' => $product->code,
+                    'sku' => $product->sku,
+                    'cost_price' => $product->cost_price,
+                    'unit_id' => $product->unit_id,
+                ],
+            ], 201);
+        }
+
         FlashToast::success('Product created successfully.');
 
         return to_route('products.show', $product);
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function recordOpeningStock(User $actor, Product $product, array $attributes): void
+    {
+        $quantity = $attributes['opening_stock'] ?? null;
+
+        if ($quantity === null || $quantity === '' || (float) $quantity <= 0) {
+            return;
+        }
+
+        $stockIn = $this->stockInService->create($actor, [
+            'warehouse_id' => $attributes['warehouse_id'],
+            'source_type' => 'opening',
+            'note' => "Opening stock for {$product->name}",
+            'items' => [[
+                'product_id' => $product->id,
+                'batch_no' => 'OPENING',
+                'quantity' => $quantity,
+                'unit_cost' => $product->cost_price,
+            ]],
+        ]);
+
+        $this->stockInService->post($actor, $stockIn);
     }
 
     public function show(Request $request, Product $product): Response
@@ -212,6 +266,12 @@ class ProductController extends Controller
             'brands' => $this->companyOptions($user, Brand::class),
             'manufacturers' => $this->companyOptions($user, Manufacturer::class),
             'units' => $this->companyOptions($user, Unit::class, ['id', 'name', 'short_code']),
+            'warehouses' => Warehouse::query()
+                ->when($user->company_id !== null, fn ($q) => $q->where('company_id', $user->company_id))
+                ->where('is_active', true)
+                ->orderByDesc('is_default')
+                ->orderBy('name')
+                ->get(['id', 'company_id', 'name', 'is_default']),
             'taxes' => Tax::query()
                 ->when($user->company_id !== null, fn ($q) => $q->where('company_id', $user->company_id))
                 ->where('is_active', true)

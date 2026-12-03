@@ -394,6 +394,7 @@ class PurchaseOrderController extends Controller
             'supplierOptions' => $this->supplierOptions($user),
             'branchOptions' => $this->branchOptions($user),
             'productOptions' => $this->productOptions($user),
+            'canCreateSupplier' => $this->canGenerally($user, 'suppliers.create'),
         ];
     }
 

@@ -60,6 +60,7 @@ export default function PosProductGrid({
     priceList,
     categoryOptions = [],
     cartQty = {},
+    refreshKey = 0,
     onAdd,
 }: {
     branchId: number;
@@ -68,6 +69,8 @@ export default function PosProductGrid({
     priceList: 'retail' | 'wholesale';
     categoryOptions?: CategoryOption[];
     cartQty?: Record<number, number>;
+    /** Bumped after a completed sale so card stock matches the server again. */
+    refreshKey?: number;
     onAdd: (p: PosProduct) => void;
 }) {
     const [categoryId, setCategoryId] = useState('');
@@ -110,7 +113,7 @@ export default function PosProductGrid({
             }
         }, 300);
         return () => window.clearTimeout(t);
-    }, [filter, categoryId, branchId, warehouseId, companyId]);
+    }, [filter, categoryId, branchId, warehouseId, companyId, refreshKey]);
 
     const priceOf = (p: PosProduct) =>
         priceList === 'wholesale' && Number(p.wholesale_price) > 0
@@ -284,10 +287,10 @@ export default function PosProductGrid({
                                         </span>
                                         <span className="mt-1.5">
                                             <span
-                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${out ? 'bg-slate-100 text-slate-500 ring-slate-200' : 'bg-red-50 text-red-600 ring-red-200'}`}
+                                                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${out ? 'bg-slate-100 text-slate-500 ring-slate-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'}`}
                                             >
                                                 <span
-                                                    className={`size-1.5 rounded-full ${out ? 'bg-slate-400' : 'bg-red-500'}`}
+                                                    className={`size-1.5 rounded-full ${out ? 'bg-slate-400' : 'bg-emerald-500'}`}
                                                 />
                                                 {out
                                                     ? 'Out of stock'

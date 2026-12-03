@@ -28,7 +28,7 @@ class UpdatePurchaseRequest extends StorePurchaseRequest
         $rules['warehouse_id'] = ['sometimes', 'nullable', 'integer'];
         $rules['supplier_id'] = ['sometimes', 'nullable', 'integer'];
         $rules['items'] = ['sometimes', 'required', 'array', 'min:1', 'max:200'];
-        unset($rules['purchase_no'], $rules['paid_amount'], $rules['payment_method']);
+        unset($rules['paid_amount'], $rules['payment_method']);
 
         return $rules;
     }

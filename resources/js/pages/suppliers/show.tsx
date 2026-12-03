@@ -338,52 +338,16 @@ export default function Show({
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Building2 className="size-4 text-[#1e3a5f]" />
-                                Commercial Terms
+                                Balance
                             </CardTitle>
                             <CardDescription>
-                                Balances, credit and ordering terms.
+                                Amount currently payable to this supplier.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-5 sm:grid-cols-2">
                             <InfoItem
                                 label="Current Balance"
                                 value={money(supplier.current_balance)}
-                            />
-                            <InfoItem
-                                label="Opening Balance"
-                                value={money(supplier.opening_balance)}
-                            />
-                            <InfoItem
-                                label="Credit Limit"
-                                value={
-                                    supplier.credit_limit !== null
-                                        ? money(supplier.credit_limit)
-                                        : null
-                                }
-                            />
-                            <InfoItem
-                                label="Payment Terms"
-                                value={
-                                    supplier.payment_terms_days !== null
-                                        ? `${supplier.payment_terms_days} days`
-                                        : null
-                                }
-                            />
-                            <InfoItem
-                                label="Lead Time"
-                                value={
-                                    supplier.lead_time_days !== null
-                                        ? `${supplier.lead_time_days} days`
-                                        : null
-                                }
-                            />
-                            <InfoItem
-                                label="Minimum Order"
-                                value={
-                                    supplier.minimum_order_amount !== null
-                                        ? money(supplier.minimum_order_amount)
-                                        : null
-                                }
                             />
                         </CardContent>
                     </Card>
@@ -392,35 +356,10 @@ export default function Show({
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Landmark className="size-4 text-[#1e3a5f]" />
-                                Bank & Notes
+                                Notes
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="grid gap-5 sm:grid-cols-2">
-                            <InfoItem
-                                label="Bank Name"
-                                value={supplier.bank_name}
-                            />
-                            <InfoItem
-                                label="Preferred Method"
-                                value={
-                                    supplier.payment_method_preference
-                                        ? supplier.payment_method_preference
-                                              .charAt(0)
-                                              .toUpperCase() +
-                                          supplier.payment_method_preference.slice(
-                                              1,
-                                          )
-                                        : null
-                                }
-                            />
-                            <InfoItem
-                                label="Account Number"
-                                value={supplier.bank_account_number}
-                            />
-                            <InfoItem
-                                label="Routing Number"
-                                value={supplier.bank_routing_number}
-                            />
+                        <CardContent>
                             <InfoItem label="Notes" value={supplier.notes} />
                         </CardContent>
                     </Card>
@@ -448,7 +387,7 @@ export default function Show({
                                 <EmptyState
                                     icon={BookOpenText}
                                     title="No ledger entries"
-                                    description="Opening balances, purchases and payments will appear here."
+                                    description="Purchases and payments will appear here."
                                     className="py-6"
                                 />
                             ) : (

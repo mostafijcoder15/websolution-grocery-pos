@@ -80,6 +80,7 @@ test('stock overview lists scoped levels with summary and expiring batches', fun
             ->where('summary.low', 0)
             ->where('summary.out', 0)
             ->where('summary.expiring', 1)
+            ->where('canViewMovements', true)
             ->has('expiring', 1));
 });
 
@@ -119,4 +120,44 @@ test('users without stock permission are blocked', function () {
     $user->roles()->attach($role, ['company_id' => $company->id]);
 
     $this->actingAs($user)->get(route('inventory.index'))->assertForbidden();
+});
+
+test('stock overview shows one row per product and warehouse with batches nested', function () {
+    $company = Company::factory()->create();
+    $admin = stockAdmin($company);
+    $deps = stockDeps($company);
+
+    foreach (['BATCH-A', 'BATCH-B'] as $batchNo) {
+        $batch = Batch::query()->create([
+            'company_id' => $company->id,
+            'product_id' => $deps['product']->id,
+            'warehouse_id' => $deps['warehouse']->id,
+            'batch_no' => $batchNo,
+            'expiry_date' => today()->addDays(60)->toDateString(),
+            'received_qty' => '3',
+            'remaining_qty' => '3',
+        ]);
+        StockLevel::query()->create([
+            'company_id' => $company->id,
+            'branch_id' => $deps['branch']->id,
+            'warehouse_id' => $deps['warehouse']->id,
+            'product_id' => $deps['product']->id,
+            'batch_id' => $batch->id,
+            'quantity' => '3',
+            'reserved_quantity' => '0',
+            'avg_cost' => '100',
+        ]);
+    }
+
+    // Two batches of 3 total 6, above the reorder level of 5, so the row is not low.
+    $this->actingAs($admin)->get(route('inventory.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('levels.total', 1)
+            ->where('levels.data.0.line_count', 2)
+            ->has('levels.data.0.batches', 2)
+            ->where('summary.lines', 1)
+            ->where('summary.low', 0));
+
+    $this->actingAs($admin)->get(route('inventory.index', ['status' => 'low']))
+        ->assertInertia(fn ($page) => $page->where('levels.total', 0));
 });

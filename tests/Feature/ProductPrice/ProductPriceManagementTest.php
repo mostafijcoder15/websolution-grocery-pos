@@ -3,12 +3,14 @@
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Company;
+use App\Models\Permission;
 use App\Models\PriceChangeHistory;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\Role;
 use App\Models\Unit;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 function pricingAdmin(Company $company): User
 {
@@ -334,4 +336,24 @@ test('users without pricing permission are blocked by route middleware', functio
 
     $this->actingAs($user)->get(route('product-prices.index'))->assertForbidden();
     $this->actingAs($user)->post(route('product-prices.store'), ['product_id' => 1, 'price_type' => 'retail', 'price' => '10'])->assertForbidden();
+});
+
+test('a user without approve permission cannot create or set an approved price', function () {
+    $company = Company::factory()->create();
+    $product = pricingProduct($company);
+    $editor = User::factory()->create(['company_id' => $company->id]);
+    $role = Role::factory()->create(['company_id' => $company->id, 'slug' => 'price-editor']);
+    $editor->roles()->attach($role, ['company_id' => $company->id]);
+    $permission = Permission::query()->firstOrCreate(['slug' => 'product_prices.create'], ['name' => 'Create Product Prices', 'group' => 'product_prices']);
+    DB::table('role_permissions')->insert(['role_id' => $role->id, 'permission_id' => $permission->id]);
+
+    $this->actingAs($editor)->post(route('product-prices.store'), [
+        'product_id' => $product->id,
+        'price_type' => 'retail',
+        'price' => '450.0000',
+        'effective_from' => today()->toDateString(),
+        'status' => 'approved',
+    ])->assertSessionHasErrors('status');
+
+    expect(ProductPrice::count())->toBe(0);
 });

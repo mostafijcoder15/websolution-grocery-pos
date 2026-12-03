@@ -32,6 +32,7 @@ use App\Http\Controllers\PaymentsReportController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ProductBarcodeController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductLabelController;
 use App\Http\Controllers\ProductPriceController;
 use App\Http\Controllers\ProductsReportController;
 use App\Http\Controllers\ProductVariantController;
@@ -213,6 +214,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::put('/{tax}/products', 'assign')->name('assign')->middleware('permission:taxes.assign');
     });
 
+    Route::prefix('products')->name('products.')->controller(ProductLabelController::class)->group(function () {
+        Route::get('/print-labels', 'index')->name('print-labels')->middleware('permission:products.view');
+        Route::get('/print-labels/search', 'search')->name('print-labels.search')->middleware('permission:products.view');
+    });
+
     Route::prefix('products')->name('products.')->controller(ProductController::class)->group(function () {
         Route::get('/', 'index')->name('index')->middleware('permission:products.view');
         Route::get('/create', 'create')->name('create')->middleware('permission:products.create');
@@ -323,12 +329,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/', 'index')->name('index')->middleware('permission:purchases.view');
         Route::get('/export', 'export')->name('export')->middleware('permission:purchases.export');
         Route::get('/create', 'create')->name('create')->middleware('permission:purchases.create');
+        Route::get('/supplier-product-payments', 'supplierProductPayments')->name('supplier-product-payments')->middleware('permission:purchases.view');
         Route::post('/', 'store')->name('store')->middleware('permission:purchases.create');
         Route::get('/{purchase}', 'show')->name('show')->middleware('permission:purchases.view');
+        Route::get('/{purchase}/print', 'print')->name('print')->middleware('permission:purchases.view');
         Route::get('/{purchase}/edit', 'edit')->name('edit')->middleware('permission:purchases.update');
         Route::patch('/{purchase}', 'update')->name('update')->middleware('permission:purchases.update');
         Route::delete('/{purchase}', 'destroy')->name('destroy')->middleware('permission:purchases.delete');
+        Route::get('/{purchase}/payments', 'payments')->name('payments.index')->middleware('permission:purchases.view');
+        Route::get('/{purchase}/payments/receipt', 'paymentReceipt')->name('payments.receipt')->middleware('permission:purchases.view');
         Route::post('/{purchase}/payments', 'recordPayment')->name('payments.store')->middleware('permission:purchases.pay');
+        Route::patch('/{purchase}/payments/{payment}/reverse', 'reversePayment')->name('payments.reverse')->middleware('permission:purchases.pay');
     });
 
     Route::prefix('purchases/{purchase}/returns')->name('purchases.returns.')->controller(PurchaseReturnController::class)->group(function () {

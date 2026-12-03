@@ -697,7 +697,7 @@ function SummaryRow({
 Show.layout = {
     breadcrumbs: [
         { title: 'Sales', href: '/sales' },
-        { title: 'All Sales', href: '/sales' },
+        { title: 'Sales List', href: '/sales' },
         { title: 'Sale Details', href: '#' },
     ] satisfies BreadcrumbItem[],
 };

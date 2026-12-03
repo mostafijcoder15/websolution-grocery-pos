@@ -4,6 +4,7 @@ namespace App\Http\Requests\ProductPrice;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateProductPriceRequest extends FormRequest
 {
@@ -39,6 +40,16 @@ class UpdateProductPriceRequest extends FormRequest
             'status' => ['nullable', Rule::in(['draft', 'pending_approval', 'approved', 'rejected'])],
             'change_reason' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    /** @param Validator $validator */
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator): void {
+            if (in_array($this->input('status'), ['approved', 'rejected'], true) && ! $this->user()?->hasPermission('product_prices.approve')) {
+                $validator->errors()->add('status', 'You do not have permission to approve or reject product prices.');
+            }
+        });
     }
 
     /** @return array<string, string> */

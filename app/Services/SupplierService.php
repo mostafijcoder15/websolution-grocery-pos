@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\Supplier;
-use App\Models\SupplierLedger;
 use App\Models\SupplierProduct;
 use App\Models\Unit;
 use App\Models\User;
@@ -26,15 +25,8 @@ class SupplierService
             $supplier->branch_id = $this->resolveBranchId($companyId, $attributes['branch_id'] ?? null);
             $supplier->fill($this->sanitized($attributes));
             $supplier->address = $this->addressBlock($attributes);
-            $supplier->opening_balance = $attributes['opening_balance'] ?? 0;
-            $supplier->opening_balance_date = $attributes['opening_balance_date'] ?? null;
-            $supplier->current_balance = $supplier->opening_balance;
             $supplier->created_by = $actor->id;
             $supplier->save();
-
-            if (bccomp((string) $supplier->opening_balance, '0', 2) !== 0) {
-                $this->recordOpening($actor, $supplier);
-            }
 
             AuditLogger::record($actor, 'Supplier Created', 'supplier', $supplier->id, $companyId, $actor->branch_id, [], $supplier->fresh()?->toArray() ?? []);
 
@@ -186,20 +178,6 @@ class SupplierService
         $link->save();
     }
 
-    private function recordOpening(User $actor, Supplier $supplier): void
-    {
-        SupplierLedger::query()->create([
-            'company_id' => $supplier->company_id,
-            'supplier_id' => $supplier->id,
-            'type' => 'opening',
-            'amount' => $supplier->opening_balance,
-            'balance_before' => 0,
-            'balance_after' => $supplier->opening_balance,
-            'note' => 'Opening balance',
-            'created_by' => $actor->id,
-        ]);
-    }
-
     private function resolveCompanyId(User $actor, mixed $requested): int
     {
         if ($actor->company_id !== null) {
@@ -256,14 +234,6 @@ class SupplierService
             'email' => true,
             'phone' => true,
             'tax_id' => true,
-            'credit_limit' => true,
-            'payment_terms_days' => true,
-            'lead_time_days' => true,
-            'minimum_order_amount' => true,
-            'bank_name' => true,
-            'bank_account_number' => true,
-            'bank_routing_number' => true,
-            'payment_method_preference' => true,
             'website' => true,
             'notes' => true,
         ]);

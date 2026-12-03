@@ -77,6 +77,7 @@ class StorePosSaleRequest extends FormRequest
             'items.*.unit_price' => ['nullable', 'numeric', 'gt:0'],
             'items.*.discount_type' => ['nullable', Rule::in(['percent', 'fixed'])],
             'items.*.discount_value' => ['nullable', 'numeric', 'gte:0'],
+            'items.*.tax_rate' => ['nullable', 'numeric', 'gte:0', 'lte:100'],
             'order_discount' => ['nullable', 'numeric', 'gte:0'],
             'order_discount_type' => ['nullable', Rule::in(['fixed', 'percent'])],
             'payments' => ['required', 'array', 'min:1', 'max:10'],

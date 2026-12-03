@@ -19,17 +19,7 @@ export type Supplier = {
     phone: string | null;
     tax_id: string | null;
     address: SupplierAddress;
-    opening_balance: string | number | null;
-    opening_balance_date: string | null;
     current_balance: string | number | null;
-    credit_limit: string | number | null;
-    payment_terms_days: number | null;
-    lead_time_days: number | null;
-    minimum_order_amount: string | number | null;
-    bank_name: string | null;
-    bank_account_number: string | null;
-    bank_routing_number: string | null;
-    payment_method_preference: string | null;
     website: string | null;
     notes: string | null;
     is_active: boolean;

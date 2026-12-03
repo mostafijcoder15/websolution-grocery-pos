@@ -26,7 +26,6 @@ class StoreProductRequest extends FormRequest
         $this->merge([
             'company_id' => $this->user()?->company_id ?? $this->input('company_id'),
             'name' => $this->input('name') === null ? null : preg_replace('/\s+/', ' ', trim((string) $this->input('name'))),
-            'code' => $this->filled('code') ? trim((string) $this->input('code')) : null,
             'sku' => $this->filled('sku') ? trim((string) $this->input('sku')) : null,
             'slug' => $this->filled('slug') ? Str::slug((string) $this->input('slug')) : null,
             'category_id' => $this->input('category_id') ?: null,
@@ -44,7 +43,6 @@ class StoreProductRequest extends FormRequest
         return [
             'company_id' => ['required', 'integer', Rule::exists('companies', 'id')->where(fn ($query) => $query->where('is_active', true))],
             'name' => ['required', 'string', 'min:2', 'max:255'],
-            'code' => ['required', 'string', 'max:255', $this->uniqueCodeRule()],
             'sku' => ['nullable', 'string', 'max:100', $this->uniqueSkuRule()],
             'slug' => ['nullable', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $this->uniqueSlugRule()],
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where(fn ($query) => $query->where('company_id', $this->companyId()))],
@@ -59,18 +57,14 @@ class StoreProductRequest extends FormRequest
             'price' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,11}(\.\d{1,4})?$/'],
             'wholesale_price' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,11}(\.\d{1,4})?$/'],
             'discount_price' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,11}(\.\d{1,4})?$/'],
-            'min_stock' => ['nullable', 'numeric', 'min:0'],
+            'discount_type' => ['nullable', Rule::in(['fixed', 'percentage'])],
+            'mrp' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,11}(\.\d{1,4})?$/'],
+            'warehouse_id' => ['nullable', 'integer', Rule::exists('warehouses', 'id')->where(fn ($query) => $query->where('company_id', $this->companyId()))],
+            'opening_stock' => ['nullable', 'numeric', 'min:0'],
             'reorder_level' => ['nullable', 'numeric', 'min:0'],
             'min_selling_quantity' => ['nullable', 'numeric', 'min:0'],
-            'weight' => ['nullable', 'numeric', 'min:0'],
-            'tare_weight' => ['nullable', 'numeric', 'min:0'],
             'max_discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'shelf_life_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
             'min_age_required' => ['nullable', 'integer', 'min:0', 'max:120'],
-            'track_batch' => ['sometimes', 'boolean'],
-            'has_expiry' => ['sometimes', 'boolean'],
-            'is_weighable' => ['sometimes', 'boolean'],
-            'is_serialized' => ['sometimes', 'boolean'],
             'tax_inclusive' => ['sometimes', 'boolean'],
             'print_barcode_on_label' => ['sometimes', 'boolean'],
             'organic_certified' => ['sometimes', 'boolean'],
@@ -109,6 +103,12 @@ class StoreProductRequest extends FormRequest
             if (isset($data['wholesale_price']) && $data['wholesale_price'] !== null && $data['wholesale_price'] !== '' && isset($data['price']) && $data['price'] !== null && $data['price'] !== '') {
                 if ((float) $data['wholesale_price'] > (float) $data['price']) {
                     $validator->errors()->add('wholesale_price', 'Wholesale price must not exceed the selling price.');
+                }
+            }
+
+            if ($this->routeIs('products.store') && (float) ($data['opening_stock'] ?? 0) > 0) {
+                if (empty($data['warehouse_id'])) {
+                    $validator->errors()->add('warehouse_id', 'Select a warehouse for the opening stock.');
                 }
             }
 

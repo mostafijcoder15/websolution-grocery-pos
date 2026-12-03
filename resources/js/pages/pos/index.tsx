@@ -41,7 +41,7 @@ import type {
     PosRecentSale,
     PosSaleResult,
 } from '@/types/pos';
-import { money } from '@/types/pos';
+import { money, qty } from '@/types/pos';
 
 type PosSetupInfo = {
     status: 'company' | 'branch' | 'warehouse';
@@ -111,6 +111,8 @@ function PosTill({
     const [showDrop, setShowDrop] = useState(false);
     const [activeIdx, setActiveIdx] = useState(0);
     const [saleCount, setSaleCount] = useState(0);
+    // Reloads the till grid after a sale so card stock reflects the sale.
+    const [stockEpoch, setStockEpoch] = useState(0);
     const [resumeHoldId, setResumeHoldId] = useState<number | null>(null);
     const [cart, setCart] = useState<PosCartItem[]>([]);
     const [editedPrices, setEditedPrices] = useState<Set<string>>(new Set());
@@ -331,6 +333,8 @@ function PosTill({
                         discount_value: '0',
                         available: p.available,
                         track_batch: p.track_batch,
+                        tax_rate_override: null,
+                        default_tax_rate: p.default_tax_rate,
                         max_discount_percent: p.max_discount_percent,
                     },
                 ];
@@ -452,6 +456,9 @@ function PosTill({
                     : undefined,
                 discount_type: i.discount_type,
                 discount_value: i.discount_value,
+                tax_rate: permissions.canChangePrice
+                    ? (i.tax_rate_override ?? undefined)
+                    : undefined,
             })),
         [cart, permissions.canChangePrice],
     );
@@ -474,6 +481,8 @@ function PosTill({
             amount: string;
         }[];
         coupon_code: string | null;
+        /** Quoted line_total (tax + discounts applied) keyed by cart item key. */
+        lineTotals: Record<string, number>;
     } | null>(null);
     const [quoteLoading, setQuoteLoading] = useState(false);
 
@@ -510,6 +519,9 @@ function PosTill({
             return;
         }
         setQuoteLoading(true);
+        // Quote lines follow the request's item order, so keys are captured
+        // with the request to map each line back to its cart row.
+        const itemKeys = cart.map((i) => i.key);
         const t = window.setTimeout(async () => {
             try {
                 const json = await fetchJson('/pos/quote', {
@@ -522,6 +534,14 @@ function PosTill({
                     group_discount_percent: json.data.group_discount_percent,
                     applied_discounts: json.data.applied_discounts ?? [],
                     coupon_code: json.data.coupon_code ?? null,
+                    lineTotals: Object.fromEntries(
+                        (json.data.lines as { line_total: string }[]).map(
+                            (line, index) => [
+                                itemKeys[index],
+                                Number(line.line_total),
+                            ],
+                        ),
+                    ),
                 });
             } catch {
                 setQuote(null);
@@ -583,6 +603,14 @@ function PosTill({
                 setOrderDiscount('');
                 setResumeHoldId(null);
                 setSaleCount((n) => n + 1);
+                // The sale moved stock: refetch the till grid so the cards show
+                // the server's new availability without a page reload.
+                setStockEpoch((n) => n + 1);
+                // Drop the old search list so a stale "available" badge cannot be
+                // tapped between this sale and the next keystroke.
+                setQuery('');
+                setResults([]);
+                setShowDrop(false);
                 toast.success(
                     `Sale ${(json.data as PosSaleResult).sale_no} completed`,
                 );
@@ -701,6 +729,7 @@ function PosTill({
                             quantity: string;
                             unit_price: string;
                             discount?: string | number | null;
+                            tax_rate?: string | number | null;
                         },
                         idx: number,
                     ) => {
@@ -728,6 +757,10 @@ function PosTill({
                             available: '?',
                             track_batch: false,
                             max_discount_percent: null,
+                            tax_rate_override:
+                                it.tax_rate != null
+                                    ? String(Number(it.tax_rate))
+                                    : null,
                         };
                     },
                 );
@@ -1273,7 +1306,7 @@ function PosTill({
                                                         >
                                                             {out
                                                                 ? 'Out of stock'
-                                                                : `In stock: ${p.available}`}
+                                                                : `In stock: ${qty(p.available)}`}
                                                         </span>
                                                     </span>
                                                     <span className="flex shrink-0 flex-col items-end gap-1">
@@ -1424,15 +1457,11 @@ function PosTill({
                                 ),
                             )
                         }
-                        onBatch={(key, batchId, batchNo) =>
+                        onTax={(key, rate) =>
                             setCart((prev) =>
                                 prev.map((i) =>
                                     i.key === key
-                                        ? {
-                                              ...i,
-                                              batch_id: batchId,
-                                              batch_no: batchNo,
-                                          }
+                                        ? { ...i, tax_rate_override: rate }
                                         : i,
                                 ),
                             )
@@ -1440,7 +1469,7 @@ function PosTill({
                         onRemove={(key) =>
                             setCart((prev) => prev.filter((i) => i.key !== key))
                         }
-                        loadBatches={loadBatches}
+                        lineTotals={quote?.lineTotals ?? {}}
                     />
 
                     <div className="shrink-0 border-t border-slate-200 bg-slate-50/60 px-3 py-2">
@@ -1667,6 +1696,7 @@ function PosTill({
                         priceList={priceList}
                         categoryOptions={categoryOptions ?? []}
                         cartQty={cartQty}
+                        refreshKey={stockEpoch}
                         onAdd={addProduct}
                     />
                 </aside>

@@ -162,7 +162,7 @@ export default function Index({
                             className="h-10 bg-[#1b5bb5] text-white hover:bg-[#164e96]"
                         >
                             <Link href="/purchase-orders/create">
-                                <Plus className="size-4" /> New Order
+                                <Plus className="size-4" /> New Purchase
                             </Link>
                         </Button>
                     )}

@@ -27,7 +27,6 @@ class StoreWarehouseRequest extends FormRequest
             'code' => strtoupper(trim((string) $this->input('code'))),
             'phone' => $this->filled('phone') ? trim((string) $this->input('phone')) : null,
             'type' => strtolower(trim((string) $this->input('type'))),
-            'temperature_zone' => strtolower(trim((string) $this->input('temperature_zone'))),
         ]);
     }
 
@@ -38,7 +37,7 @@ class StoreWarehouseRequest extends FormRequest
             'name' => ['required', 'string', 'min:2', 'max:150'],
             'code' => ['required', 'string', 'max:50', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('warehouses', 'code')->where(fn ($query) => $query->where('company_id', $this->companyId()))],
             'type' => ['required', Rule::in(['store', 'cold', 'central'])],
-            'temperature_zone' => ['required', Rule::in(['ambient', 'refrigerated', 'frozen'])],
+            'temperature_zone' => ['sometimes', 'nullable', Rule::in(['ambient', 'refrigerated', 'frozen'])],
             'branch_id' => ['nullable', 'integer', Rule::exists('branches', 'id')->where(fn ($query) => $query->where('company_id', $this->companyId()))],
             'manager_id' => ['nullable', 'integer', Rule::exists('users', 'id')->where(fn ($query) => $query->where('company_id', $this->companyId())->where('is_active', true))],
             'capacity' => ['nullable', 'numeric', 'min:0'],

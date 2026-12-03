@@ -26,9 +26,6 @@ class UpdateSupplierRequest extends StoreSupplierRequest
         $rules['company_id'] = ['sometimes', 'integer'];
         $rules['name'] = ['required', 'string', 'min:2', 'max:255', $this->uniqueNameRule()];
 
-        // Opening balance is set once at creation; later balance moves through the ledger.
-        unset($rules['opening_balance'], $rules['opening_balance_date']);
-
         return $rules;
     }
 

@@ -6,27 +6,39 @@ use App\Http\Requests\Purchase\RecordPurchasePaymentRequest;
 use App\Http\Requests\Purchase\StorePurchaseRequest;
 use App\Http\Requests\Purchase\UpdatePurchaseRequest;
 use App\Models\Branch;
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\Company;
+use App\Models\Manufacturer;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseReceiving;
 use App\Models\Supplier;
+use App\Models\SupplierLedger;
+use App\Models\Tax;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\PurchaseReceivingService;
 use App\Services\PurchaseService;
 use App\Support\FlashToast;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class PurchaseController extends Controller
 {
-    public function __construct(private readonly PurchaseService $purchaseService) {}
+    public function __construct(
+        private readonly PurchaseService $purchaseService,
+        private readonly PurchaseReceivingService $purchaseReceivingService,
+    ) {}
 
     /** Maximum rows printed in one PDF export. */
     private const EXPORT_LIMIT = 5000;
@@ -111,13 +123,56 @@ class PurchaseController extends Controller
     {
         Gate::authorize('create', Purchase::class);
 
-        return Inertia::render('purchases/create', $this->formOptions($request));
+        $branches = $this->branchOptions($request->user());
+        $mainBranch = collect($branches)->firstWhere('is_main', true);
+        $branchId = $request->integer('branch_id')
+            ?: (count($branches) === 1 ? $branches[0]['id'] : ($mainBranch['id'] ?? 0));
+        $branchCompanyId = $branchId ? Branch::query()->whereKey($branchId)->value('company_id') : null;
+        $companyId = $request->user()->company_id ?? $branchCompanyId ?? ($request->integer('company_id') ?: null);
+
+        return Inertia::render('purchases/create', [
+            ...$this->formOptions($request),
+            ...$this->productCreateOptions($request->user()),
+            'defaultCompanyId' => $companyId ? (int) $companyId : null,
+            'nextPurchaseNo' => fn () => $companyId && $branchId && Branch::query()->whereKey($branchId)->where('company_id', $companyId)->exists()
+                ? $this->purchaseService->nextPurchaseNo((int) $companyId, $branchId)
+                : null,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function productCreateOptions(User $user): array
+    {
+        return [
+            'productBrandOptions' => $this->productScopedOptions($user, Brand::class),
+            'productManufacturerOptions' => $this->productScopedOptions($user, Manufacturer::class),
+            'productWarehouseOptions' => Warehouse::query()
+                ->when($user->company_id !== null, fn (Builder $query) => $query->where('company_id', $user->company_id))
+                ->where('is_active', true)
+                ->orderByDesc('is_default')
+                ->orderBy('name')
+                ->get(['id', 'company_id', 'name', 'is_default']),
+        ];
+    }
+
+    /** @param class-string $model */
+    private function productScopedOptions(User $user, string $model): Collection
+    {
+        return $model::query()
+            ->when($user->company_id !== null, fn (Builder $query) => $query->where('company_id', $user->company_id))
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 
     public function store(StorePurchaseRequest $request): RedirectResponse
     {
-        $purchase = $this->purchaseService->create($request->user(), $request->validated());
-        FlashToast::success('Purchase created successfully.');
+        $purchase = DB::transaction(function () use ($request): Purchase {
+            $purchase = $this->purchaseService->create($request->user(), $request->validated());
+            $this->purchaseReceivingService->receiveAllItems($request->user(), $purchase);
+
+            return $purchase;
+        });
+        FlashToast::success('Purchase created and stock updated.');
 
         return to_route('purchases.show', $purchase);
     }
@@ -134,6 +189,7 @@ class PurchaseController extends Controller
             'supplier:id,name,phone,email',
             'purchaseOrder:id,po_no',
             'creator:id,name',
+            'updater:id,name',
             'items.product:id,name,code,sku',
             'items.unit:id,name,short_code',
             'returns' => fn ($query) => $query->orderByDesc('id'),
@@ -150,6 +206,7 @@ class PurchaseController extends Controller
 
         return Inertia::render('purchases/show', [
             'purchase' => $purchase,
+            'payments' => $this->paymentHistory($purchase),
             'ledger' => $ledger,
             'canUpdate' => $user->can('update', $purchase),
             'canDelete' => $user->can('delete', $purchase),
@@ -159,17 +216,164 @@ class PurchaseController extends Controller
         ]);
     }
 
+    /**
+     * Printable purchase invoice for one purchase.
+     *
+     * The browser's print dialog is the PDF destination, so the document is
+     * always identical to the purchase the user was reviewing.
+     */
+    public function print(Request $request, Purchase $purchase): Response
+    {
+        Gate::authorize('view', $purchase);
+        $this->ensureScoped($request, $purchase);
+
+        $purchase->load([
+            'company:id,name,legal_name,email,phone,website,address,logo,currency,vat_number,tax_id',
+            'branch:id,name,address,phone',
+            'warehouse:id,name',
+            'supplier:id,name,contact_name,phone,email,address',
+            'purchaseOrder:id,po_no',
+            'creator:id,name',
+            'items.product:id,name,code,sku',
+            'items.unit:id,name,short_code',
+        ]);
+
+        return Inertia::render('purchases/print-detail', [
+            'purchase' => $purchase,
+            'payments' => $this->paymentHistory($purchase),
+        ]);
+    }
+
     public function edit(Request $request, Purchase $purchase): Response
     {
         Gate::authorize('update', $purchase);
         $this->ensureScoped($request, $purchase);
 
-        $purchase->load(['items.product:id,name,code,sku', 'items.unit:id,name,short_code']);
+        $purchase->load(['creator:id,name', 'updater:id,name', 'items.product:id,name,code,sku', 'items.unit:id,name,short_code']);
 
         return Inertia::render('purchases/edit', [
             'purchase' => $purchase,
+            'payments' => $this->paymentHistory($purchase),
+            'canPay' => $request->user()->can('pay', $purchase) && bccomp((string) $purchase->due_amount, '0', 2) === 1,
             ...$this->formOptions($request),
+            ...$this->productCreateOptions($request->user()),
         ]);
+    }
+
+    /**
+     * Purchase, supplier and payment history for the list payments dialog.
+     */
+    public function payments(Request $request, Purchase $purchase): JsonResponse
+    {
+        Gate::authorize('view', $purchase);
+        $this->ensureScoped($request, $purchase);
+
+        $purchase->load('supplier:id,name,phone,email');
+
+        return response()->json([
+            'purchase' => [
+                'id' => $purchase->id,
+                'purchase_no' => $purchase->purchase_no,
+                'purchase_date' => $purchase->purchase_date->toDateString(),
+                'total' => (string) $purchase->total,
+                'paid_amount' => (string) $purchase->paid_amount,
+                'due_amount' => (string) $purchase->due_amount,
+            ],
+            'supplier' => [
+                'name' => $purchase->supplier->name,
+                'phone' => $purchase->supplier->phone,
+                'email' => $purchase->supplier->email,
+            ],
+            'payments' => $this->paymentHistory($purchase),
+        ]);
+    }
+
+    /**
+     * Printable receipt containing the payment history shown in the payments dialog.
+     */
+    public function paymentReceipt(Request $request, Purchase $purchase): Response
+    {
+        Gate::authorize('view', $purchase);
+        $this->ensureScoped($request, $purchase);
+
+        $purchase->load([
+            'company:id,name,legal_name,email,phone,website,address,logo,currency,vat_number,tax_id',
+            'branch:id,name,address,phone',
+            'supplier:id,name,contact_name,phone,email,address',
+        ]);
+
+        return Inertia::render('purchases/payment-receipt', [
+            'purchase' => $purchase,
+            'payments' => $this->paymentHistory($purchase),
+            'generatedAt' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Earlier payments on this supplier's purchases that contain any of the selected products.
+     */
+    public function supplierProductPayments(Request $request): JsonResponse
+    {
+        Gate::authorize('viewAny', Purchase::class);
+
+        $validated = $request->validate([
+            'supplier_id' => ['required', 'integer'],
+            'product_ids' => ['required', 'array', 'min:1'],
+            'product_ids.*' => ['integer'],
+        ]);
+
+        $purchases = Purchase::query()
+            ->with('supplier:id,company_id')
+            ->when($request->user()->company_id !== null, fn (Builder $query) => $query->where('company_id', $request->user()->company_id))
+            ->where('supplier_id', $validated['supplier_id'])
+            ->whereHas('items', fn (Builder $query) => $query->whereIn('product_id', $validated['product_ids']))
+            ->orderBy('purchase_date')
+            ->orderBy('id')
+            ->get(['id', 'company_id', 'supplier_id', 'purchase_no']);
+
+        return response()->json([
+            'has_previous_purchase' => $purchases->isNotEmpty(),
+            'payments' => $purchases
+                ->flatMap(fn (Purchase $purchase): array => array_map(
+                    fn (array $payment): array => [...$payment, 'purchase_no' => $purchase->purchase_no],
+                    $this->paymentHistory($purchase),
+                ))
+                ->values()
+                ->all(),
+        ]);
+    }
+
+    /**
+     * Payments posted to the supplier ledger for this purchase, newest last.
+     *
+     * @return array<int, array{id: int, paid_at: string, method: string|null, note: string|null, amount: string, created_by: string|null}>
+     */
+    private function paymentHistory(Purchase $purchase): array
+    {
+        return $purchase->supplier->ledgerEntries()
+            ->with('creator:id,name')
+            ->where('reference_type', 'purchase')
+            ->where('reference_id', $purchase->id)
+            ->where('type', 'payment')
+            ->whereNotIn('id', SupplierLedger::query()
+                ->select('reference_id')
+                ->where('reference_type', 'supplier_ledger'))
+            ->orderBy('id')
+            ->get(['id', 'amount', 'note', 'created_by', 'created_at'])
+            ->map(function (SupplierLedger $entry): array {
+                preg_match('/^Payment(?: via (\w+))?(?: — (.*))?$/u', (string) $entry->note, $parts);
+
+                return [
+                    'id' => $entry->id,
+                    'paid_at' => $entry->created_at->toDateString(),
+                    'method' => $parts[1] ?? null,
+                    'note' => $parts[2] ?? null,
+                    'amount' => bcsub('0', (string) $entry->amount, 2),
+                    'created_by' => $entry->creator?->name,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     public function update(UpdatePurchaseRequest $request, Purchase $purchase): RedirectResponse
@@ -191,6 +395,16 @@ class PurchaseController extends Controller
         FlashToast::success('Purchase cancelled successfully.');
 
         return to_route('purchases.index');
+    }
+
+    public function reversePayment(Request $request, Purchase $purchase, SupplierLedger $payment): RedirectResponse
+    {
+        $this->ensureScoped($request, $purchase);
+
+        $this->purchaseService->reversePayment($request->user(), $purchase, $payment);
+        FlashToast::success('Payment deleted successfully.');
+
+        return back();
     }
 
     public function recordPayment(RecordPurchasePaymentRequest $request, Purchase $purchase): RedirectResponse
@@ -223,6 +437,17 @@ class PurchaseController extends Controller
             'productOptions' => $this->productOptions($user),
             'unitOptions' => $this->unitOptions($user),
             'orderOptions' => $this->orderOptions($user),
+            'canCreateSupplier' => $this->canGenerally($user, 'suppliers.create'),
+            'canCreateProduct' => $this->canGenerally($user, 'products.create'),
+            'productCategoryOptions' => Category::query()
+                ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+                ->orderBy('name')
+                ->get(['id', 'name', 'require_expiry_entry', 'require_batch_entry']),
+            'productTaxOptions' => Tax::query()
+                ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'code', 'rate', 'type']),
         ];
     }
 
@@ -245,10 +470,11 @@ class PurchaseController extends Controller
         return Branch::query()
             ->when($user->company_id !== null, fn ($query) => $query->where('company_id', $user->company_id))
             ->where('is_active', true)
+            ->orderByDesc('is_main')
             ->orderBy('name')
             ->limit(200)
-            ->get(['id', 'name'])
-            ->map(fn (Branch $branch) => ['id' => $branch->id, 'name' => $branch->name])
+            ->get(['id', 'name', 'is_main'])
+            ->map(fn (Branch $branch) => ['id' => $branch->id, 'name' => $branch->name, 'is_main' => (bool) $branch->is_main])
             ->all();
     }
 

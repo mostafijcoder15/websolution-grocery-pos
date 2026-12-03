@@ -46,7 +46,7 @@ export default function Edit({
 Edit.layout = {
     breadcrumbs: [
         { title: 'Expenses', href: '/expenses' },
-        { title: 'All Expenses', href: '/expenses' },
+        { title: 'Expense List', href: '/expenses' },
         { title: 'Edit Expense', href: '#' },
     ] satisfies BreadcrumbItem[],
 };

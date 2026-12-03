@@ -147,7 +147,7 @@ export default function Print({
 
     return (
         <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-1 flex-col gap-4 bg-slate-100 p-4 sm:p-6 print:min-h-0 print:max-w-none print:gap-0 print:bg-white print:p-0">
-            <Head title="All Purchases PDF" />
+            <Head title="Purchase List PDF" />
             <style>{`
                 @page {
                     size: A4 landscape;
@@ -217,7 +217,7 @@ export default function Print({
                             Purchase Register
                         </p>
                         <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-                            All Purchases
+                            Purchase List
                         </p>
                         <p className="mt-2 text-xs text-slate-500">
                             Generated {formatters.dateTime(generatedAt)}
@@ -243,10 +243,10 @@ export default function Print({
                                 #
                             </th>
                             <th className="px-3 py-2 print:px-2">
-                                Purchase No
+                                Purchase Code
                             </th>
-                            <th className="px-3 py-2 print:px-2">Date</th>
-                            <th className="px-3 py-2 print:px-2">Supplier</th>
+                            <th className="px-3 py-2 print:px-2">Purchase Date</th>
+                            <th className="px-3 py-2 print:px-2">Supplier Name</th>
                             <th className="px-3 py-2 print:px-2">Branch</th>
                             <th className="px-3 py-2 text-right print:px-2">
                                 Items
@@ -255,12 +255,12 @@ export default function Print({
                                 Total ({currency})
                             </th>
                             <th className="px-3 py-2 text-right print:px-2">
-                                Paid
+                                Paid Payment
                             </th>
                             <th className="px-3 py-2 text-right print:px-2">
                                 Due
                             </th>
-                            <th className="px-3 py-2 print:px-2">Payment</th>
+                            <th className="px-3 py-2 print:px-2">Payment Status</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -368,7 +368,7 @@ export default function Print({
                 <footer className="border-t border-slate-100 px-5 py-3 text-center text-[10px] text-slate-400 sm:px-8 print:px-8 print:py-2">
                     {[
                         company?.name,
-                        'All Purchases',
+                        'Purchase List',
                         `Generated ${formatters.dateTime(generatedAt)}`,
                     ]
                         .filter(Boolean)

@@ -120,6 +120,7 @@ class StorePurchaseRequest extends FormRequest
                 ->where('company_id', $companyId)
                 ->where('branch_id', $branchId)
                 ->where('purchase_no', $value)
+                ->when($this->route('purchase') instanceof Purchase, fn ($query) => $query->whereKeyNot($this->route('purchase')->getKey()))
                 ->exists();
 
             if ($exists) {

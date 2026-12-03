@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\ReportScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -52,6 +53,41 @@ class SalesReportService
             'returns_amount' => (string) ($returnRow->amount ?? '0.00'),
             'refunded' => (string) ($returnRow->refunded ?? '0.00'),
             'net_revenue' => bcsub((string) ($saleRow->net ?? 0), (string) ($returnRow->amount ?? 0), 2),
+        ];
+    }
+
+    /**
+     * The immediately preceding period of the same length, so the page can
+     * show "vs previous period" deltas without the client guessing the range.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{from:string,to:string,length:int,summary:array<string,mixed>}|null
+     */
+    public function comparison(User $actor, array $filters): ?array
+    {
+        if (empty($filters['from']) || empty($filters['to'])) {
+            return null;
+        }
+
+        $from = Carbon::parse((string) $filters['from'])->startOfDay();
+        $to = Carbon::parse((string) $filters['to'])->startOfDay();
+
+        if ($to->lessThan($from)) {
+            return null;
+        }
+
+        $length = (int) $from->diffInDays($to) + 1;
+        $previousTo = $from->copy()->subDay();
+        $previousFrom = $previousTo->copy()->subDays($length - 1);
+
+        return [
+            'from' => $previousFrom->toDateString(),
+            'to' => $previousTo->toDateString(),
+            'length' => $length,
+            'summary' => $this->summary($actor, array_merge($filters, [
+                'from' => $previousFrom->toDateString(),
+                'to' => $previousTo->toDateString(),
+            ])),
         ];
     }
 

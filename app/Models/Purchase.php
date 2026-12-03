@@ -35,6 +35,7 @@ class Purchase extends Model
         'due_date',
         'note',
         'created_by',
+        'updated_by',
         'approved_by',
     ];
 
@@ -99,6 +100,11 @@ class Purchase extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
     }
 
     public function approver(): BelongsTo

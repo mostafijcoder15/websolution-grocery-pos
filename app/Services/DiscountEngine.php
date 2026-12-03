@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Customer;
 use App\Models\Discount;
 use App\Models\DiscountApplicable;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -249,7 +250,7 @@ class DiscountEngine
 
         if ($discount->discount_type === 'percentage') {
             foreach ($eligible as $index) {
-                $amount = bcmul((string) $lines[$index]['net'], bcdiv((string) $discount->discount_value, '100', 6), 2);
+                $amount = Money::round(bcmul((string) $lines[$index]['net'], bcdiv((string) $discount->discount_value, '100', 6), 6));
                 $amounts[$index] = $amount;
                 $total = bcadd($total, $amount, 2);
             }
@@ -260,26 +261,19 @@ class DiscountEngine
                 $base = bcadd($base, (string) $lines[$index]['net'], 2);
             }
 
-            $flat = bcadd((string) $discount->discount_value, '0', 2);
+            $flat = Money::round((string) $discount->discount_value);
 
             if (bccomp($flat, $base, 2) === 1) {
                 $flat = $base;
             }
 
-            $allocated = '0.00';
+            $flatWeights = [];
 
-            foreach ($eligible as $position => $index) {
-                $isLast = $position === count($eligible) - 1;
-
-                $amount = match (true) {
-                    $isLast => bcsub($flat, $allocated, 2),
-                    bccomp($base, '0', 2) === 1 => bcmul($flat, bcdiv((string) $lines[$index]['net'], $base, 8), 2),
-                    default => '0.00',
-                };
-
-                $amounts[$index] = $amount;
-                $allocated = bcadd($allocated, $amount, 2);
+            foreach ($eligible as $index) {
+                $flatWeights[$index] = (string) $lines[$index]['net'];
             }
+
+            $amounts = Money::allocate($flat, $flatWeights);
 
             $total = $flat;
         }
@@ -313,23 +307,13 @@ class DiscountEngine
             return $amounts;
         }
 
-        $capped = [];
-        $allocated = '0.00';
-        $lastKey = $keys[count($keys) - 1];
+        $weights = [];
 
-        foreach ($keys as $position => $key) {
-            $amount = $position === count($keys) - 1
-                ? bcsub($cap, $allocated, 2)
-                : bcmul($amounts[$key], bcdiv($cap, $total, 8), 2);
-
-            $capped[$key] = $amount;
-            $allocated = bcadd($allocated, $amount, 2);
+        foreach ($keys as $key) {
+            $weights[$key] = $amounts[$key];
         }
 
-        // Guard against a rounding remainder on the last key.
-        $capped[$lastKey] = bcadd(bcsub($cap, $allocated, 2), $capped[$lastKey], 2);
-
-        return $capped;
+        return Money::allocate($cap, $weights);
     }
 
     /**

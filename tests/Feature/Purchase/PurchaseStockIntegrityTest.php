@@ -14,6 +14,7 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\PurchaseService;
 use Tests\TestCase;
 
 function stockAuditAdmin(Company $company): User
@@ -51,7 +52,8 @@ function stockAuditDeps(Company $company, array $productAttributes = []): array
 /** @param array<string, mixed> $deps */
 function stockAuditPurchase(TestCase $test, User $admin, array $deps, array $overrides = []): Purchase
 {
-    $test->actingAs($admin)->post(route('purchases.store'), array_merge([
+    // Saved without receiving so the tests can exercise the receiving flow.
+    app(PurchaseService::class)->create($admin, array_merge([
         'branch_id' => $deps['branch']->id,
         'warehouse_id' => $deps['warehouse']->id,
         'supplier_id' => $deps['supplier']->id,
@@ -62,7 +64,7 @@ function stockAuditPurchase(TestCase $test, User $admin, array $deps, array $ove
             'quantity' => '10',
             'unit_cost' => '100',
         ]],
-    ], $overrides))->assertSessionHasNoErrors();
+    ], $overrides));
 
     return Purchase::query()->latest('id')->firstOrFail();
 }

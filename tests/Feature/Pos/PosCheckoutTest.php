@@ -13,6 +13,7 @@ use App\Models\Permission;
 use App\Models\Product;
 use App\Models\Role;
 use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\Tax;
@@ -292,6 +293,107 @@ test('batch-tracked product allocates FEFO and deducts batch stock', function ()
 
     expect((string) $batch->refresh()->remaining_qty)->toBe('95.000');
     expect(Sale::firstOrFail()->items()->whereNotNull('batch_id')->count())->toBe(1);
+});
+
+test('untracked product whose stock only sits under a batch is still sellable from the till', function () {
+    $company = Company::factory()->create();
+    $admin = posAdmin($company);
+    $deps = posDeps($company, ['track_batch' => false]);
+
+    // Stock arrived as batch stock (e.g. opening stock creates a batch even
+    // for products that are not sold by batch), so no plain stock row exists.
+    $batch = Batch::query()->create([
+        'company_id' => $company->id,
+        'product_id' => $deps['product']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'batch_no' => 'B-'.uniqid(),
+        'received_qty' => '10',
+        'remaining_qty' => '10',
+        'unit_cost' => '80',
+    ]);
+    StockLevel::query()->where('product_id', $deps['product']->id)->delete();
+    $level = StockLevel::query()->create([
+        'company_id' => $company->id,
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'product_id' => $deps['product']->id,
+        'batch_id' => $batch->id,
+        'quantity' => '10',
+        'reserved_quantity' => '0',
+        'avg_cost' => '80',
+    ]);
+
+    $this->actingAs($admin)->postJson(route('pos.checkout'), [
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'items' => [['product_id' => $deps['product']->id, 'quantity' => '2']],
+        'payments' => [['method' => 'card', 'amount' => '240.00']],
+        'idempotency_key' => uniqid('pos-'),
+    ])->assertCreated()->assertJsonPath('data.total', '240.00');
+
+    expect((string) $level->refresh()->quantity)->toBe('8.000')
+        ->and((string) $batch->refresh()->remaining_qty)->toBe('10.000')
+        ->and(SaleItem::query()->firstOrFail()->batch_id)->toBeNull();
+});
+
+test('untracked product sells from plain stock even when batch stock exists', function () {
+    $company = Company::factory()->create();
+    $admin = posAdmin($company);
+    $deps = posDeps($company, ['track_batch' => false]);
+
+    $batch = Batch::query()->create([
+        'company_id' => $company->id,
+        'product_id' => $deps['product']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'batch_no' => 'B-'.uniqid(),
+        'received_qty' => '50',
+        'remaining_qty' => '50',
+        'unit_cost' => '80',
+    ]);
+    $batchLevel = StockLevel::query()->create([
+        'company_id' => $company->id,
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'product_id' => $deps['product']->id,
+        'batch_id' => $batch->id,
+        'quantity' => '50',
+        'reserved_quantity' => '0',
+        'avg_cost' => '80',
+    ]);
+
+    $this->actingAs($admin)->postJson(route('pos.checkout'), [
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'items' => [['product_id' => $deps['product']->id, 'quantity' => '2']],
+        'payments' => [['method' => 'cash', 'amount' => '240.00']],
+        'idempotency_key' => uniqid('pos-'),
+    ])->assertCreated();
+
+    expect((string) StockLevel::query()->whereNull('batch_id')->where('product_id', $deps['product']->id)->value('quantity'))->toBe('98.000')
+        ->and((string) $batchLevel->refresh()->quantity)->toBe('50.000');
+});
+
+test('short stock is reported before any stock row is touched', function () {
+    $company = Company::factory()->create();
+    $admin = posAdmin($company);
+    $deps = posDeps($company);
+
+    $response = $this->actingAs($admin)->postJson(route('pos.checkout'), [
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'items' => [['product_id' => $deps['product']->id, 'quantity' => '101']],
+        'payments' => [['method' => 'card', 'amount' => '12120.00']],
+        'idempotency_key' => uniqid('pos-'),
+    ])->assertStatus(422);
+
+    $response->assertJsonValidationErrors('items');
+
+    $errors = (array) $response->json('errors.items');
+
+    expect(implode(' ', array_map('strval', $errors)))->toContain('Insufficient stock');
+
+    expect((string) StockLevel::first()->quantity)->toBe('100.000')
+        ->and(Sale::count())->toBe(0);
 });
 
 test('POS can quick-create a customer without leaving the till', function () {
@@ -576,6 +678,62 @@ test('inclusive VAT stays inside the shelf price and is reported separately', fu
     $quote = posQuote($this, $admin, $deps);
     expect($quote['totals']['grand_total'])->toBe('240.00')
         ->and($quote['totals']['total_tax'])->toBe('31.30');
+});
+
+test('exclusive VAT rounds to the nearest cent instead of truncating', function () {
+    $company = Company::factory()->create();
+    $admin = posAdmin($company);
+    [$deps] = posTaxedDeps($company, ['rate' => '5.0000'], ['price' => '33.33']);
+
+    // 3 × 33.33 = 99.99 gross, 5% exclusive → 4.9995 tax, rounds to 5.00.
+    $response = $this->actingAs($admin)->postJson(route('pos.quote'), [
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'items' => [['product_id' => $deps['product']->id, 'quantity' => '3']],
+    ]);
+
+    $response->assertOk();
+    expect($response->json('data.totals.total_tax'))->toBe('5.00')
+        ->and($response->json('data.totals.grand_total'))->toBe('104.99');
+});
+
+test('manual line tax replaces the product tax for a user who can change prices', function () {
+    $company = Company::factory()->create();
+    $admin = posAdmin($company);
+    [$deps] = posTaxedDeps($company, ['rate' => '15.0000'], ['price' => '100.00']);
+
+    $quote = posQuote($this, $admin, $deps, ['items' => [['product_id' => $deps['product']->id, 'quantity' => '1', 'tax_rate' => '5']]]);
+
+    expect($quote['totals']['total_tax'])->toBe('5.00');
+});
+
+test('manual line tax requires change-price permission unless it matches the product rate', function () {
+    $company = Company::factory()->create();
+    $deps = posDeps($company, ['price' => '100.00']);
+    $tax = Tax::factory()->create(['company_id' => $company->id, 'rate' => '15.0000', 'type' => 'percentage', 'is_compound' => false, 'is_active' => true]);
+    $deps['product']->update(['tax_id' => $tax->id, 'tax_inclusive' => false]);
+
+    $cashier = User::factory()->create(['company_id' => $company->id, 'branch_id' => $deps['branch']->id]);
+    $role = Role::factory()->create(['company_id' => $company->id, 'slug' => 'cashier-'.uniqid()]);
+    $cashier->roles()->attach($role, ['company_id' => $company->id]);
+    $perm = Permission::query()->firstOrCreate(
+        ['slug' => 'pos.create'],
+        ['name' => 'Complete POS Sales', 'group' => 'pos']
+    );
+    DB::table('role_permissions')->insert(['role_id' => $role->id, 'permission_id' => $perm->id]);
+
+    $payload = [
+        'branch_id' => $deps['branch']->id,
+        'warehouse_id' => $deps['warehouse']->id,
+        'items' => [['product_id' => $deps['product']->id, 'quantity' => '1', 'tax_rate' => '5']],
+    ];
+
+    $this->actingAs($cashier)->postJson(route('pos.quote'), $payload)->assertStatus(422);
+
+    $payload['items'][0]['tax_rate'] = '15';
+    $this->actingAs($cashier)->postJson(route('pos.quote'), $payload)
+        ->assertOk()
+        ->assertJsonPath('data.totals.total_tax', '15.00');
 });
 
 test('compound taxes stack on (net + prior tax) and fixed taxes scale by qty', function () {

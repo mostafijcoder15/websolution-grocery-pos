@@ -42,7 +42,7 @@ export default function Create({
 Create.layout = {
     breadcrumbs: [
         { title: 'Expenses', href: '/expenses' },
-        { title: 'All Expenses', href: '/expenses' },
+        { title: 'Expense List', href: '/expenses' },
         { title: 'Add Expense', href: '/expenses/create' },
     ] satisfies BreadcrumbItem[],
 };

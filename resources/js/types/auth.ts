@@ -30,6 +30,8 @@ export type Auth = {
     user: User;
     /** Role slugs (or role objects) shared for permission-based navigation. */
     roles?: Array<string | UserRole>;
+    /** Permission slugs the current user holds inside their own company. */
+    permissions?: string[];
     /** Owning tenant. Null for platform users who span every company. */
     company?: Company | null;
 };

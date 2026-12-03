@@ -20,7 +20,6 @@ class SupplierFactory extends Factory
             'contact_name' => fake()->optional()->name(),
             'phone' => fake()->optional()->phoneNumber(),
             'email' => fake()->optional()->safeEmail(),
-            'opening_balance' => 0,
             'current_balance' => 0,
             'is_active' => true,
         ];

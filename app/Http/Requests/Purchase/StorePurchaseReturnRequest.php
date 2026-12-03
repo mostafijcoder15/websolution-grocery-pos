@@ -38,6 +38,7 @@ class StorePurchaseReturnRequest extends FormRequest
         return [
             'return_no' => ['nullable', 'string', 'max:255'],
             'return_date' => ['required', 'date'],
+            'status' => ['nullable', Rule::in(['completed', 'cancelled'])],
             'reason' => ['nullable', 'string', 'max:2000'],
             'tax' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
             'refund_amount' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
@@ -46,6 +47,7 @@ class StorePurchaseReturnRequest extends FormRequest
             'items.*.batch_id' => ['nullable', 'integer', Rule::exists('batches', 'id')->where(fn ($query) => $query->when($companyId !== null, fn ($q) => $q->where('company_id', $companyId)))],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,12}(\.\d{1,3})?$/'],
             'items.*.unit_cost' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,11}(\.\d{1,4})?$/'],
+            'items.*.discount' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,11}(\.\d{1,2})?$/'],
             'items.*.tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100', 'regex:/^\d{1,3}(\.\d{1,4})?$/'],
             'items.*.reason' => ['nullable', 'string', 'max:500'],
         ];

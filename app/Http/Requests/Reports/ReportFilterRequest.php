@@ -83,8 +83,8 @@ abstract class ReportFilterRequest extends FormRequest
         $validated = $this->validated();
 
         $filters = [
-            'from' => $this->defaultFrom(),
-            'to' => $this->defaultTo(),
+            'from' => $validated['from'] ?? $this->defaultFrom(),
+            'to' => $validated['to'] ?? $this->defaultTo(),
             'branch_id' => ReportScope::branchId($this->user(), $validated['branch_id'] ?? null),
             'warehouse_id' => $this->intOrNull($validated['warehouse_id'] ?? null),
             'grain' => $validated['grain'] ?? 'day',

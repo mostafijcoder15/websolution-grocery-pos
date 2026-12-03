@@ -4,17 +4,21 @@ import {
     ChevronRight,
     Edit3,
     ExternalLink,
+    HandCoins,
     MoreHorizontal,
     Plus,
     Search,
     Trash2,
     TriangleAlert,
     Undo2,
+    Wallet,
     X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { DownloadPdfButton } from '@/components/download-pdf-button';
+import { PurchasePaymentsDialog } from '@/components/purchase-payments-dialog';
+import { PurchasePayNowDialog } from '@/components/purchase-pay-now-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -83,6 +87,7 @@ export default function Index({
     canCreate,
     canUpdate,
     canDelete,
+    canPay,
     canReturn,
     canExport,
 }: {
@@ -94,11 +99,18 @@ export default function Index({
     canCreate: boolean;
     canUpdate: boolean;
     canDelete: boolean;
+    canPay: boolean;
     canReturn: boolean;
     canExport: boolean;
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
     const [deleting, setDeleting] = useState<Purchase | null>(null);
+    const [paymentsPurchase, setPaymentsPurchase] = useState<Purchase | null>(
+        null,
+    );
+    const [paymentsOpen, setPaymentsOpen] = useState(false);
+    const [payNowPurchase, setPayNowPurchase] = useState<Purchase | null>(null);
+    const [payNowOpen, setPayNowOpen] = useState(false);
     const apply = (patch: Record<string, string | undefined>) =>
         router.get(
             '/purchases',
@@ -148,7 +160,7 @@ export default function Index({
                         Purchases
                     </p>
                     <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                        All Purchases
+                        Purchase List
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
                         Supplier invoices with paid, due and return tracking.
@@ -241,16 +253,16 @@ export default function Index({
             <ListCard className="rounded-xl shadow-sm">
                 <ListTable>
                     <ListHead>
-                        <ListHeadCell>Purchase No</ListHeadCell>
-                        <ListHeadCell>Supplier</ListHeadCell>
-                        <ListHeadCell>Date</ListHeadCell>
+                        <ListHeadCell>Purchase Code</ListHeadCell>
+                        <ListHeadCell>Supplier Name</ListHeadCell>
+                        <ListHeadCell>Purchase Date</ListHeadCell>
                         <ListHeadCell>Items</ListHeadCell>
                         <ListHeadCell>Total</ListHeadCell>
-                        <ListHeadCell>Paid</ListHeadCell>
+                        <ListHeadCell>Paid Payment</ListHeadCell>
                         <ListHeadCell>Due</ListHeadCell>
-                        <ListHeadCell>Payment</ListHeadCell>
+                        <ListHeadCell>Payment Status</ListHeadCell>
                         <ListHeadCell className="text-right">
-                            Actions
+                            Action
                         </ListHeadCell>
                     </ListHead>
                     <ListBody>
@@ -347,7 +359,7 @@ export default function Index({
                                                             href={`/purchases/${purchase.id}`}
                                                         >
                                                             <ExternalLink className="size-4" />{' '}
-                                                            View details
+                                                            View Purchase
                                                         </Link>
                                                     </DropdownMenuItem>
                                                     {canReturn && (
@@ -374,6 +386,40 @@ export default function Index({
                                                             </Link>
                                                         </DropdownMenuItem>
                                                     )}
+                                                    {canPay && (
+                                                        <DropdownMenuItem
+                                                            disabled={
+                                                                Number(
+                                                                    purchase.due_amount ??
+                                                                        0,
+                                                                ) <= 0
+                                                            }
+                                                            onSelect={() => {
+                                                                setPayNowPurchase(
+                                                                    purchase,
+                                                                );
+                                                                setPayNowOpen(
+                                                                    true,
+                                                                );
+                                                            }}
+                                                        >
+                                                            <HandCoins className="size-4" />{' '}
+                                                            Pay Now
+                                                        </DropdownMenuItem>
+                                                    )}
+                                                    <DropdownMenuItem
+                                                        onSelect={() => {
+                                                            setPaymentsPurchase(
+                                                                purchase,
+                                                            );
+                                                            setPaymentsOpen(
+                                                                true,
+                                                            );
+                                                        }}
+                                                    >
+                                                        <Wallet className="size-4" />{' '}
+                                                        View payments
+                                                    </DropdownMenuItem>
                                                     {canDelete && (
                                                         <>
                                                             <DropdownMenuSeparator />
@@ -461,6 +507,25 @@ export default function Index({
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            <PurchasePaymentsDialog
+                open={paymentsOpen}
+                purchase={
+                    purchases.data.find(
+                        (row) => row.id === paymentsPurchase?.id,
+                    ) ?? paymentsPurchase
+                }
+                canPay={canPay}
+                onOpenChange={setPaymentsOpen}
+            />
+            <PurchasePayNowDialog
+                open={payNowOpen}
+                purchase={
+                    purchases.data.find(
+                        (row) => row.id === payNowPurchase?.id,
+                    ) ?? payNowPurchase
+                }
+                onOpenChange={setPayNowOpen}
+            />
         </main>
     );
 }
@@ -531,6 +596,6 @@ function Page({
 Index.layout = {
     breadcrumbs: [
         { title: 'Purchases', href: '/purchases' },
-        { title: 'All Purchases', href: '/purchases' },
+        { title: 'Purchase List', href: '/purchases' },
     ] satisfies BreadcrumbItem[],
 };

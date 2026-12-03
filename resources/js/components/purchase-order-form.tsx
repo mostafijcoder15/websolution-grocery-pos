@@ -8,6 +8,7 @@ import {
     Trash2,
     TriangleAlert,
     Truck,
+    UserPlus,
 } from 'lucide-react';
 import {
     useEffect,
@@ -22,6 +23,7 @@ import { FormField, FormSection } from '@/components/form-field';
 import { FormSubmitWatcher, focusFirstError } from '@/components/form-controls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SupplierQuickCreateDialog } from '@/components/supplier-quick-create-dialog';
 import type {
     BranchOption,
     CompanyOption,
@@ -65,6 +67,7 @@ export function PurchaseOrderForm({
     supplierOptions,
     branchOptions,
     productOptions,
+    canCreateSupplier = false,
 }: {
     order?: PurchaseOrder;
     companies: CompanyOption[];
@@ -72,6 +75,7 @@ export function PurchaseOrderForm({
     supplierOptions: PurchaseOrderOption[];
     branchOptions: BranchOption[];
     productOptions: OrderableProduct[];
+    canCreateSupplier?: boolean;
 }) {
     const isEdit = order !== undefined;
     const action = isEdit ? `/purchase-orders/${order.id}` : '/purchase-orders';
@@ -104,6 +108,7 @@ export function PurchaseOrderForm({
     const [supplierId, setSupplierId] = useState(
         order ? String(order.supplier_id) : '',
     );
+    const [supplierDialogOpen, setSupplierDialogOpen] = useState(false);
     const [previewNo, setPreviewNo] = useState('');
     const [previewLoading, setPreviewLoading] = useState(false);
     const [orderDate, setOrderDate] = useState(order?.order_date ?? '');
@@ -482,6 +487,7 @@ export function PurchaseOrderForm({
                                             | undefined,
                                     )}
                                 >
+                                    <div className="flex items-center gap-2">
                                     <select
                                         id="supplier_id"
                                         name="supplier_id"
@@ -512,6 +518,32 @@ export function PurchaseOrderForm({
                                             </option>
                                         ))}
                                     </select>
+                                    {canCreateSupplier && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-9 w-9 shrink-0"
+                                            aria-label="Add supplier"
+                                            title="Add supplier"
+                                            onClick={() => {
+                                                if (
+                                                    isPlatform &&
+                                                    companyId === ''
+                                                ) {
+                                                    toast.error(
+                                                        'Select a company first.',
+                                                    );
+
+                                                    return;
+                                                }
+                                                setSupplierDialogOpen(true);
+                                            }}
+                                        >
+                                            <UserPlus className="size-4" />
+                                        </Button>
+                                    )}
+                                    </div>
                                 </FormField>
                                 <FormField
                                     id="branch_id"
@@ -1033,6 +1065,17 @@ export function PurchaseOrderForm({
                             </Button>
                         </div>
                     </div>
+                    <SupplierQuickCreateDialog
+                        open={supplierDialogOpen}
+                        onOpenChange={setSupplierDialogOpen}
+                        companyId={companyId}
+                        branchOptions={branchOptions}
+                        onCreated={(supplier) => {
+                            setSupplierId(String(supplier.id));
+                            markTouched('supplier_id');
+                            router.reload({ only: ['supplierOptions'] });
+                        }}
+                    />
                 </>
             )}
         </Form>

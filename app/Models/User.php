@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Rbac\PermissionCatalog;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -123,5 +124,37 @@ class User extends Authenticatable implements PasskeyUser
             ->where('roles.is_active', true)
             ->whereHas('permissions', fn ($query) => $query->where('permissions.slug', $slug))
             ->exists();
+    }
+
+    /**
+     * Permission slugs held by this user inside their own company.
+     *
+     * Platform users hold every catalog permission. Company users receive the
+     * union of the permissions on their active roles that belong to their
+     * company, so navigation can hide anything the user cannot use.
+     *
+     * @return array<int, string>
+     */
+    public function permissionSlugs(): array
+    {
+        if ($this->isPlatform()) {
+            return array_keys(PermissionCatalog::slugs());
+        }
+
+        $roleIds = $this->roles()
+            ->where('roles.company_id', $this->company_id)
+            ->where('roles.is_active', true)
+            ->pluck('roles.id');
+
+        if ($roleIds->isEmpty()) {
+            return [];
+        }
+
+        return Permission::query()
+            ->whereHas('roles', fn ($query) => $query->whereIn('roles.id', $roleIds))
+            ->pluck('slug')
+            ->unique()
+            ->values()
+            ->all();
     }
 }

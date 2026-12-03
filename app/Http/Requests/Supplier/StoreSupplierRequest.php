@@ -42,10 +42,6 @@ class StoreSupplierRequest extends FormRequest
             'address_postal_code' => $this->filled('address_postal_code') ? trim((string) $this->input('address_postal_code')) : null,
             'address_country' => $this->filled('address_country') ? trim((string) $this->input('address_country')) : null,
             'notes' => $this->filled('notes') ? trim((string) $this->input('notes')) : null,
-            'bank_name' => $this->filled('bank_name') ? trim((string) $this->input('bank_name')) : null,
-            'bank_account_number' => $this->filled('bank_account_number') ? trim((string) $this->input('bank_account_number')) : null,
-            'bank_routing_number' => $this->filled('bank_routing_number') ? trim((string) $this->input('bank_routing_number')) : null,
-            'payment_method_preference' => $this->filled('payment_method_preference') ? strtolower(trim((string) $this->input('payment_method_preference'))) : null,
         ]);
     }
 
@@ -68,16 +64,6 @@ class StoreSupplierRequest extends FormRequest
             'address_state' => ['nullable', 'string', 'max:100'],
             'address_postal_code' => ['nullable', 'string', 'max:20'],
             'address_country' => ['nullable', 'string', 'max:100'],
-            'opening_balance' => ['nullable', 'numeric', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
-            'opening_balance_date' => ['nullable', 'date'],
-            'credit_limit' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
-            'payment_terms_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
-            'lead_time_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
-            'minimum_order_amount' => ['nullable', 'numeric', 'min:0', 'regex:/^\d{1,10}(\.\d{1,2})?$/'],
-            'bank_name' => ['nullable', 'string', 'max:255'],
-            'bank_account_number' => ['nullable', 'string', 'max:100'],
-            'bank_routing_number' => ['nullable', 'string', 'max:100'],
-            'payment_method_preference' => ['nullable', Rule::in(['cash', 'bank', 'mobile', 'card', 'credit'])],
             'notes' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['sometimes', 'boolean'],
         ];
@@ -92,7 +78,6 @@ class StoreSupplierRequest extends FormRequest
             'phone.min' => 'Please enter a valid phone number.',
             'email.email' => 'Please enter a valid email address.',
             'website.url' => 'Please enter a valid website URL.',
-            'opening_balance.regex' => 'Enter a valid opening balance with max 2 decimals.',
         ];
     }
 

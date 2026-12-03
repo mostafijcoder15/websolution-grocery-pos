@@ -5,8 +5,10 @@ use App\Models\Company;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Rbac\PermissionCatalog;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 function roleCompany(): Company
 {
@@ -309,6 +311,128 @@ test('permission seeder is idempotent and grants system role defaults', function
     expect($adminRole->permissions()->count())->toBe($firstCount);
     expect(Role::query()->where('company_id', $company->id)->where('slug', 'manager')->firstOrFail()->permissions()->pluck('permissions.slug')->all())
         ->toContain('dashboard.view');
+});
+
+test('permission seeder grants every action for the sidebar modules', function () {
+    $company = roleCompany();
+    roleWithSlug($company, 'admin', ['name' => 'Admin', 'is_system' => true]);
+    roleWithSlug($company, 'manager', ['name' => 'Manager', 'is_system' => true]);
+    roleWithSlug($company, 'cashier', ['name' => 'Cashier', 'is_system' => true]);
+
+    seedPermissions();
+
+    $managerPermissions = Role::query()->where('company_id', $company->id)->where('slug', 'manager')->firstOrFail()
+        ->permissions()->pluck('permissions.slug')->all();
+    $cashierPermissions = Role::query()->where('company_id', $company->id)->where('slug', 'cashier')->firstOrFail()
+        ->permissions()->pluck('permissions.slug')->all();
+
+    expect($managerPermissions)->toContain(
+        'promotions.view', 'promotions.create', 'promotions.update', 'promotions.delete', 'promotions.status',
+        'discounts.view', 'discounts.create', 'discounts.update', 'discounts.delete', 'discounts.status', 'discounts.assign',
+        'coupons.view', 'coupons.create', 'coupons.update', 'coupons.delete',
+        'loyalty.view', 'loyalty.manage', 'loyalty.adjust',
+        'feedback.view', 'feedback.create', 'feedback.update', 'feedback.reply', 'feedback.delete',
+        'gift_cards.view', 'gift_cards.create', 'gift_cards.update', 'gift_cards.issue', 'gift_cards.recharge', 'gift_cards.redeem', 'gift_cards.block', 'gift_cards.refund', 'gift_cards.delete',
+        'store_credits.view', 'store_credits.create', 'store_credits.adjust', 'store_credits.use', 'store_credits.refund', 'store_credits.delete',
+        'suppliers.view_reports', 'suppliers.export',
+    )
+        ->and($cashierPermissions)->toContain('gift_cards.view', 'store_credits.view')
+        ->and(Permission::query()->where('slug', 'suppliers.view_reports')->firstOrFail()->group)->toBe('suppliers')
+        ->and(Permission::query()->where('slug', 'suppliers.export')->firstOrFail()->group)->toBe('suppliers');
+});
+
+test('the shared auth permissions hold only the current company and user grants', function () {
+    seedPermissions();
+    $company = roleCompany();
+
+    $role = roleWithSlug($company, 'inventory', ['name' => 'Inventory']);
+    $role->permissions()->sync([
+        Permission::query()->where('slug', 'products.view')->firstOrFail()->id,
+        Permission::query()->where('slug', 'products.create')->firstOrFail()->id,
+    ]);
+
+    $user = User::factory()->create(['company_id' => $company->id]);
+    $user->roles()->attach($role, ['company_id' => $company->id]);
+
+    $permissions = $this->actingAs($user)->get(route('dashboard'))
+        ->viewData('page')['props']['auth']['permissions'];
+
+    expect($permissions)->toContain('products.view', 'products.create')
+        ->not->toContain('roles.view', 'products.delete');
+});
+
+test('permissions from inactive roles are not shared with the navigation', function () {
+    seedPermissions();
+    $company = roleCompany();
+    $role = roleWithSlug($company, 'inactive', ['name' => 'Inactive', 'is_active' => false]);
+    $role->permissions()->sync([
+        Permission::query()->where('slug', 'products.view')->firstOrFail()->id,
+    ]);
+
+    $user = User::factory()->create(['company_id' => $company->id]);
+    $user->roles()->attach($role, ['company_id' => $company->id]);
+
+    $permissions = $this->actingAs($user)->get(route('dashboard'))
+        ->viewData('page')['props']['auth']['permissions'];
+
+    expect($permissions)->toBe([]);
+});
+
+test('platform users receive every catalog permission in shared auth props', function () {
+    seedPermissions();
+    $user = rolePlatformUser();
+
+    $permissions = $this->actingAs($user)->get(route('dashboard'))
+        ->viewData('page')['props']['auth']['permissions'];
+
+    expect($permissions)->toBe(array_keys(PermissionCatalog::slugs()));
+});
+
+test('every sidebar permission maps to the permission its route enforces', function () {
+    $catalogSlugs = PermissionCatalog::slugs();
+    $navigation = file_get_contents(resource_path('js/config/navigation.ts'));
+
+    preg_match_all('/href: \'([^\']+)\',\s*\n\s*permission: \'([^\']+)\',/', $navigation, $matches, PREG_SET_ORDER);
+
+    $routePermissions = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn ($route): bool => in_array('GET', $route->methods(), true))
+        ->mapWithKeys(fn ($route) => [
+            $route->uri() => collect($route->gatherMiddleware())
+                ->first(fn ($middleware) => is_string($middleware) && str_starts_with($middleware, 'permission:')),
+        ]);
+
+    $mismatches = collect($matches)
+        ->map(function (array $match) use ($catalogSlugs, $routePermissions): array {
+            [, $href, $permission] = $match;
+            $middleware = $routePermissions->get(ltrim($href, '/'));
+
+            return [
+                'href' => $href,
+                'declared' => $permission,
+                'in_catalog' => array_key_exists($permission, $catalogSlugs),
+                'route' => is_string($middleware) ? substr($middleware, strlen('permission:')) : null,
+            ];
+        })
+        ->filter(fn (array $item): bool => $item['in_catalog'] === false || $item['route'] !== $item['declared'])
+        ->values();
+
+    expect($mismatches->all())->toBe([]);
+});
+
+test('every route permission exists in the permission catalog', function () {
+    $catalogSlugs = array_keys(PermissionCatalog::slugs());
+
+    $routePermissions = collect(Route::getRoutes()->getRoutes())
+        ->flatMap(function ($route): array {
+            return collect($route->gatherMiddleware())
+                ->filter(fn ($middleware): bool => is_string($middleware) && str_starts_with($middleware, 'permission:'))
+                ->map(fn (string $middleware): string => substr($middleware, strlen('permission:')))
+                ->all();
+        })
+        ->unique()
+        ->values();
+
+    expect($routePermissions->diff($catalogSlugs)->values()->all())->toBe([]);
 });
 
 test('role lifecycle is written to the audit log', function () {

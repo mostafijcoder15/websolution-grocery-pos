@@ -70,7 +70,36 @@ export function getUserRoleLabel(auth: Auth | undefined): string | null {
         .join(', ');
 }
 
-function isItemVisible(item: SidebarNavItem, roleSlugs: string[]): boolean {
+/**
+ * Permission slugs granted to the current user inside their company.
+ *
+ * An empty list with `hasUserPermissions() === false` means the backend has
+ * not shared permissions yet, so callers fall back to role-based filtering.
+ */
+export function getUserPermissionSlugs(auth: Auth | undefined): string[] {
+    if (!auth || !Array.isArray(auth.permissions)) {
+        return [];
+    }
+
+    return auth.permissions
+        .map((permission) => permission.toLowerCase())
+        .filter(Boolean);
+}
+
+export function hasUserPermissions(auth: Auth | undefined): boolean {
+    return Array.isArray(auth?.permissions);
+}
+
+function isItemVisible(
+    item: SidebarNavItem,
+    roleSlugs: string[],
+    permissionSlugs: string[],
+    permissionsKnown: boolean,
+): boolean {
+    if (item.permission && permissionsKnown) {
+        return permissionSlugs.includes(item.permission.toLowerCase());
+    }
+
     if (roleSlugs.length === 0) {
         return true;
     }
@@ -83,7 +112,11 @@ function isItemVisible(item: SidebarNavItem, roleSlugs: string[]): boolean {
 }
 
 /**
- * Navigation groups filtered by the current user's roles.
+ * Navigation groups filtered by the current user's permissions.
+ *
+ * A menu entry is hidden when the signed-in user does not hold its
+ * permission inside their own company. Roles remain the fallback for
+ * entries without a permission grant (for example the planned modules).
  * Groups with no visible items are dropped entirely.
  */
 export function useNavigation(): SidebarNavGroup[] {
@@ -91,6 +124,8 @@ export function useNavigation(): SidebarNavGroup[] {
 
     return useMemo(() => {
         const roleSlugs = getUserRoleSlugs(auth);
+        const permissionSlugs = getUserPermissionSlugs(auth);
+        const permissionsKnown = hasUserPermissions(auth);
 
         return navigationGroups
             .map((group) => ({
@@ -101,7 +136,12 @@ export function useNavigation(): SidebarNavGroup[] {
                             ? {
                                   ...item,
                                   items: item.items.filter((child) =>
-                                      isItemVisible(child, roleSlugs),
+                                      isItemVisible(
+                                          child,
+                                          roleSlugs,
+                                          permissionSlugs,
+                                          permissionsKnown,
+                                      ),
                                   ),
                               }
                             : item,
@@ -115,7 +155,12 @@ export function useNavigation(): SidebarNavGroup[] {
                             // Parent whose children were all filtered out
                             return false;
                         }
-                        return isItemVisible(item, roleSlugs);
+                        return isItemVisible(
+                            item,
+                            roleSlugs,
+                            permissionSlugs,
+                            permissionsKnown,
+                        );
                     }),
             }))
             .filter((group) => group.items.length > 0);

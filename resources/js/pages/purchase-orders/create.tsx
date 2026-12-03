@@ -13,12 +13,14 @@ export default function Create({
     supplierOptions,
     branchOptions,
     productOptions,
+    canCreateSupplier,
 }: {
     companies: CompanyOption[];
     companyName: string | null;
     supplierOptions: PurchaseOrderOption[];
     branchOptions: BranchOption[];
     productOptions: OrderableProduct[];
+    canCreateSupplier: boolean;
 }) {
     return (
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col p-4 sm:p-6">
@@ -28,6 +30,7 @@ export default function Create({
                 supplierOptions={supplierOptions}
                 branchOptions={branchOptions}
                 productOptions={productOptions}
+                canCreateSupplier={canCreateSupplier}
             />
         </main>
     );
@@ -37,6 +40,6 @@ Create.layout = {
     breadcrumbs: [
         { title: 'Purchases', href: '/purchase-orders' },
         { title: 'Purchase Orders', href: '/purchase-orders' },
-        { title: 'New Order', href: '/purchase-orders/create' },
+        { title: 'New Purchase', href: '/purchase-orders/create' },
     ] satisfies BreadcrumbItem[],
 };

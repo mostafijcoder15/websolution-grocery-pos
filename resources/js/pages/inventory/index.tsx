@@ -1,12 +1,14 @@
 import { Link, router } from '@inertiajs/react';
 import {
     CalendarClock,
+    History,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
     Search,
     X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -33,8 +35,8 @@ import type {
     BranchOption,
     ExpiringBatch,
     StockFilters,
-    StockLevel,
-    StockLevelPage,
+    StockGroup,
+    StockGroupPage,
     StockSummary,
     WarehouseOption,
 } from '@/types/stock';
@@ -62,7 +64,7 @@ function formatDate(value: string | null | undefined): string {
     }).format(date);
 }
 
-function stockState(level: StockLevel): {
+function stockState(level: StockGroup): {
     dot: string;
     text: string;
     label: string;
@@ -160,15 +162,28 @@ export default function Index({
     expiring,
     warehouseOptions,
     branchOptions,
+    canViewMovements,
 }: {
-    levels: StockLevelPage;
+    levels: StockGroupPage;
     filters: StockFilters;
     summary: StockSummary;
     expiring: ExpiringBatch[];
     warehouseOptions: WarehouseOption[];
     branchOptions: BranchOption[];
+    canViewMovements: boolean;
 }) {
     const [search, setSearch] = useState(filters.search ?? '');
+    const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+    const toggleExpanded = (key: string) =>
+        setExpanded((current) => {
+            const next = new Set(current);
+            if (next.has(key)) {
+                next.delete(key);
+            } else {
+                next.add(key);
+            }
+            return next;
+        });
     const apply = (patch: Record<string, string | undefined>) =>
         router.get(
             '/inventory',
@@ -205,7 +220,7 @@ export default function Index({
                 </div>
             </header>
             <section className="grid gap-3 sm:grid-cols-4 lg:grid-cols-7">
-                <Summary label="Stock Lines" value={summary.lines} />
+                <Summary label="Stock Rows" value={summary.lines} />
                 <Summary label="Products" value={summary.products} />
                 <Summary label="Total Qty" value={summary.quantity} />
                 <Summary label="Stock Value" value={summary.value} money />
@@ -278,7 +293,7 @@ export default function Index({
                     <ListHead>
                         <ListHeadCell>Product</ListHeadCell>
                         <ListHeadCell>Warehouse</ListHeadCell>
-                        <ListHeadCell>Batch</ListHeadCell>
+                        <ListHeadCell>Batches</ListHeadCell>
                         <ListHeadCell className="text-right">Qty</ListHeadCell>
                         <ListHeadCell className="text-right">
                             Reserved
@@ -290,12 +305,15 @@ export default function Index({
                             Avg Cost
                         </ListHeadCell>
                         <ListHeadCell>Status</ListHeadCell>
+                        <ListHeadCell className="text-right">
+                            History
+                        </ListHeadCell>
                     </ListHead>
                     <ListBody>
                         {levels.data.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan={8}
+                                    colSpan={9}
                                     className="px-5 py-14 text-center"
                                 >
                                     <p className="text-sm font-semibold text-slate-800">
@@ -307,13 +325,15 @@ export default function Index({
                                 </td>
                             </tr>
                         ) : (
-                            levels.data.map((level: StockLevel) => {
+                            levels.data.map((level: StockGroup) => {
                                 const state = stockState(level);
                                 const available =
                                     Number(level.quantity ?? 0) -
                                     Number(level.reserved_quantity ?? 0);
+                                const isOpen = expanded.has(level.key);
                                 return (
-                                    <ListRow key={level.id}>
+                                    <Fragment key={level.key}>
+                                    <ListRow>
                                         <ListCell primary>
                                             <span className="font-medium text-slate-900">
                                                 {level.product?.name ??
@@ -335,16 +355,36 @@ export default function Index({
                                             </span>
                                         </ListCell>
                                         <ListCell>
-                                            <span className="font-mono text-xs">
-                                                {level.batch?.batch_no ?? '—'}
-                                            </span>
-                                            {level.batch?.expiry_date && (
-                                                <span className="block text-xs text-slate-400">
-                                                    exp{' '}
-                                                    {formatDate(
-                                                        level.batch.expiry_date,
+                                            {level.line_count > 1 ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        toggleExpanded(level.key)
+                                                    }
+                                                    aria-expanded={isOpen}
+                                                    className="inline-flex items-center gap-1 text-sm font-medium text-blue-700 hover:underline"
+                                                >
+                                                    {isOpen ? (
+                                                        <ChevronDown className="size-4" />
+                                                    ) : (
+                                                        <ChevronRight className="size-4" />
                                                     )}
-                                                </span>
+                                                    {level.line_count} batches
+                                                </button>
+                                            ) : (
+                                                <>
+                                                    <span className="font-mono text-xs">
+                                                        {level.batches[0]?.batch_no ?? '—'}
+                                                    </span>
+                                                    {level.batches[0]?.expiry_date && (
+                                                        <span className="block text-xs text-slate-400">
+                                                            exp{' '}
+                                                            {formatDate(
+                                                                level.batches[0].expiry_date,
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                </>
                                             )}
                                         </ListCell>
                                         <ListCell className="text-right">
@@ -375,7 +415,71 @@ export default function Index({
                                                 {state.label}
                                             </StatusDot>
                                         </ListCell>
+                                        <ListCell className="text-right">
+                                            {canViewMovements && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="h-8"
+                                                    asChild
+                                                >
+                                                    <Link
+                                                        href={`/inventory/movements?product=${level.product_id}&warehouse=${level.warehouse_id}`}
+                                                    >
+                                                        <History className="size-3.5" />{' '}
+                                                        Movements
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                        </ListCell>
                                     </ListRow>
+                                    {isOpen &&
+                                        level.batches.map((batch) => (
+                                            <ListRow
+                                                key={batch.id}
+                                                className="bg-slate-50/70"
+                                            >
+                                                <ListCell>{null}</ListCell>
+                                                <ListCell>{null}</ListCell>
+                                                <ListCell>
+                                                    <span className="font-mono text-xs">
+                                                        {batch.batch_no ?? '—'}
+                                                    </span>
+                                                    {batch.expiry_date && (
+                                                        <span className="block text-xs text-slate-400">
+                                                            exp{' '}
+                                                            {formatDate(batch.expiry_date)}
+                                                        </span>
+                                                    )}
+                                                </ListCell>
+                                                <ListCell className="text-right">
+                                                    <span className="font-mono">
+                                                        {qty(batch.quantity)}
+                                                    </span>
+                                                </ListCell>
+                                                <ListCell className="text-right">
+                                                    <span className="font-mono">
+                                                        {qty(batch.reserved_quantity)}
+                                                    </span>
+                                                </ListCell>
+                                                <ListCell className="text-right">
+                                                    <span className="font-mono">
+                                                        {qty(
+                                                            Number(batch.quantity ?? 0) -
+                                                                Number(batch.reserved_quantity ?? 0),
+                                                        )}
+                                                    </span>
+                                                </ListCell>
+                                                <ListCell className="text-right">
+                                                    <span className="font-mono">
+                                                        {money(batch.avg_cost)}
+                                                    </span>
+                                                </ListCell>
+                                                <ListCell>{null}</ListCell>
+                                                <ListCell>{null}</ListCell>
+                                            </ListRow>
+                                        ))}
+                                    </Fragment>
                                 );
                             })
                         )}

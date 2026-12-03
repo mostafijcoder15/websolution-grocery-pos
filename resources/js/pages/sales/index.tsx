@@ -146,7 +146,7 @@ export default function Index({
                         Sales
                     </p>
                     <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                        All Sales
+                        Sales List
                     </h1>
                     <p className="mt-1 text-sm text-slate-500">
                         Every POS sale with payments, dues and returns — one
@@ -544,6 +544,6 @@ function Page({
 Index.layout = {
     breadcrumbs: [
         { title: 'Sales', href: '/sales' },
-        { title: 'All Sales', href: '/sales' },
+        { title: 'Sales List', href: '/sales' },
     ] satisfies BreadcrumbItem[],
 };

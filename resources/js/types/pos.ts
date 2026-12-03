@@ -25,6 +25,7 @@ export type PosProduct = {
     track_batch: boolean;
     has_expiry: boolean;
     tax_inclusive: boolean;
+    default_tax_rate: string;
     max_discount_percent: string | null;
     price: string;
     wholesale_price: string;
@@ -53,6 +54,10 @@ export type PosCartItem = {
     available: string;
     track_batch: boolean;
     max_discount_percent: string | null;
+    /** Manual tax % for this line; null uses the product's configured tax. */
+    tax_rate_override?: string | null;
+    /** The product's own tax %, shown as the placeholder. */
+    default_tax_rate?: string | null;
 };
 
 export type PosCustomer = {

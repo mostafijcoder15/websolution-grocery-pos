@@ -15,6 +15,7 @@ use App\Models\SupplierLedger;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\PurchaseService;
 use Illuminate\Support\Facades\Artisan;
 
 function phaseOneAdmin(Company $company): User
@@ -65,7 +66,7 @@ test('idempotent receiving applies stock exactly once', function () {
     $admin = phaseOneAdmin($company);
     $deps = phaseOneDeps($company);
 
-    $this->actingAs($admin)->post(route('purchases.store'), phaseOnePurchase($deps))->assertSessionHasNoErrors();
+    app(PurchaseService::class)->create($admin, phaseOnePurchase($deps));
     $purchase = Purchase::first();
     $item = $purchase->items()->first();
 
@@ -87,7 +88,7 @@ test('second receiving beyond remaining is rejected after commit', function () {
     $admin = phaseOneAdmin($company);
     $deps = phaseOneDeps($company);
 
-    $this->actingAs($admin)->post(route('purchases.store'), phaseOnePurchase($deps))->assertSessionHasNoErrors();
+    app(PurchaseService::class)->create($admin, phaseOnePurchase($deps));
     $purchase = Purchase::first();
     $item = $purchase->items()->first();
 
@@ -105,7 +106,7 @@ test('purchases lock after goods arrive', function () {
     $admin = phaseOneAdmin($company);
     $deps = phaseOneDeps($company);
 
-    $this->actingAs($admin)->post(route('purchases.store'), phaseOnePurchase($deps))->assertSessionHasNoErrors();
+    app(PurchaseService::class)->create($admin, phaseOnePurchase($deps));
     $purchase = Purchase::first();
     $item = $purchase->items()->first();
 
@@ -125,7 +126,7 @@ test('purchase ledger stays append-only on total revision', function () {
     $admin = phaseOneAdmin($company);
     $deps = phaseOneDeps($company);
 
-    $this->actingAs($admin)->post(route('purchases.store'), phaseOnePurchase($deps))->assertSessionHasNoErrors();
+    app(PurchaseService::class)->create($admin, phaseOnePurchase($deps));
     $purchase = Purchase::first();
     $original = SupplierLedger::where('supplier_id', $deps['supplier']->id)->where('type', 'purchase')->first();
 
@@ -164,7 +165,7 @@ test('reconcile command passes on consistent books and flags drift', function ()
     $admin = phaseOneAdmin($company);
     $deps = phaseOneDeps($company);
 
-    $this->actingAs($admin)->post(route('purchases.store'), phaseOnePurchase($deps))->assertSessionHasNoErrors();
+    app(PurchaseService::class)->create($admin, phaseOnePurchase($deps));
     $purchase = Purchase::first();
     $this->actingAs($admin)->post(route('purchase-receivings.store'), phaseOneReceivePayload($purchase, ['purchase_item_id' => $purchase->items()->first()->id, 'received_quantity' => '10', 'batch_no' => 'REC-1']), ['X-Idempotency-Key' => 'k4'])
         ->assertSessionHasNoErrors();

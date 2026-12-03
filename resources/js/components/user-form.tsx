@@ -680,72 +680,6 @@ export function UserForm({
                         )}
 
                         <FormSection
-                            title="Role Assignment"
-                            description="Controls what this user can see and do in the POS."
-                            icon={<Shield className="size-4" />}
-                        >
-                            {canAssignAccess ? (
-                                <FormField
-                                    id="role_id"
-                                    label="Role"
-                                    required={roleRequired}
-                                    error={visibleError(
-                                        'role_id',
-                                        errors.role_id as string | undefined,
-                                    )}
-                                    hint={
-                                        roleRequired
-                                            ? 'Only roles from the user’s company are listed.'
-                                            : undefined
-                                    }
-                                >
-                                    <SearchableCombobox
-                                        id="role_id"
-                                        name="role_id"
-                                        value={roleId}
-                                        onChange={(next) => {
-                                            setRoleId(next);
-                                            markTouched('role_id');
-                                        }}
-                                        options={roleOptions}
-                                        placeholder={
-                                            optionsLoading
-                                                ? 'Loading roles...'
-                                                : 'Select role'
-                                        }
-                                        searchPlaceholder="Search roles..."
-                                        emptyText="No roles found."
-                                        ariaInvalid={
-                                            !!visibleError(
-                                                'role_id',
-                                                errors.role_id as
-                                                    | string
-                                                    | undefined,
-                                            )
-                                        }
-                                    />
-                                </FormField>
-                            ) : (
-                                <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-sm text-slate-600">
-                                    Role:{' '}
-                                    <span className="font-semibold text-slate-800">
-                                        {user?.roles?.[0]?.name ??
-                                            'No role assigned'}
-                                    </span>
-                                    <input
-                                        type="hidden"
-                                        name="role_id"
-                                        value={roleId}
-                                    />
-                                    <p className="mt-0.5 text-xs text-slate-500">
-                                        You do not have permission to change
-                                        role assignments.
-                                    </p>
-                                </div>
-                            )}
-                        </FormSection>
-
-                        <FormSection
                             title="Company & Branch"
                             description="Tenant scope for this account. Users can only access their assigned company and branch."
                             icon={<Building2 className="size-4" />}
@@ -894,6 +828,72 @@ export function UserForm({
                                         </p>
                                     )}
                                 </>
+                            )}
+                        </FormSection>
+
+                        <FormSection
+                            title="Role Assignment"
+                            description="Controls what this user can see and do in the POS."
+                            icon={<Shield className="size-4" />}
+                        >
+                            {canAssignAccess ? (
+                                <FormField
+                                    id="role_id"
+                                    label="Role"
+                                    required={roleRequired}
+                                    error={visibleError(
+                                        'role_id',
+                                        errors.role_id as string | undefined,
+                                    )}
+                                    hint={
+                                        roleRequired
+                                            ? 'Only roles from the user’s company are listed.'
+                                            : undefined
+                                    }
+                                >
+                                    <SearchableCombobox
+                                        id="role_id"
+                                        name="role_id"
+                                        value={roleId}
+                                        onChange={(next) => {
+                                            setRoleId(next);
+                                            markTouched('role_id');
+                                        }}
+                                        options={roleOptions}
+                                        placeholder={
+                                            optionsLoading
+                                                ? 'Loading roles...'
+                                                : 'Select role'
+                                        }
+                                        searchPlaceholder="Search roles..."
+                                        emptyText="No roles found."
+                                        ariaInvalid={
+                                            !!visibleError(
+                                                'role_id',
+                                                errors.role_id as
+                                                    | string
+                                                    | undefined,
+                                            )
+                                        }
+                                    />
+                                </FormField>
+                            ) : (
+                                <div className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-sm text-slate-600">
+                                    Role:{' '}
+                                    <span className="font-semibold text-slate-800">
+                                        {user?.roles?.[0]?.name ??
+                                            'No role assigned'}
+                                    </span>
+                                    <input
+                                        type="hidden"
+                                        name="role_id"
+                                        value={roleId}
+                                    />
+                                    <p className="mt-0.5 text-xs text-slate-500">
+                                        You do not have permission to change
+                                        role assignments.
+                                    </p>
+                                </div>
                             )}
                         </FormSection>
 

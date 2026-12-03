@@ -310,7 +310,7 @@ export default function Show({
 Show.layout = {
     breadcrumbs: [
         { title: 'Expenses', href: '/expenses' },
-        { title: 'All Expenses', href: '/expenses' },
+        { title: 'Expense List', href: '/expenses' },
         { title: 'Expense Details', href: '#' },
     ] satisfies BreadcrumbItem[],
 };

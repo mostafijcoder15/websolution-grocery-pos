@@ -43,6 +43,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'roles' => $user ? $user->roles()->pluck('slug')->all() : [],
+                // Navigation hides every menu the signed-in user cannot use.
+                'permissions' => $user ? $user->permissionSlugs() : [],
                 // Presentation preferences are per tenant, so money and date
                 // formatting cannot be hard-coded in the browser.
                 'company' => $user?->company()->first(['id', 'name', 'currency', 'timezone', 'date_format', 'logo']),

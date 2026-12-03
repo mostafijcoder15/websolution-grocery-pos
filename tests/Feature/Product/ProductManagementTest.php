@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\ProductBarcode;
 use App\Models\ProductVariant;
 use App\Models\Role;
+use App\Models\StockIn;
 use App\Models\Tax;
 use App\Models\Unit;
 use App\Models\User;
@@ -43,7 +44,6 @@ test('company administrators can create a product with pricing, taxes and food a
 
     $this->actingAs($admin)->post(route('products.store'), [
         'name' => '  Miniket Rice  5kg ',
-        'code' => 'PRD-001',
         'sku' => 'RICE-5KG',
         'category_id' => $deps['category']->id,
         'unit_id' => $deps['unit']->id,
@@ -71,13 +71,69 @@ test('company administrators can create a product with pricing, taxes and food a
     expect($product->company_id)->toBe($company->id)
         ->and($product->name)->toBe('Miniket Rice 5kg')
         ->and($product->slug)->toBe('miniket-rice-5kg')
-        ->and($product->tax_id)->toBe($deps['tax']->id);
+        ->and($product->tax_id)->toBe($deps['tax']->id)
+        ->and($product->track_batch)->toBeFalse()
+        ->and($product->has_expiry)->toBeFalse()
+        ->and($product->shelf_life_days)->toBeNull()
+        ->and($product->is_weighable)->toBeFalse();
     expect($product->taxes()->pluck('taxes.id')->sort()->values()->all())
         ->toBe(collect([$deps['tax']->id, $extraTax->id])->sort()->values()->all());
 
     $this->actingAs($admin)->get(route('products.show', $product))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('products/show')->where('product.code', 'PRD-001'));
+        ->assertInertia(fn ($page) => $page
+            ->component('products/show')
+            ->where('product.code', 'IT020001')
+            ->where('product.name', 'Miniket Rice 5kg')
+            ->where('product.sku', 'RICE-5KG')
+            ->where('product.category.name', $deps['category']->name)
+            ->where('product.unit.name', $deps['unit']->name)
+            ->where('product.tax.name', $deps['tax']->name));
+});
+
+test('json product create returns the new product for inline purchase use', function () {
+    $company = Company::factory()->create();
+    $admin = productAdmin($company);
+    $deps = productDeps($company);
+
+    $this->actingAs($admin)->postJson(route('products.store'), [
+        'name' => 'Quick Rice',
+        'category_id' => $deps['category']->id,
+        'unit_id' => $deps['unit']->id,
+        'cost_price' => '250.00',
+    ])->assertCreated()
+        ->assertJsonPath('product.name', 'Quick Rice')
+        ->assertJsonPath('product.code', 'IT020001')
+        ->assertJsonPath('product.unit_id', $deps['unit']->id);
+
+    expect(Product::where('code', 'IT020001')->where('company_id', $company->id)->exists())->toBeTrue();
+});
+
+test('product create saves discount type and MRP and records opening stock in the warehouse', function () {
+    $company = Company::factory()->create();
+    $admin = productAdmin($company);
+    $deps = productDeps($company);
+    $branch = Branch::factory()->create(['company_id' => $company->id]);
+    $warehouse = Warehouse::factory()->create(['company_id' => $company->id, 'branch_id' => $branch->id, 'is_active' => true]);
+
+    $this->actingAs($admin)->post(route('products.store'), [
+        'name' => 'Opening Rice',
+        'category_id' => $deps['category']->id,
+        'unit_id' => $deps['unit']->id,
+        'cost_price' => '100.00',
+        'price' => '120.00',
+        'discount_type' => 'percentage',
+        'discount_price' => '108.00',
+        'mrp' => '150.00',
+        'warehouse_id' => $warehouse->id,
+        'opening_stock' => '5',
+    ])->assertRedirect();
+
+    $product = Product::where('name', 'Opening Rice')->firstOrFail();
+
+    expect($product->discount_type)->toBe('percentage')
+        ->and((float) $product->mrp)->toBe(150.0);
+    expect(StockIn::where('warehouse_id', $warehouse->id)->where('source_type', 'opening')->where('status', 'posted')->exists())->toBeTrue();
 });
 
 test('product validation rejects bad input, discount abuse and foreign relations', function () {
@@ -87,39 +143,63 @@ test('product validation rejects bad input, discount abuse and foreign relations
 
     $this->actingAs(productAdmin($company))->post(route('products.store'), [
         'name' => 'x',
-        'code' => '',
         'slug' => str_repeat('a', 300),
         'category_id' => $foreignCategory->id,
         'unit_id' => $deps['unit']->id,
         'price' => '100',
         'discount_price' => '100',
-    ])->assertSessionHasErrors(['name', 'code', 'slug', 'category_id', 'discount_price']);
+    ])->assertSessionHasErrors(['name', 'slug', 'category_id', 'discount_price']);
 });
 
-test('product code is unique per company and active sku is reusable across companies', function () {
+test('product codes are generated per company and ignore a submitted code', function () {
     $company = Company::factory()->create();
     $other = Company::factory()->create();
+    $admin = productAdmin($company);
     $deps = productDeps($company);
+    $otherDeps = productDeps($other);
 
-    Product::factory()->create(['company_id' => $company->id, 'code' => 'PRD-001', 'sku' => 'SKU-1', 'category_id' => $deps['category']->id, 'unit_id' => $deps['unit']->id]);
-
-    // Same code, same company → rejected.
-    $this->actingAs(productAdmin($company))->post(route('products.store'), [
-        'name' => 'Duplicate',
-        'code' => 'PRD-001',
-        'sku' => 'SKU-2',
+    $this->actingAs($admin)->post(route('products.store'), [
+        'name' => 'First Product',
+        'code' => 'CUSTOM-1',
         'category_id' => $deps['category']->id,
         'unit_id' => $deps['unit']->id,
-    ])->assertSessionHasErrors(['code']);
+    ])->assertRedirect()->assertSessionHasNoErrors();
 
-    // Same code, other company → allowed (its own category/unit).
-    $otherDeps = productDeps($other);
+    $this->actingAs($admin)->post(route('products.store'), [
+        'name' => 'Second Product',
+        'category_id' => $deps['category']->id,
+        'unit_id' => $deps['unit']->id,
+    ])->assertRedirect();
+
     $this->actingAs(productAdmin($other))->post(route('products.store'), [
         'name' => 'Other Company Product',
-        'code' => 'PRD-001',
         'category_id' => $otherDeps['category']->id,
         'unit_id' => $otherDeps['unit']->id,
-    ])->assertRedirect()->assertSessionHasNoErrors();
+    ])->assertRedirect();
+
+    expect(Product::where('company_id', $company->id)->orderBy('id')->pluck('code')->all())->toBe(['IT020001', 'IT020002'])
+        ->and(Product::where('company_id', $other->id)->value('code'))->toBe('IT020001');
+
+    $this->actingAs($admin)->get(route('products.create'))
+        ->assertInertia(fn ($page) => $page->where('nextCode', 'IT020003'));
+});
+
+test('next product code continues after the highest existing code of the company', function () {
+    $company = Company::factory()->create();
+    $admin = productAdmin($company);
+    $deps = productDeps($company);
+
+    Product::factory()->create(['company_id' => $company->id, 'code' => 'PRD-001', 'category_id' => $deps['category']->id, 'unit_id' => $deps['unit']->id]);
+    Product::factory()->create(['company_id' => $company->id, 'code' => 'IT020009', 'category_id' => $deps['category']->id, 'unit_id' => $deps['unit']->id]);
+    Product::factory()->create(['code' => 'IT020050']);
+
+    $this->actingAs($admin)->post(route('products.store'), [
+        'name' => 'Next Product',
+        'category_id' => $deps['category']->id,
+        'unit_id' => $deps['unit']->id,
+    ])->assertRedirect();
+
+    expect(Product::where('company_id', $company->id)->where('name', 'Next Product')->value('code'))->toBe('IT020010');
 });
 
 test('product listing is company scoped and supports search and filters', function () {
@@ -183,21 +263,22 @@ test('products with sales history cannot be archived, others archive and restore
     expect($archivable->fresh()->trashed())->toBeFalse();
 });
 
-test('reusing an archived product code is rejected', function () {
+test('codes of archived products are never handed out again', function () {
     $company = Company::factory()->create();
     $admin = productAdmin($company);
     $deps = productDeps($company);
+    $payload = ['category_id' => $deps['category']->id, 'unit_id' => $deps['unit']->id];
 
-    $product = Product::factory()->create(['company_id' => $company->id, 'code' => 'PRD-007', 'category_id' => $deps['category']->id, 'unit_id' => $deps['unit']->id]);
-    $this->actingAs($admin)->delete(route('products.destroy', $product))->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('products.store'), ['name' => 'Rice A'] + $payload);
+    $this->actingAs($admin)->post(route('products.store'), ['name' => 'Rice B'] + $payload);
 
-    // The archived row still occupies the company code, so reuse is blocked.
-    $this->actingAs($admin)->post(route('products.store'), [
-        'name' => 'Code Reuse Attempt',
-        'code' => 'PRD-007',
-        'category_id' => $deps['category']->id,
-        'unit_id' => $deps['unit']->id,
-    ])->assertSessionHasErrors(['code']);
+    $latest = Product::where('company_id', $company->id)->where('code', 'IT020002')->firstOrFail();
+    $this->actingAs($admin)->delete(route('products.destroy', $latest))->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)->post(route('products.store'), ['name' => 'Rice C'] + $payload);
+
+    expect(Product::withTrashed()->where('company_id', $company->id)->orderBy('id')->pluck('code')->all())
+        ->toBe(['IT020001', 'IT020002', 'IT020003']);
 });
 
 test('restoring a product whose sku was reused is rejected', function () {
@@ -362,14 +443,13 @@ test('product images and gallery upload, validate and remove cleanly', function 
 
     $this->actingAs($admin)->post(route('products.store'), [
         'name' => 'Imaged Product',
-        'code' => 'PRD-IMG',
         'category_id' => $deps['category']->id,
         'unit_id' => $deps['unit']->id,
         'image' => UploadedFile::fake()->image('main.jpg'),
         'gallery' => [UploadedFile::fake()->image('g1.jpg'), UploadedFile::fake()->image('g2.jpg')],
     ])->assertRedirect()->assertSessionHasNoErrors();
 
-    $product = Product::where('code', 'PRD-IMG')->first();
+    $product = Product::where('name', 'Imaged Product')->first();
     expect($product->image)->not->toBeNull();
     Storage::disk('public')->assertExists($product->image);
     expect($product->gallery)->toHaveCount(2);

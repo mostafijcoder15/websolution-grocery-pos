@@ -86,6 +86,20 @@ test('draft stock in does not touch stock until posted', function () {
     expect($entry->stock_in_no)->toMatch('/^SIN-\d{4}-\d{6}$/');
 });
 
+test('expiry date is optional for expirable products', function () {
+    $company = Company::factory()->create();
+    $admin = stockInAdmin($company);
+    $deps = stockInDeps($company);
+    $deps['product']->update(['has_expiry' => true]);
+
+    $this->actingAs($admin)->post(route('inventory.stock-in.store'), stockInPayload($deps))->assertSessionHasNoErrors();
+    $entry = StockIn::first();
+    $this->actingAs($admin)->patch(route('inventory.stock-in.post', $entry))->assertSessionHasNoErrors();
+
+    expect($entry->refresh()->status)->toBe('posted');
+    expect(Batch::first()->expiry_date)->toBeNull();
+});
+
 test('posted entries cannot be reposted or deleted', function () {
     $company = Company::factory()->create();
     $admin = stockInAdmin($company);

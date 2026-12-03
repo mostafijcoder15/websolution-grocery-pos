@@ -15,6 +15,7 @@ export default function Edit({
     supplierOptions,
     branchOptions,
     productOptions,
+    canCreateSupplier,
 }: {
     order: PurchaseOrder;
     companies: CompanyOption[];
@@ -22,6 +23,7 @@ export default function Edit({
     supplierOptions: PurchaseOrderOption[];
     branchOptions: BranchOption[];
     productOptions: OrderableProduct[];
+    canCreateSupplier: boolean;
 }) {
     return (
         <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col p-4 sm:p-6">
@@ -32,6 +34,7 @@ export default function Edit({
                 supplierOptions={supplierOptions}
                 branchOptions={branchOptions}
                 productOptions={productOptions}
+                canCreateSupplier={canCreateSupplier}
             />
         </main>
     );

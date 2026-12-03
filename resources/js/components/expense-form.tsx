@@ -5,6 +5,7 @@ import {
     LoaderCircle,
     Receipt,
     Repeat,
+    Trash2,
     TriangleAlert,
     Upload,
     Wallet,
@@ -15,6 +16,7 @@ import {
     useMemo,
     useRef,
     useState,
+    type DragEvent as ReactDragEvent,
     type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { toast } from 'sonner';
@@ -70,6 +72,26 @@ const paymentLabels: Record<string, string> = {
     card: 'Card',
     mobile: 'Mobile Banking',
 };
+
+const RECEIPT_ACCEPT = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/pdf',
+];
+const RECEIPT_MAX_SIZE = 5 * 1024 * 1024;
+
+function formatFileSize(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 function formatPreview(amount: string, currency: string | null): string {
     const parsed = Number(amount);
@@ -137,6 +159,8 @@ export function ExpenseForm({
         expense?.receipt_url ?? null,
     );
     const [removeReceipt, setRemoveReceipt] = useState(false);
+    const [receiptError, setReceiptError] = useState<string | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
 
     const [touched, setTouched] = useState<Record<string, boolean>>({});
     const [showAllErrors, setShowAllErrors] = useState(false);
@@ -252,25 +276,77 @@ export function ExpenseForm({
         if (!file) {
             return;
         }
+
+        if (!RECEIPT_ACCEPT.includes(file.type)) {
+            setReceiptError('Receipt must be a JPG, PNG, WebP or PDF file.');
+            if (fileRef.current) {
+                fileRef.current.value = '';
+            }
+            markTouched('receipt');
+            return;
+        }
+
+        if (file.size > RECEIPT_MAX_SIZE) {
+            setReceiptError('Receipt must not exceed 5 MB.');
+            if (fileRef.current) {
+                fileRef.current.value = '';
+            }
+            markTouched('receipt');
+            return;
+        }
+
         setReceiptFile(file);
+        setReceiptError(null);
         setRemoveReceipt(false);
         markTouched('receipt');
     };
 
+    const handleReceiptDrop = (event: ReactDragEvent<HTMLDivElement>): void => {
+        event.preventDefault();
+        setIsDragging(false);
+        handleReceiptSelect(event.dataTransfer.files?.[0]);
+    };
+
     const handleReceiptRemove = (): void => {
         setReceiptFile(null);
+        setReceiptError(null);
         if (fileRef.current) {
             fileRef.current.value = '';
         }
+
+        if (receiptFile && isEdit && expense?.receipt_url) {
+            setRemoveReceipt(false);
+            setReceiptPreview(expense.receipt_url);
+            return;
+        }
+
         if (isEdit && expense?.receipt_url) {
             setRemoveReceipt(true);
             setReceiptPreview(null);
-        } else {
-            setReceiptPreview(null);
+            return;
         }
+
+        setRemoveReceipt(false);
+        setReceiptPreview(null);
     };
 
     const showSessionField = paymentMethod === 'cash';
+    const receiptDisplayName =
+        receiptFile?.name ??
+        expense?.receipt_image?.split('/').pop() ??
+        'Receipt attachment';
+    const receiptIsImage = receiptFile
+        ? receiptFile.type.startsWith('image/')
+        : Boolean(
+              expense?.receipt_image &&
+              !expense.receipt_image.toLowerCase().endsWith('.pdf'),
+          );
+    const receiptSize = receiptFile ? formatFileSize(receiptFile.size) : null;
+    const receiptStatus = receiptFile
+        ? 'Ready to upload'
+        : isEdit && expense?.receipt_url
+          ? 'Current receipt'
+          : 'No file selected';
 
     return (
         <Form
@@ -684,109 +760,203 @@ export function ExpenseForm({
                         >
                             <FormField
                                 id="receipt"
-                                label="Receipt"
-                                error={visibleError(
-                                    'receipt',
-                                    errors.receipt as string | undefined,
-                                )}
-                                hint="JPG, PNG, WebP or PDF · max 5 MB."
+                                label="Receipt attachment"
+                                error={
+                                    receiptFile
+                                        ? (receiptError ?? undefined)
+                                        : ((errors.receipt as
+                                              | string
+                                              | undefined) ??
+                                          receiptError ??
+                                          undefined)
+                                }
+                                hint="JPG, PNG, WebP or PDF · maximum file size 5 MB."
                             >
-                                <div className="flex items-start gap-3">
+                                <div className="grid gap-3">
                                     {receiptPreview ? (
-                                        <div className="relative">
-                                            {receiptFile?.type.startsWith(
-                                                'image/',
-                                            ) ||
-                                            (!receiptFile &&
-                                                expense?.receipt_image &&
-                                                !expense.receipt_image.endsWith(
-                                                    '.pdf',
-                                                )) ? (
-                                                <img
-                                                    src={receiptPreview}
-                                                    alt="Receipt preview"
-                                                    className="size-20 rounded-lg border border-slate-200 object-cover"
-                                                />
-                                            ) : (
-                                                <div className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
-                                                    <Receipt className="size-5" />
-                                                    <span className="text-[11px] font-medium">
-                                                        PDF
-                                                    </span>
+                                        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                                            <div className="flex flex-col gap-4 bg-slate-50/80 p-4 sm:flex-row sm:items-center">
+                                                <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+                                                    {receiptIsImage ? (
+                                                        <img
+                                                            src={receiptPreview}
+                                                            alt="Receipt preview"
+                                                            className="size-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex flex-col items-center gap-1 text-red-500">
+                                                            <Receipt className="size-7" />
+                                                            <span className="text-[10px] font-bold tracking-wider uppercase">
+                                                                PDF
+                                                            </span>
+                                                        </div>
+                                                    )}
+                                                    <button
+                                                        type="button"
+                                                        onClick={
+                                                            handleReceiptRemove
+                                                        }
+                                                        aria-label="Remove receipt"
+                                                        className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-slate-900/85 text-white shadow-sm backdrop-blur-sm transition-colors hover:bg-red-600"
+                                                    >
+                                                        <X className="size-3.5" />
+                                                    </button>
                                                 </div>
-                                            )}
-                                            <button
-                                                type="button"
-                                                onClick={handleReceiptRemove}
-                                                aria-label="Remove receipt"
-                                                className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-slate-900 text-white shadow hover:bg-slate-700"
-                                            >
-                                                <X className="size-3.5" />
-                                            </button>
+
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <p className="truncate text-sm font-semibold text-slate-900">
+                                                            {receiptDisplayName}
+                                                        </p>
+                                                        <span
+                                                            className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                                                receiptFile
+                                                                    ? 'bg-emerald-50 text-emerald-700'
+                                                                    : 'bg-blue-50 text-blue-700'
+                                                            }`}
+                                                        >
+                                                            <span
+                                                                className={`size-1.5 rounded-full ${
+                                                                    receiptFile
+                                                                        ? 'bg-emerald-500'
+                                                                        : 'bg-blue-500'
+                                                                }`}
+                                                            />
+                                                            {receiptStatus}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-1 text-xs text-slate-500">
+                                                        {receiptFile
+                                                            ? receiptFile.type.replace(
+                                                                  'application/',
+                                                                  '',
+                                                              )
+                                                            : 'Stored securely with this expense'}
+                                                        {receiptSize
+                                                            ? ` · ${receiptSize}`
+                                                            : ''}
+                                                    </p>
+                                                    <div className="mt-3 flex flex-wrap gap-2">
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="h-8"
+                                                            onClick={() =>
+                                                                fileRef.current?.click()
+                                                            }
+                                                        >
+                                                            <Upload className="size-3.5" />
+                                                            Replace
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="h-8 text-red-600 hover:bg-red-50 hover:text-red-700"
+                                                            onClick={
+                                                                handleReceiptRemove
+                                                            }
+                                                        >
+                                                            <Trash2 className="size-3.5" />
+                                                            Remove
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
                                     ) : (
-                                        <button
-                                            type="button"
+                                        <div
+                                            role="button"
+                                            tabIndex={0}
                                             onClick={() =>
                                                 fileRef.current?.click()
                                             }
-                                            className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400 hover:border-slate-400 hover:text-slate-500"
+                                            onKeyDown={(event) => {
+                                                if (
+                                                    event.key === 'Enter' ||
+                                                    event.key === ' '
+                                                ) {
+                                                    event.preventDefault();
+                                                    fileRef.current?.click();
+                                                }
+                                            }}
+                                            onDragEnter={(event) => {
+                                                event.preventDefault();
+                                                setIsDragging(true);
+                                            }}
+                                            onDragOver={(event) => {
+                                                event.preventDefault();
+                                                setIsDragging(true);
+                                            }}
+                                            onDragLeave={() =>
+                                                setIsDragging(false)
+                                            }
+                                            onDrop={handleReceiptDrop}
+                                            className={`group cursor-pointer rounded-xl border-2 border-dashed px-5 py-8 text-center transition-all focus-visible:ring-2 focus-visible:ring-[#1b5bb5]/40 focus-visible:outline-none ${
+                                                isDragging
+                                                    ? 'border-[#1b5bb5] bg-blue-50/80 shadow-sm'
+                                                    : 'border-slate-300 bg-slate-50/60 hover:border-[#1b5bb5] hover:bg-blue-50/40'
+                                            }`}
                                         >
-                                            <Upload className="size-5" />
-                                            <span className="text-[11px] font-medium">
-                                                Upload
+                                            <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-[#1b5bb5]/10 text-[#1b5bb5] transition-transform group-hover:-translate-y-0.5">
+                                                <Upload className="size-6" />
                                             </span>
-                                        </button>
-                                    )}
-                                    <div className="grid gap-2">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() =>
-                                                fileRef.current?.click()
-                                            }
-                                        >
-                                            {receiptPreview
-                                                ? 'Replace receipt'
-                                                : 'Choose file'}
-                                        </Button>
-                                        {receiptPreview && (
-                                            <p className="max-w-44 truncate text-xs text-slate-500">
-                                                {receiptFile?.name ??
-                                                    'Current receipt'}
+                                            <p className="mt-3 text-sm font-semibold text-slate-800">
+                                                Drag and drop your receipt here
                                             </p>
-                                        )}
-                                    </div>
-                                </div>
-                                <input
-                                    ref={fileRef}
-                                    id="receipt"
-                                    type="file"
-                                    name="receipt"
-                                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                                    className="sr-only"
-                                    aria-invalid={
-                                        !!visibleError(
-                                            'receipt',
-                                            errors.receipt as
-                                                | string
-                                                | undefined,
-                                        )
-                                    }
-                                    onChange={(event) =>
-                                        handleReceiptSelect(
-                                            event.target.files?.[0],
-                                        )
-                                    }
-                                />
-                                {isEdit && (
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                or{' '}
+                                                <span className="font-semibold text-[#1b5bb5]">
+                                                    browse files
+                                                </span>{' '}
+                                                from your device
+                                            </p>
+                                            <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                                                {[
+                                                    'JPG',
+                                                    'PNG',
+                                                    'WEBP',
+                                                    'PDF',
+                                                ].map((format) => (
+                                                    <span
+                                                        key={format}
+                                                        className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold tracking-wider text-slate-500 shadow-xs"
+                                                    >
+                                                        {format}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                            <p className="mt-3 text-[11px] text-slate-400">
+                                                Maximum file size 5 MB
+                                            </p>
+                                        </div>
+                                    )}
+
                                     <input
-                                        type="hidden"
-                                        name="remove_receipt"
-                                        value={removeReceipt ? '1' : '0'}
+                                        ref={fileRef}
+                                        id="receipt"
+                                        type="file"
+                                        name="receipt"
+                                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                                        className="sr-only"
+                                        aria-invalid={Boolean(
+                                            errors.receipt || receiptError,
+                                        )}
+                                        onChange={(event) =>
+                                            handleReceiptSelect(
+                                                event.target.files?.[0],
+                                            )
+                                        }
                                     />
-                                )}
+                                    {isEdit && (
+                                        <input
+                                            type="hidden"
+                                            name="remove_receipt"
+                                            value={removeReceipt ? '1' : '0'}
+                                        />
+                                    )}
+                                </div>
                             </FormField>
                             <FormField
                                 id="note"

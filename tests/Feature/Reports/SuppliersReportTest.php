@@ -8,12 +8,12 @@ use App\Models\Product;
 use App\Models\Role;
 use App\Models\StockLevel;
 use App\Models\Supplier;
+use App\Models\SupplierLedger;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\PurchaseReceivingService;
 use App\Services\PurchaseService;
-use App\Services\SupplierService;
 
 /**
  * Suppliers report.
@@ -114,15 +114,23 @@ test('a supplier we are in credit with shows as an advance and never inflates pa
     $branch = Branch::factory()->create(['company_id' => $company->id]);
     $admin = suppliersReportUser($company, 'admin', $branch);
 
-    // A negative opening balance means we hold a credit with the supplier.
-    // (Overpaying an invoice is blocked by PurchaseService, so an opening
-    // credit is the only legitimate route to a negative balance.) The
-    // supplier must go through the service so the opening ledger entry is
-    // written, otherwise there is nothing for the report to read.
-    $supplier = app(SupplierService::class)->create($admin, [
+    // A negative ledger balance means we hold a credit with the supplier.
+    // (Overpaying an invoice is blocked by PurchaseService, so a ledger
+    // credit is the only legitimate route to a negative balance.)
+    $supplier = Supplier::factory()->create([
         'company_id' => $company->id,
         'name' => 'Credit Supplier '.uniqid(),
-        'opening_balance' => '-200.00',
+        'current_balance' => '-200.00',
+    ]);
+    SupplierLedger::query()->create([
+        'company_id' => $company->id,
+        'supplier_id' => $supplier->id,
+        'type' => 'adjustment',
+        'amount' => '-200.00',
+        'balance_before' => 0,
+        'balance_after' => '-200.00',
+        'note' => 'Credit balance',
+        'created_by' => $admin->id,
     ]);
 
     $this->actingAs($admin)->get('/reports/suppliers')

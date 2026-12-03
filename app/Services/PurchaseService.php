@@ -190,12 +190,23 @@ class PurchaseService
                 abort_unless((int) $attributes['supplier_id'] === $purchase->supplier_id, 422, 'The supplier of a purchase cannot be changed.');
             }
 
+            $requestedPurchaseNo = is_string($attributes['purchase_no'] ?? null) ? trim($attributes['purchase_no']) : '';
+
+            if ($requestedPurchaseNo !== '' && $requestedPurchaseNo !== $purchase->purchase_no) {
+                if (! $this->purchaseNoAvailable($companyId, $purchase->branch_id, $requestedPurchaseNo, $purchase->id)) {
+                    throw ValidationException::withMessages(['purchase_no' => 'This purchase number is already in use for the branch.']);
+                }
+
+                $purchase->purchase_no = $requestedPurchaseNo;
+            }
+
             foreach (['reference_no', 'purchase_date', 'received_date', 'currency_code', 'currency_rate', 'discount', 'tax', 'shipping_cost', 'other_charges', 'due_date', 'note'] as $field) {
                 if (array_key_exists($field, $attributes)) {
                     $purchase->{$field} = $attributes[$field];
                 }
             }
 
+            $purchase->updated_by = $actor->id;
             $purchase->save();
 
             if (array_key_exists('items', $attributes)) {
@@ -246,21 +257,74 @@ class PurchaseService
     public function recordPayment(User $actor, Purchase $purchase, string $amount, ?string $method = null, ?string $note = null): Purchase
     {
         return DB::transaction(function () use ($actor, $purchase, $amount, $method, $note): Purchase {
-            abort_unless($purchase->trashed() === false, 422, 'Cancelled purchases cannot receive payments.');
+            // Re-read the row under lock: the caller's copy can be stale when
+            // payments or returns land concurrently, and the due must be
+            // checked against the current total and paid amount.
+            $locked = Purchase::withTrashed()->whereKey($purchase->id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($locked->trashed() === false, 422, 'Cancelled purchases cannot receive payments.');
 
             if (bccomp($amount, '0', 2) !== 1) {
                 throw ValidationException::withMessages(['amount' => 'Payment amount must be greater than zero.']);
             }
 
-            if (bccomp($amount, (string) $purchase->due_amount, 2) === 1) {
+            $currentDue = bcsub((string) $locked->total, (string) $locked->paid_amount, 2);
+
+            if (bccomp($amount, $currentDue, 2) === 1) {
                 throw ValidationException::withMessages(['amount' => 'Payment cannot exceed the due amount.']);
             }
 
-            $this->applyPayment($actor, $purchase, $amount, $method, $note);
+            $this->applyPayment($actor, $locked, $amount, $method, $note);
 
-            AuditLogger::record($actor, 'Purchase Payment Recorded', 'purchase', $purchase->id, $purchase->company_id, $actor->branch_id, [], $purchase->fresh()->only(['paid_amount', 'due_amount']));
+            AuditLogger::record($actor, 'Purchase Payment Recorded', 'purchase', $locked->id, $locked->company_id, $actor->branch_id, [], $locked->fresh()->only(['paid_amount', 'due_amount']));
 
-            return $purchase->refresh();
+            return $locked->refresh();
+        });
+    }
+
+    /**
+     * Reverse a recorded supplier payment without editing the ledger history.
+     *
+     * Restores the purchase paid/due amounts and appends a reversing ledger
+     * entry that references the original payment entry.
+     */
+    public function reversePayment(User $actor, Purchase $purchase, SupplierLedger $payment): Purchase
+    {
+        return DB::transaction(function () use ($actor, $purchase, $payment): Purchase {
+            $locked = Purchase::query()->whereKey($purchase->id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($locked->trashed() === false, 422, 'Cancelled purchases cannot have payments reversed.');
+            abort_unless(
+                (int) $payment->company_id === (int) $locked->company_id
+                    && $payment->type === 'payment'
+                    && $payment->reference_type === 'purchase'
+                    && (int) $payment->reference_id === (int) $locked->id,
+                404,
+            );
+            abort_if(
+                SupplierLedger::query()
+                    ->where('reference_type', 'supplier_ledger')
+                    ->where('reference_id', $payment->id)
+                    ->exists(),
+                422,
+                'This payment has already been reversed.',
+            );
+
+            $amount = bcsub('0', (string) $payment->amount, 2);
+            $oldValues = ['paid_amount' => (string) $locked->paid_amount, 'due_amount' => (string) $locked->due_amount];
+
+            $locked->paid_amount = bcsub((string) $locked->paid_amount, $amount, 2);
+            $locked->due_amount = bcsub((string) $locked->total, (string) $locked->paid_amount, 2);
+            $locked->save();
+
+            $this->appendLedger($actor, $locked, 'adjustment', $amount, "Reversal of payment #{$payment->id}", 'supplier_ledger', $payment->id);
+
+            AuditLogger::record($actor, 'Purchase Payment Reversed', 'purchase', $locked->id, $locked->company_id, $actor->branch_id, $oldValues, [
+                'paid_amount' => (string) $locked->paid_amount,
+                'due_amount' => (string) $locked->due_amount,
+            ]);
+
+            return $locked->refresh();
         });
     }
 
@@ -283,7 +347,8 @@ class PurchaseService
             $return->reason = $attributes['reason'] ?? null;
             $return->tax = $attributes['tax'] ?? 0;
             $return->refund_amount = $attributes['refund_amount'] ?? 0;
-            $return->status = 'completed';
+            $isCancelled = ($attributes['status'] ?? 'completed') === 'cancelled';
+            $return->status = $isCancelled ? 'cancelled' : 'completed';
             $return->created_by = $actor->id;
             $return->save();
 
@@ -297,23 +362,31 @@ class PurchaseService
                 throw ValidationException::withMessages(['refund_amount' => 'Refund cannot exceed the return total.']);
             }
 
+            if ($isCancelled && bccomp((string) $return->refund_amount, '0', 2) === 1) {
+                throw ValidationException::withMessages(['refund_amount' => 'A cancelled return cannot refund cash.']);
+            }
+
             if (bccomp((string) $return->refund_amount, (string) $locked->paid_amount, 2) === 1) {
                 throw ValidationException::withMessages(['refund_amount' => 'Refund cannot exceed the paid amount.']);
             }
 
             $return->save();
 
-            // Returns shrink what we owe: purchase total and supplier
-            // balance fall by R; cash refunded back falls out of paid.
-            // The ledger credit is net of the refund so the running
-            // balance always equals total minus paid.
-            $netReturn = bcsub((string) $return->total, (string) $return->refund_amount, 2);
-            $locked->total = bcsub((string) $locked->total, (string) $return->total, 2);
-            $locked->paid_amount = bcsub((string) $locked->paid_amount, (string) $return->refund_amount, 2);
-            $locked->due_amount = bcsub((string) $locked->total, (string) $locked->paid_amount, 2);
-            $locked->save();
+            // A cancelled return is only a record: it moves no stock and
+            // leaves the purchase total, paid amount and supplier balance alone.
+            if (! $isCancelled) {
+                // Returns shrink what we owe: purchase total and supplier
+                // balance fall by R; cash refunded back falls out of paid.
+                // The ledger credit is net of the refund so the running
+                // balance always equals total minus paid.
+                $netReturn = bcsub((string) $return->total, (string) $return->refund_amount, 2);
+                $locked->total = bcsub((string) $locked->total, (string) $return->total, 2);
+                $locked->paid_amount = bcsub((string) $locked->paid_amount, (string) $return->refund_amount, 2);
+                $locked->due_amount = bcsub((string) $locked->total, (string) $locked->paid_amount, 2);
+                $locked->save();
 
-            $this->appendLedger($actor, $locked, 'credit', bcsub('0', $netReturn, 2), "Return {$return->return_no}".($return->refund_amount > 0 ? " (refund {$return->refund_amount})" : ''));
+                $this->appendLedger($actor, $locked, 'credit', bcsub('0', $netReturn, 2), "Return {$return->return_no}".($return->refund_amount > 0 ? " (refund {$return->refund_amount})" : ''));
+            }
 
             AuditLogger::record($actor, 'Purchase Return Created', 'purchase_return', $return->id, $locked->company_id, $actor->branch_id, [], $return->fresh()?->toArray() ?? []);
 
@@ -359,7 +432,7 @@ class PurchaseService
      * The supplier row is locked so concurrent postings cannot interleave
      * the running balance chain.
      */
-    private function appendLedger(User $actor, Purchase $purchase, string $type, string $amount, ?string $note): SupplierLedger
+    private function appendLedger(User $actor, Purchase $purchase, string $type, string $amount, ?string $note, string $referenceType = 'purchase', ?int $referenceId = null): SupplierLedger
     {
         $supplier = Supplier::query()->whereKey($purchase->supplier_id)->lockForUpdate()->firstOrFail();
         $before = (string) ($supplier->current_balance ?? 0);
@@ -369,8 +442,8 @@ class PurchaseService
             'company_id' => $purchase->company_id,
             'supplier_id' => $purchase->supplier_id,
             'type' => $type,
-            'reference_type' => 'purchase',
-            'reference_id' => $purchase->id,
+            'reference_type' => $referenceType,
+            'reference_id' => $referenceId ?? $purchase->id,
             'amount' => $amount,
             'balance_before' => $before,
             'balance_after' => $after,
@@ -530,10 +603,15 @@ class PurchaseService
         $product = Product::query()->where('company_id', $purchase->company_id)->whereKey($purchaseItem->product_id)->firstOrFail();
 
         if ($line['batch'] !== null) {
-            $this->assertReturnAvailable($purchase, $return, $purchaseItem->product_id, $line['batch'], $quantity, $index);
+            if ($return->status === 'completed') {
+                $this->assertReturnAvailable($purchase, $return, $purchaseItem->product_id, $line['batch'], $quantity, $index);
+            }
+
             $allocations = [['batch' => $line['batch'], 'quantity' => $quantity]];
         } elseif ((bool) ($product->track_batch ?? false)) {
             throw ValidationException::withMessages(["items.{$index}.batch_id" => "A batch must be selected to return {$product->name}."]);
+        } elseif ($return->status === 'cancelled') {
+            $allocations = [['batch' => null, 'quantity' => $quantity]];
         } else {
             // Products without batch tracking still sit on batch-keyed stock
             // levels, so the return is spread over the batches that actually
@@ -543,8 +621,18 @@ class PurchaseService
 
         $unitCost = (string) ($line['item']['unit_cost'] ?? $purchaseItem->unit_cost ?? 0);
         $taxRate = (string) ($line['item']['tax_rate'] ?? $purchaseItem->tax_rate ?? 0);
-        $taxAmount = bcdiv(bcmul(bcmul($quantity, $unitCost, 6), $taxRate, 6), '100', 2);
-        $lineTotal = bcadd(bcmul($quantity, $unitCost, 2), $taxAmount, 2);
+        $grossAmount = bcmul($quantity, $unitCost, 2);
+        $discount = isset($line['item']['discount'])
+            ? (string) $line['item']['discount']
+            : $this->returnLineDiscount($purchaseItem, $quantity, $grossAmount);
+
+        if (bccomp($discount, $grossAmount, 2) === 1) {
+            throw ValidationException::withMessages(['items' => "Discount exceeds the return line amount for {$purchaseItem->product->name}."]);
+        }
+
+        $taxableAmount = bcsub($grossAmount, $discount, 2);
+        $taxAmount = bcdiv(bcmul($taxableAmount, $taxRate, 6), '100', 2);
+        $lineTotal = bcadd($taxableAmount, $taxAmount, 2);
 
         $allocatedTotal = '0';
         $lastPosition = count($allocations) - 1;
@@ -570,8 +658,26 @@ class PurchaseService
                 'reason' => $line['item']['reason'] ?? null,
             ]);
 
-            $this->deductReturnStock($actor, $purchase, $return, $returnItem, $allocation['batch'], $allocation['quantity'], $unitCost);
+            if ($return->status === 'completed') {
+                $this->deductReturnStock($actor, $purchase, $return, $returnItem, $allocation['batch'], $allocation['quantity'], $unitCost);
+            }
         }
+    }
+
+    /**
+     * The part of the purchase line's discount that belongs to the returned quantity.
+     */
+    private function returnLineDiscount(PurchaseItem $purchaseItem, string $quantity, string $grossAmount): string
+    {
+        $purchasedQuantity = (string) $purchaseItem->quantity;
+
+        if (bccomp($purchasedQuantity, '0', 3) !== 1) {
+            return '0';
+        }
+
+        $discount = bcdiv(bcmul((string) ($purchaseItem->discount ?? 0), $quantity, 6), $purchasedQuantity, 2);
+
+        return bccomp($discount, $grossAmount, 2) === 1 ? $grossAmount : $discount;
     }
 
     private function resolveReturnBatch(Purchase $purchase, PurchaseReturn $return, int $productId, mixed $batchId, int $index): ?Batch
@@ -849,6 +955,11 @@ class PurchaseService
             return $purchaseNo;
         }
 
+        return $this->nextPurchaseNo($companyId, $branchId);
+    }
+
+    public function nextPurchaseNo(int $companyId, int $branchId): string
+    {
         $seq = Purchase::withTrashed()->where('company_id', $companyId)->where('branch_id', $branchId)->count() + 1;
         $year = today()->format('Y');
 
@@ -863,13 +974,34 @@ class PurchaseService
         throw ValidationException::withMessages(['purchase_no' => 'Could not generate a unique purchase number. Please enter one manually.']);
     }
 
-    private function purchaseNoAvailable(int $companyId, int $branchId, string $purchaseNo): bool
+    private function purchaseNoAvailable(int $companyId, int $branchId, string $purchaseNo, ?int $ignorePurchaseId = null): bool
     {
         return ! Purchase::withTrashed()
             ->where('company_id', $companyId)
             ->where('branch_id', $branchId)
             ->where('purchase_no', $purchaseNo)
+            ->when($ignorePurchaseId !== null, fn ($query) => $query->whereKeyNot($ignorePurchaseId))
             ->exists();
+    }
+
+    public function nextReturnNo(Purchase $purchase): string
+    {
+        $seq = PurchaseReturn::withTrashed()->where('company_id', $purchase->company_id)->where('branch_id', $purchase->branch_id)->count() + 1;
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $candidate = sprintf('PRT-%s-%04d', today()->format('Y'), $seq + $attempt);
+            $exists = PurchaseReturn::withTrashed()
+                ->where('company_id', $purchase->company_id)
+                ->where('branch_id', $purchase->branch_id)
+                ->where('return_no', $candidate)
+                ->exists();
+
+            if (! $exists) {
+                return $candidate;
+            }
+        }
+
+        throw ValidationException::withMessages(['return_no' => 'Could not generate a unique return number.']);
     }
 
     private function resolveReturnNo(Purchase $purchase, mixed $requested): string
@@ -888,22 +1020,7 @@ class PurchaseService
             return $returnNo;
         }
 
-        $seq = PurchaseReturn::withTrashed()->where('company_id', $purchase->company_id)->where('branch_id', $purchase->branch_id)->count() + 1;
-
-        for ($attempt = 0; $attempt < 10; $attempt++) {
-            $candidate = sprintf('PRT-%s-%04d', today()->format('Y'), $seq + $attempt);
-            $exists = PurchaseReturn::withTrashed()
-                ->where('company_id', $purchase->company_id)
-                ->where('branch_id', $purchase->branch_id)
-                ->where('return_no', $candidate)
-                ->exists();
-
-            if (! $exists) {
-                return $candidate;
-            }
-        }
-
-        throw ValidationException::withMessages(['return_no' => 'Could not generate a unique return number.']);
+        return $this->nextReturnNo($purchase);
     }
 
     private function resolveCompanyId(User $actor, mixed $requested): int

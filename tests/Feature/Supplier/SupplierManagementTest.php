@@ -29,7 +29,7 @@ function supplierProductFor(Company $company): Product
     return Product::factory()->create(['company_id' => $company->id, 'category_id' => $category->id, 'unit_id' => $unit->id]);
 }
 
-test('company administrators can create a supplier with opening balance and ledger entry', function () {
+test('company administrators can create a supplier with branch and address', function () {
     $company = Company::factory()->create();
     $admin = supplierAdmin($company);
     $branch = Branch::factory()->create(['company_id' => $company->id]);
@@ -43,11 +43,6 @@ test('company administrators can create a supplier with opening balance and ledg
         'address_line' => 'House 12, Kawran Bazar',
         'address_city' => 'Dhaka',
         'address_country' => 'Bangladesh',
-        'opening_balance' => '5000.50',
-        'opening_balance_date' => today()->toDateString(),
-        'credit_limit' => '20000',
-        'payment_terms_days' => 30,
-        'payment_method_preference' => 'bank',
         'is_active' => true,
     ])->assertRedirect()->assertSessionHasNoErrors();
 
@@ -57,12 +52,9 @@ test('company administrators can create a supplier with opening balance and ledg
         ->and($supplier->email)->toBe('orders@supplier.com')
         ->and($supplier->branch_id)->toBe($branch->id)
         ->and($supplier->address)->toMatchArray(['line' => 'House 12, Kawran Bazar', 'city' => 'Dhaka', 'country' => 'Bangladesh'])
-        ->and($supplier->current_balance)->toBe('5000.50');
+        ->and($supplier->current_balance)->toBe('0.00');
 
-    $entry = SupplierLedger::first();
-    expect($entry->supplier_id)->toBe($supplier->id)
-        ->and($entry->type)->toBe('opening')
-        ->and($entry->balance_after)->toBe('5000.50');
+    expect(SupplierLedger::query()->count())->toBe(0);
 
     $this->actingAs($admin)->get(route('suppliers.show', $supplier))
         ->assertOk()
@@ -80,24 +72,17 @@ test('supplier validation rejects bad input, duplicate names and foreign branche
         'phone' => '123',
         'email' => 'not-an-email',
         'branch_id' => $foreignBranch->id,
-        'payment_method_preference' => 'barter',
-    ])->assertSessionHasErrors(['name', 'phone', 'email', 'branch_id', 'payment_method_preference']);
+    ])->assertSessionHasErrors(['name', 'phone', 'email', 'branch_id']);
 
     $this->actingAs($admin)->post(route('suppliers.store'), [
         'name' => 'Fresh Foods Ltd.',
     ])->assertSessionHasErrors(['name']);
 });
 
-test('opening balance is immutable after creation and balances stay server-owned', function () {
+test('balances stay server-owned and ignore commercial input on update', function () {
     $company = Company::factory()->create();
     $admin = supplierAdmin($company);
-
-    $this->actingAs($admin)->post(route('suppliers.store'), [
-        'name' => 'Fresh Foods Ltd.',
-        'opening_balance' => '1000',
-    ])->assertSessionHasNoErrors();
-
-    $supplier = Supplier::first();
+    $supplier = Supplier::factory()->create(['company_id' => $company->id, 'name' => 'Fresh Foods Ltd.']);
 
     $this->actingAs($admin)->patch(route('suppliers.update', $supplier), [
         'name' => 'Fresh Foods Ltd.',
@@ -108,8 +93,8 @@ test('opening balance is immutable after creation and balances stay server-owned
 
     $supplier->refresh();
     expect($supplier->contact_name)->toBe('New Contact')
-        ->and($supplier->opening_balance)->toBe('1000.00')
-        ->and($supplier->current_balance)->toBe('1000.00');
+        ->and($supplier->current_balance)->toBe('0.00');
+    expect(SupplierLedger::query()->count())->toBe(0);
 });
 
 test('suppliers with linked products cannot be deleted, others can', function () {
@@ -264,4 +249,18 @@ test('users without supplier permission are blocked by route middleware', functi
 
     $this->actingAs($user)->get(route('suppliers.index'))->assertForbidden();
     $this->actingAs($user)->post(route('suppliers.store'), ['name' => 'Nope'])->assertForbidden();
+});
+
+test('json supplier create returns the new supplier for inline purchase order use', function () {
+    $company = Company::factory()->create();
+    $admin = supplierAdmin($company);
+
+    $this->actingAs($admin)->postJson(route('suppliers.store'), [
+        'name' => 'Quick Supplier',
+        'phone' => '01711-111111',
+    ])->assertCreated()
+        ->assertJsonPath('supplier.name', 'Quick Supplier')
+        ->assertJsonPath('supplier.phone', '01711-111111');
+
+    expect(Supplier::where('name', 'Quick Supplier')->where('company_id', $company->id)->exists())->toBeTrue();
 });

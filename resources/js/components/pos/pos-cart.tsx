@@ -2,7 +2,7 @@ import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import type { PosBatchOption, PosCartItem } from '@/types/pos';
-import { money } from '@/types/pos';
+import { money, qty } from '@/types/pos';
 
 export function lineGross(item: PosCartItem): number {
     const q = Number(item.quantity) || 0;
@@ -83,11 +83,13 @@ export default function PosCart({
     onQty,
     onPrice,
     onDiscount,
-    onBatch,
+    onTax,
     onRemove,
-    loadBatches,
+    lineTotals,
 }: {
     items: PosCartItem[];
+    /** Server-quoted tax-inclusive line totals keyed by cart item key. */
+    lineTotals: Record<string, number>;
     canChangePrice: boolean;
     canDiscount: boolean;
     focusedKey: string | null;
@@ -99,13 +101,8 @@ export default function PosCart({
         type: 'percent' | 'fixed' | null,
         value: string,
     ) => void;
-    onBatch: (
-        key: string,
-        batchId: number | null,
-        batchNo: string | null,
-    ) => void;
+    onTax: (key: string, rate: string | null) => void;
     onRemove: (key: string) => void;
-    loadBatches: (productId: number) => Promise<PosBatchOption[]>;
 }) {
     if (items.length === 0) {
         return (
@@ -138,13 +135,10 @@ export default function PosCart({
 
     return (
         <div className="min-h-0 flex-1 overflow-auto bg-slate-50/60 tabular-nums">
-            <table className="w-full min-w-[760px] border-collapse bg-white text-sm">
+            <table className="w-full min-w-[800px] border-collapse bg-white text-sm">
                 <thead className="sticky top-0 z-10">
                     <tr className="bg-[#1b5bb5] text-[10.5px] font-black tracking-[0.16em] text-white/90 uppercase shadow-[inset_0_-2px_0_#164e96,inset_0_1px_0_rgba(255,255,255,0.15)]">
                         <th className="px-3 py-2.5 text-left">Product</th>
-                        <th className="border-l border-white/10 px-2 py-2.5 text-left">
-                            Batch
-                        </th>
                         <th className="border-l border-white/10 px-2 py-2.5 text-center">
                             Qty
                         </th>
@@ -156,6 +150,9 @@ export default function PosCart({
                         </th>
                         <th className="border-l border-white/10 px-2 py-2.5 text-right">
                             Disc
+                        </th>
+                        <th className="border-l border-white/10 px-2 py-2.5 text-right">
+                            Tax
                         </th>
                         <th className="border-l border-white/10 px-2 py-2.5 text-right">
                             Total
@@ -199,19 +196,10 @@ export default function PosCart({
                                         <span
                                             className={`mt-0.5 inline-block rounded-full px-1.5 py-px font-mono text-[10px] font-bold ${(Number(item.available) || 0) <= 0 || item.available === '?' ? 'bg-slate-100 text-slate-500' : 'bg-emerald-50 text-emerald-700'}`}
                                         >
-                                            Stock: {item.available}
+                                            Stock: {item.available === '?' ? '?' : qty(item.available)}
                                         </span>
                                     </span>
                                 </span>
-                            </td>
-                            <td className="border-l border-slate-100 px-2 py-2 align-middle whitespace-nowrap">
-                                <BatchCell
-                                    item={item}
-                                    onBatch={(id, no) =>
-                                        onBatch(item.key, id, no)
-                                    }
-                                    loadBatches={loadBatches}
-                                />
                             </td>
                             <td className="border-l border-slate-100 px-2 py-2 align-middle whitespace-nowrap">
                                 <span className="flex items-center justify-center gap-1">
@@ -341,8 +329,46 @@ export default function PosCart({
                                     </span>
                                 )}
                             </td>
+                            <td className="border-l border-slate-100 px-2 py-2 text-right align-middle whitespace-nowrap">
+                                <span className="flex items-center justify-end gap-1">
+                                    <Input
+                                        value={item.tax_rate_override ?? ''}
+                                        placeholder={
+                                            item.default_tax_rate
+                                                ? String(
+                                                      Number(
+                                                          item.default_tax_rate,
+                                                      ),
+                                                  )
+                                                : '—'
+                                        }
+                                        onChange={(e) =>
+                                            onTax(
+                                                item.key,
+                                                e.target.value.replace(
+                                                    /[^0-9.]/g,
+                                                    '',
+                                                ) || null,
+                                            )
+                                        }
+                                        onFocus={() => onFocusRow(item.key)}
+                                        disabled={!canChangePrice}
+                                        className="h-8 w-14 border-slate-300/80 bg-white px-1 text-right font-mono text-sm shadow-inner"
+                                        inputMode="decimal"
+                                        aria-label={`Tax % for ${item.product_name}`}
+                                        title={
+                                            canChangePrice
+                                                ? 'Tax % (blank uses the product default)'
+                                                : 'Tax change not permitted'
+                                        }
+                                    />
+                                    <span className="text-xs text-slate-500">
+                                        %
+                                    </span>
+                                </span>
+                            </td>
                             <td className="border-l border-slate-100 px-2 py-2 text-right align-middle font-mono font-black whitespace-nowrap text-[#164e96]">
-                                ৳{money(lineGross(item))}
+                                ৳{money(lineTotals[item.key] ?? lineGross(item))}
                             </td>
                             <td className="border-l border-slate-100 px-2 py-2 text-right align-middle whitespace-nowrap">
                                 <button

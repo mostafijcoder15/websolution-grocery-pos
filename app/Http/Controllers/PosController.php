@@ -456,6 +456,7 @@ class PosController extends Controller
             'track_batch' => (bool) $product->track_batch,
             'has_expiry' => (bool) $product->has_expiry,
             'tax_inclusive' => (bool) $product->tax_inclusive,
+            'default_tax_rate' => $this->pos->productTaxRate($product),
             'max_discount_percent' => $product->max_discount_percent,
             'price' => $price,
             'wholesale_price' => $wholesale,

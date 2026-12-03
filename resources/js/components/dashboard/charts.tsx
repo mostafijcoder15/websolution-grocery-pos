@@ -129,11 +129,13 @@ export function LineAreaChart({
     series,
     height = 220,
     tooltipTitle,
+    formatValue = formatCompact,
 }: {
     labels: string[];
     series: LineSeries[];
     height?: number;
     tooltipTitle?: (index: number) => string;
+    formatValue?: (value: number) => string;
 }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const [hover, setHover] = useState<number | null>(null);
@@ -306,7 +308,7 @@ export function LineAreaChart({
                             />
                             {s.label}:{' '}
                             <span className="font-bold">
-                                {formatCompact(hovered[si].v)}
+                                {formatValue(hovered[si].v)}
                             </span>
                         </p>
                     ))}

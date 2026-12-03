@@ -87,19 +87,8 @@ class PurchaseReturnController extends Controller
         Gate::authorize('view', $return);
         $this->ensureReturnScoped($request, $return);
 
-        $return->load([
-            'company:id,name,legal_name,email,phone,website,address,logo,currency,vat_number,tax_id',
-            'branch:id,name,address,phone',
-            'warehouse:id,name',
-            'supplier:id,name,contact_name,phone,email,address',
-            'purchase:id,purchase_no,purchase_date',
-            'creator:id,name',
-            'items.product:id,name,code,sku',
-            'items.batch:id,batch_no',
-        ]);
-
         return Inertia::render('purchase-returns/print-detail', [
-            'return' => $return,
+            'return' => $this->loadDocumentRelations($return),
         ]);
     }
 
@@ -113,6 +102,7 @@ class PurchaseReturnController extends Controller
             'items.returnItems' => fn ($query) => $query
                 ->select('id', 'purchase_item_id', 'quantity')
                 ->whereHas('purchaseReturn', fn ($q) => $q->where('status', '!=', 'cancelled')),
+            'warehouse:id,name',
             'supplier:id,name',
         ]);
 
@@ -148,6 +138,7 @@ class PurchaseReturnController extends Controller
         return Inertia::render('purchase-returns/create', [
             'purchase' => $purchase,
             'batchOptions' => $batchOptions,
+            'nextReturnNo' => fn () => $this->purchaseService->nextReturnNo($purchase),
         ]);
     }
 
@@ -165,19 +156,8 @@ class PurchaseReturnController extends Controller
     {
         Gate::authorize('view', $return);
 
-        $return->load([
-            'company:id,name',
-            'branch:id,name',
-            'warehouse:id,name',
-            'supplier:id,name',
-            'purchase:id,purchase_no',
-            'creator:id,name',
-            'items.product:id,name,code,sku',
-            'items.batch:id,batch_no',
-        ]);
-
         return Inertia::render('purchase-returns/show', [
-            'return' => $return,
+            'return' => $this->loadDocumentRelations($return),
             'canCancel' => $request->user()->can('returns', $return->purchase) && $return->status === 'completed',
         ]);
     }
@@ -248,5 +228,19 @@ class PurchaseReturnController extends Controller
     private function ensureReturnScoped(Request $request, PurchaseReturn $return): void
     {
         abort_unless($request->user()->company_id === null || $request->user()->company_id === $return->company_id, 404);
+    }
+
+    private function loadDocumentRelations(PurchaseReturn $return): PurchaseReturn
+    {
+        return $return->load([
+            'company:id,name,legal_name,email,phone,website,address,logo,currency,vat_number,tax_id',
+            'branch:id,name,address,phone',
+            'warehouse:id,name',
+            'supplier:id,name,contact_name,phone,email,address',
+            'purchase:id,purchase_no,purchase_date',
+            'creator:id,name',
+            'items.product:id,name,code,sku',
+            'items.batch:id,batch_no',
+        ]);
     }
 }
